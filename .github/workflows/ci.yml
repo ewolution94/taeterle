@@ -1,0 +1,95 @@
+name: CI
+
+# Runs on pull requests, and is the gate docker-publish.yml calls before it publishes
+# anything, so the checks guarding a PR and the checks guarding a deploy can't drift apart.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Matches the Dockerfile.
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run check
+
+      # Fast unit tests only: the generator run over many seeds is `npm run test:sim`,
+      # local, before a push that touches the rules (CLAUDE.md, the user, 2026-10-20).
+      - name: Unit tests
+        run: npm test
+
+      # Every shipped case must still have exactly one solution, and a killer who is really
+      # alone with the victim. A bad case is unsolvable for a person, so this is a gate.
+      - name: The shipped cases are sound
+        run: node tools/verify-cases.mjs
+
+      - name: Build
+        run: npm run build
+
+      # The built page served by the real production server.
+      - name: Smoke test the production server
+        run: |
+          PORT=8299 node server/server.mjs &
+          server=$!
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8299/healthz && break; sleep 0.5; done
+          curl -sf http://127.0.0.1:8299/ | grep -q '<title>Täterle</title>'
+          curl -sf http://127.0.0.1:8299/anything | grep -q '<title>Täterle</title>'
+          curl -sI http://127.0.0.1:8299/ | grep -qi "content-security-policy: default-src 'self'"
+          curl -sI http://127.0.0.1:8299/ | grep -qi "cache-control: no-cache"
+          curl -sf http://127.0.0.1:8299/manifest.webmanifest | grep -q '"name": "Täterle"'
+          curl -sf -o /dev/null http://127.0.0.1:8299/sw.js
+          curl -sf -o /dev/null http://127.0.0.1:8299/og.png
+          curl -sf -o /dev/null http://127.0.0.1:8299/cases.json
+          asset=$(curl -s http://127.0.0.1:8299/ | grep -o '/assets/[^"]*\.js' | head -1)
+          curl -sI "http://127.0.0.1:8299$asset" | grep -qi 'cache-control: public, max-age=31536000, immutable'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8299/assets/missing.js)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8299/)" = 405
+          # The Census forwarder is wired in; without TAETERLE_CENSUS it answers locally.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8299/_e.js)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data '{}' http://127.0.0.1:8299/_e)" = 204
+          # The feedback forwarder too: without Dashboard an empty script, and a report has nowhere to go.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8299/_f.js)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data '{}' http://127.0.0.1:8299/_f)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data 'x' http://127.0.0.1:8299/_f)" = 415
+          # Without Dashboard: its values block in the page with the built-in ones, and the manifest.
+          curl -sf http://127.0.0.1:8299/ | grep -q '<script type="application/json" id="ewo-config">{"lang":"system"}</script>'
+          curl -sf http://127.0.0.1:8299/anything | grep -q 'id="ewo-config"'
+          curl -sf http://127.0.0.1:8299/ewo.config.json | grep -q '"app": "taeterle"'
+          kill $server
+          wait $server || true
+
+      # The server against a stand-in for Dashboard's apps' port: it takes the manifest, and the
+      # family's language reaches the page.
+      - name: Smoke test Dashboard's values
+        run: |
+          node --input-type=module -e "
+            import http from 'node:http';
+            http.createServer((req, res) => {
+              if (req.method === 'PUT' && req.url === '/v1/manifest/taeterle') { req.resume(); return res.writeHead(204).end(); }
+              if (req.url === '/v1/config/taeterle') return res.writeHead(200, { 'content-type': 'application/json', etag: '\"1\"' }).end(JSON.stringify({ family: { lang: 'en', theme: 'dark' }, app: {} }));
+              res.writeHead(404).end();
+            }).listen(8298);
+          " &
+          DASHBOARD_URL=http://127.0.0.1:8298 PORT=8297 node server/server.mjs &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8297/healthz && break; sleep 0.5; done
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8297/ | grep -q '"lang":"en"' && break; sleep 0.5; done
+          curl -sf http://127.0.0.1:8297/ | grep -q '{"lang":"en"}'

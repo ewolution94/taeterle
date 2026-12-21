@@ -1,0 +1,96 @@
+# Täterle
+
+Murder-mystery sudoku for the phone. Seven people were in the building; each stood in exactly one
+row and one column of the floor plan, nobody on the furniture. Their statements are all true and,
+taken together, allow exactly one arrangement. Work it out, and the answer falls out of it: whoever
+was left alone with the victim in one room did it.
+
+German by default, English beside it. Light only — a floor plan is paper.
+
+Live at **https://taeterle.ewolution.cloud/**.
+
+## How it works
+
+### The puzzle
+
+A case is a scene plus a solution plus the fewest statements that still pin the solution down.
+
+- **`shared/scenes.mjs`** — eight floor plans, written by hand: a letter per square for the rooms,
+  the furniture with the square it stands on, and the people who were there. Rooms and objects
+  carry their own prepositional phrase ("in der Küche", "neben dem Herd"), because German articles
+  can't be assembled from a bare noun.
+- **`shared/clues.mjs`** — a statement is data (`{ kind, who, … }`), never a sentence. Both
+  languages come out of the same object, so neither can fall behind the other. Ten kinds: the room,
+  not the room, the column, the row, beside an object, how many share the room, same room as,
+  not the same room as, rows apart, columns apart.
+- **`shared/solve.mjs`** — two solvers. `countSolutions` backtracks, and is how a case is proved to
+  have exactly one answer. `deduce` is the way a person solves it: narrow everyone's possible
+  squares from the statements and the one-per-row-and-column rule, over and over, never guessing.
+  What `deduce` needs is what the difficulty is measured from, because "hard" means hard for a
+  person, not for a CPU.
+- **`shared/generate.mjs`** — pick a legal placement, keep it only if exactly one person is alone
+  with the victim, write down every true statement, then throw statements away for as long as the
+  case still has one answer. `harden` then swaps a statement that can be read on its own ("Thea is
+  in column C") for ones that can't ("Thea is two rows above Ivo") — same puzzle, more chaining,
+  which is what a hard case is.
+- **`shared/shelf.mjs`** — which case is today's: the same one for everybody, a new one each day.
+
+The cases are generated once (`npm run cases`) and shipped as `public/cases.json`, so a phone never
+runs the generator. `tools/verify-cases.mjs` re-solves every one of them, and CI fails if any has no
+answer or more than one — a case a person cannot solve is the one bug this app can't live with.
+
+### The app
+
+Svelte 5 and Vite, with Folio's shared tokens and elements (`vendor/ewo`). No accounts, no server
+state: which cases are solved and the plan you left half done live in `localStorage`.
+
+The server (`server/server.mjs`) has no dependencies. It serves the built page, forwards Census and
+the feedback button, and puts Dashboard's defaults into the page.
+
+## Run it
+
+```sh
+npm install
+npm run dev        # http://localhost:8210
+npm run build && npm start   # the production server, http://localhost:8211
+```
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Vite, with the Census forwarder wired in |
+| `npm run build` | the static page into `dist/` |
+| `npm start` | the production server over `dist/` |
+| `npm run check` | svelte-check |
+| `npm test` | the fast unit tests (what CI runs) |
+| `npm run test:sim` | the generator over hundreds of seeds; minutes, not seconds — run it before a push that touches the rules, the clues or the scenes |
+| `npm run cases` | rebuilds `public/cases.json` from the generator |
+
+## Deploy
+
+A push to **`release`** builds `ghcr.io/ewolution94/taeterle:latest` and the shared Watchtower pulls
+it onto the NAS. The stack is `deploy/portainer-stack.yml` — not `docker-compose.yml`, which builds
+from source.
+
+| Variable | What it is |
+|---|---|
+| `PORT` | the port to listen on (8200 on the NAS) |
+| `TAETERLE_CENSUS` | where to forward visit counts; unset means nothing is counted |
+| `DASHBOARD_URL` | Dashboard, for the family's defaults and the feedback button; unset means the built-in defaults and no button |
+| `TZ` | `Europe/Berlin` |
+
+## Where things are
+
+```
+shared/      the puzzle: scenes, statements, solvers, the generator, the shelf
+tools/       cases.mjs builds the shelf, verify-cases.mjs is CI's gate
+src/         the app: lib/ (state, language, the furniture glyphs), components/
+server/      the production server, Census and feedback forwarders
+public/      cases.json, the manifest, the service worker, boot.js, the icons
+tests/       *.test.mjs run in CI; *.sim.mjs are the long ones, local only
+deploy/      the Portainer stack
+```
+
+## A note on the name
+
+This is our own take on an idea that has been around for a while. It is not, and is never called,
+any trademarked name — in the app, here, or on the landing page.

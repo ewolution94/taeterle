@@ -1,0 +1,9 @@
+# For trying the image locally (it builds from source). The NAS runs deploy/portainer-stack.yml.
+services:
+  taeterle:
+    build: .
+    image: ghcr.io/ewolution94/taeterle:latest
+    container_name: taeterle
+    restart: unless-stopped
+    ports:
+      - "8080:8080"

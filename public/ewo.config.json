@@ -1,0 +1,7 @@
+{
+  "app": "taeterle",
+  "version": 1,
+  "settings": {
+    "lang": { "family": true }
+  }
+}
