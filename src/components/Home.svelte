@@ -166,9 +166,11 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    color: var(--ink-2);
+    color: var(--ink);
     background: var(--paper);
-    border-radius: 6px;
+    /* The title block's own frame, or they get lost on the map. */
+    border: 1.6px solid var(--ink);
+    border-radius: 4px;
   }
 
   .block + .help {

@@ -58,15 +58,20 @@ answer or more than one — a case a person cannot solve is the one bug this app
 
 Svelte 5 and Vite, with Folio's shared tokens and elements (`vendor/ewo`). No accounts, no server
 state: which cases are solved, every open plan (written on each move) and the save point of each case
-live in `localStorage`. Leaving a case with unsaved moves asks first (`src/lib/leave.svelte.ts`), and so
-does the reset, which also leads back to the save point (`ResetDialog.svelte`; `Ask.svelte` is the sheet
-both ask in). The settings are one sheet, from the map and from a case (`Settings.svelte`), with
+live in `localStorage`. So leaving a case asks nothing (`src/lib/leave.svelte.ts`); only the reset does, which
+also leads back to the save point (`ResetDialog.svelte`, `Ask.svelte`). The settings are one sheet, from the map and from a case (`Settings.svelte`), with
 "Check the plan" in it while a case is open. What the app fetches at run time is on the service
 worker's `DATA` list, or it's missing offline.
 Nothing on the case screen may change size while it's played: a tick stands in the margin, the last
 field never asks its row for height, and the plan is sized from the screen (`--screen` in
 `CaseView.svelte`) and the cards' own words alone.
-The pencil explains itself once (`PencilSheet.svelte`, `taeterle:pencil`) and again under How to
+Notes are names on a square (`who` in a plan) or a ✕ for nobody: a tap on an empty square with nobody
+picked asks (`NoteMenu.svelte`), and the pencil marks many squares, for the person picked or with a ✕.
+The help has three levels (`helpFor` in `src/lib/defaults.ts`): `full` lights the squares the statements
+allow, `rules` keeps rows and columns to one person, `none` lets anybody stand anywhere, so the check
+also looks for people who share one (`clashes` in `shared/play.mjs`). The killer is named on the plan or
+the cards themselves (`game.naming`); `Accuse.svelte` only answers a wrong name.
+Notes explain themselves once (`PencilSheet.svelte`, `taeterle:notes`) and again under How to
 play (`Help.svelte`), a sheet of its own beside the settings and in a case; the language switch
 (`LanguageRow.svelte`) is in the settings.
 A solved case is announced by a newspaper extra (`Extra.svelte`), which also leads on to the next one

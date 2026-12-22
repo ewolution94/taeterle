@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { sceneById, scenes } from '../shared/scenes.mjs';
 import { KINDS, clueShort } from '../shared/clues.mjs';
-import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched } from '../shared/play.mjs';
+import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched, clashes } from '../shared/play.mjs';
 import { emblemRanges } from '../vendor/ewo/elements/emblem-core.js';
 
 const { cases } = JSON.parse(await readFile(new URL('../public/cases.json', import.meta.url), 'utf8'));
@@ -82,4 +82,22 @@ test('a plan belongs to the case it was made on, not to one that took its place'
   assert.equal(planFits({ at: [], marks: {} }, { id: 'a', rev: 3 }), false, 'the case is a new one');
   assert.equal(planFits({ at: [], marks: {}, rev: 3 }, { id: 'a', rev: 3 }), true);
   assert.equal(planFits({ at: [], marks: {}, rev: 3 }, { id: 'a', rev: 4 }), false, 'replaced again');
+});
+
+test('the names noted on a square are part of a plan', () => {
+  const plan = { at: [-1, 9], marks: {}, who: { 4: [2, 0] } };
+  assert.ok(samePlan(plan, { at: [-1, 9], marks: {}, who: { 4: [0, 2], 5: [] } }), 'whatever order they were noted in');
+  assert.ok(!samePlan(plan, { at: [-1, 9], marks: {} }), 'a plan from before there were names');
+  assert.ok(samePlan({ at: [1], marks: {}, who: {} }, { at: [1], marks: {} }));
+  assert.ok(!untouched(plan, 1));
+  assert.ok(untouched({ at: [-1, 9], marks: {}, who: { 4: [] } }, 1));
+});
+
+test('without help two people can share a row or a column, and the check names both', () => {
+  const scene = sceneById('mirabeau');
+  const n = scene.n;
+  assert.deepEqual([...clashes(scene, [0, 3, -1, n + 1])].sort(), [0, 1], 'the same row');
+  assert.deepEqual([...clashes(scene, [0, n * 2, -1, n + 1])].sort(), [0, 1], 'the same column');
+  assert.equal(clashes(scene, [0, n + 1, -1, 2 * n + 2]).size, 0);
+  for (const kase of cases.slice(0, 20)) assert.equal(clashes(sceneById(kase.scene), kase.solution).size, 0);
 });

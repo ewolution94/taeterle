@@ -1,18 +1,11 @@
-// Leaving a case, the way Fundus's tools do it: when the plan has moves on it that aren't saved,
-// every way out asks first (LeaveDialog.svelte) — the arrow, the browser's back, the iPhone's swipe.
+// Between the map and a case. Leaving asks nothing: the plan is written on every move, so a case is
+// always there as it was left (src/lib/game.svelte.ts).
 //
-// Home is one history entry and a case the next, so back leaves a case. The browser's back can't be
-// stopped, only answered: it takes the case's entry off, the page puts it back and asks, and Leave
-// then takes the same step again. Closing the tab doesn't ask, because nothing is lost: the plan is
-// written on every move and is there when the case is opened again.
+// Home is one history entry and a case the next, so the browser's back and the iPhone's swipe leave a case.
 
 import { tick } from 'svelte';
-import { closeCase, dropChanges, game, openCase, saveGame, unsaved } from './game.svelte';
+import { closeCase, game, openCase } from './game.svelte';
 
-export type Answer = 'save' | 'drop' | 'stay';
-export const leave = $state({ asking: false });
-
-let through = false;
 /** Where the map was scrolled to when a case was opened, to come back to the same street. */
 let mapAt = 0;
 
@@ -44,31 +37,14 @@ export function swap(id: string) {
   scrollTo(0, 0);
 }
 
-/** The arrow and "Done": back to the file, asking first when something would be lost. */
+/** The arrow and "Done": back to the map. */
 export function goHome() {
-  if (unsaved()) leave.asking = true;
-  else history.back();
-}
-
-export function answer(choice: Answer) {
-  leave.asking = false;
-  if (choice === 'stay') return;
-  if (choice === 'save') saveGame();
-  else dropChanges();
-  through = true;
   history.back();
 }
 
 export function onPopState() {
   const id = hashCase();
   if (id === game.caseId) return;
-  if (game.caseId && unsaved() && !through) {
-    history.pushState({ case: game.caseId }, '', `#${game.caseId}`);
-    leave.asking = true;
-    return;
-  }
-  through = false;
-  leave.asking = false;
   if (id) openCase(id);
   else {
     closeCase();

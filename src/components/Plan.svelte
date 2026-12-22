@@ -7,17 +7,21 @@
   import Face from './Face.svelte';
   import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
-  import { canStand, cycleMark, game, litCells, placeAt, liftFrom, theCase, theScene } from '../lib/game.svelte';
+  import { askNotes, canNote, canStand, clashingNow, crossOut, game, litCells, placeAt, liftFrom, theCase, theScene, toggleNote } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
   import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import type { Lang } from '../lib/i18n.svelte';
 
-  let { lang }: { lang: Lang } = $props();
+  let { lang, onName }: { lang: Lang; onName: (who: number) => void } = $props();
 
   const scene = $derived(theScene());
   const kase = $derived(theCase());
   const n = $derived(scene?.n ?? 7);
   const lit = $derived(litCells());
+  /** Two in a row or a column: only shown once somebody asks for a check. */
+  const clashing = $derived(game.checked ? clashingNow() : new Set<number>());
+  /** The first two letters: they tell everybody in a building apart. */
+  const short = (who: number) => scene?.cast[who].name.slice(0, 2) ?? '';
 
   /** The furniture, by the square it stands on. */
   const objectAt = $derived.by(() => {
@@ -50,24 +54,24 @@
   });
 
   function tap(cell: number) {
-    if (game.notes) {
-      cycleMark(cell);
-      return;
-    }
-    if (personAt.has(cell)) {
-      liftFrom(cell);
-      return;
-    }
-    if (game.picked !== null) placeAt(cell);
+    if (game.naming) {
+      const who = personAt.get(cell);
+      if (who !== undefined) onName(who);
+    } else if (game.notes) {
+      if (game.picked !== null) toggleNote(cell, game.picked);
+      else crossOut(cell);
+    } else if (personAt.has(cell)) liftFrom(cell);
+    else if (game.picked !== null) placeAt(cell);
+    else askNotes(cell);
   }
 
   /** Does a tap on this square do anything right now? The pointer says so. */
   function acts(cell: number): boolean {
     if (game.closed || objectAt.has(cell)) return false;
     const who = personAt.get(cell);
-    if (game.notes) return who === undefined;
-    if (who !== undefined) return who !== kase?.victim;
-    return game.picked !== null && canStand(cell, game.picked);
+    if (who !== undefined) return !game.notes && who !== kase?.victim;
+    if (game.naming) return false;
+    return game.notes || game.picked === null ? canNote(cell) : canStand(cell, game.picked);
   }
 
   /** What a screen reader hears for one square. */
@@ -84,7 +88,7 @@
 </script>
 
 {#if scene && kase}
-  <div class={['wrap', { drawing: game.notes, large: isLarge(scene) }]} style="--n: {n}">
+  <div class={['wrap', { drawing: game.notes, naming: game.naming, large: isLarge(scene) }]} style="--n: {n}">
     <div class="cols lettered" aria-hidden="true">
       {#each { length: n } as _, c (c)}<span>{COLS[c]}</span>{/each}
     </div>
@@ -97,6 +101,7 @@
         {@const object = objectAt.get(cell)}
         {@const who = personAt.get(cell)}
         {@const mark = game.marks[cell]}
+        {@const noted = (game.who[cell] ?? []).filter((p) => game.at[p] < 0)}
         {@const free = game.picked !== null && !object && canStand(cell, game.picked)}
         <button
           class={[
@@ -104,8 +109,8 @@
             {
               lit: lit.has(cell) && !object,
               // With the help on, the lit squares say it; the ticks are for playing without.
-              free: free && !game.notes && !game.assist,
-              mine: game.picked !== null && game.at[game.picked] === cell,
+              free: free && !game.notes && game.help === 'rules',
+              mine: (game.picked !== null && game.at[game.picked] === cell) || game.asking === cell,
               acts: acts(cell),
               found: who === kase.victim,
             },
@@ -120,9 +125,13 @@
           {#if object}
             <span class="obj"><Glyph name={object.icon} size={26} title={lang === 'de' ? object.de : object.en} /></span>
           {:else if who !== undefined}
-            <span class={['tok', { victim: who === kase.victim, killer: game.closed && who === kase.killer }]}>
+            <span class={['tok', { victim: who === kase.victim, killer: game.closed && who === kase.killer, clash: clashing.has(who) }]}>
               <span class="ph"><Face face={scene.cast[who].face} victim={who === kase.victim} /></span>
               <span class="nm lettered">{scene.cast[who].name.split(' ')[0]}</span>
+            </span>
+          {:else if noted.length}
+            <span class={['names', { many: noted.length > 4 }]} aria-hidden="true">
+              {#each noted as p (p)}<i class={{ now: game.picked === p }}>{short(p)}</i>{/each}
             </span>
           {:else if mark === 'out'}
             <span class="mark out" aria-hidden="true">✕</span>
@@ -147,6 +156,18 @@
     border: 1.3px solid var(--ink);
     border-radius: 3px;
     box-shadow: 0 5px 14px -5px rgb(25 29 34 / 0.4);
+  }
+
+  /* The next tap on somebody names them. */
+  .wrap.naming {
+    border-color: var(--red);
+    box-shadow:
+      0 0 0 2px var(--red),
+      0 5px 14px -5px rgb(25 29 34 / 0.4);
+  }
+
+  .naming .tok:not(.victim) .ph {
+    box-shadow: 0 0 0 max(2.5px, calc(var(--c) * 0.05)) var(--red);
   }
 
   /* The pencil is out: taps draw now, they don't place. */
@@ -334,6 +355,10 @@
     color: #fff;
   }
 
+  .tok.clash .ph {
+    box-shadow: 0 0 0 max(3px, calc(var(--c) * 0.055)) var(--red);
+  }
+
   .tok.killer .ph {
     box-shadow: 0 0 0 max(4px, calc(var(--c) * 0.07)) var(--red);
   }
@@ -368,6 +393,51 @@
       opacity: 0;
       transform: translateY(-9px) scale(1.15);
     }
+  }
+
+  /* Who could have stood here, in pencil on a scrap of paper: up to four in two columns, then three. */
+  .names {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0 calc(var(--c) * 0.07);
+    max-width: 92%;
+    padding: calc(var(--c) * 0.03) calc(var(--c) * 0.07);
+    border-radius: 3px;
+    background: rgb(251 249 244 / 0.86);
+    font-size: calc(var(--c) * 0.27);
+    font-weight: 600;
+    line-height: 1.16;
+    color: var(--blue);
+    pointer-events: none;
+    animation: lamp 140ms ease-out backwards;
+  }
+
+  .names i {
+    font-style: normal;
+    font-family: 'Archivo', var(--ewo-sans);
+    font-variation-settings: 'wdth' 76;
+  }
+
+  .names i:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .names.many {
+    grid-template-columns: repeat(3, auto);
+    font-size: calc(var(--c) * 0.23);
+    gap: 0 calc(var(--c) * 0.04);
+  }
+
+  .names .now {
+    color: #fff;
+    background: var(--blue);
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--blue);
+  }
+
+  .cell:has(.room) .names {
+    align-self: end;
+    margin-bottom: 7%;
   }
 
   /* A pencil mark, in a ring of paper so no floor swallows it. */

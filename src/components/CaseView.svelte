@@ -15,28 +15,31 @@
   import Accuse from './Accuse.svelte';
   import Extra from './Extra.svelte';
   import PencilSheet from './PencilSheet.svelte';
-  import LeaveDialog from './LeaveDialog.svelte';
+  import NoteMenu from './NoteMenu.svelte';
   import ResetDialog from './ResetDialog.svelte';
   import Icon from './Icon.svelte';
-  import { canClear, canRestore, canUndo, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
-  import { goHome, leave } from '../lib/leave.svelte';
+  import { accuse, canClear, canRestore, canSave, canUndo, game, gotIt, pencilIsNew, playAgain, saveGame, startNaming, theCase, theScene, toggleNotes, undo } from '../lib/game.svelte';
+  import { goHome } from '../lib/leave.svelte';
   import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { lang, still, onSettings, onHelp }: { lang: Lang; still: boolean; onSettings: () => void; onHelp: () => void } = $props();
 
-  let accusing = $state(false);
+  let solved = $state(false);
   let guide = $state(false);
   let resetting = $state(false);
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
 
-  /** A fresh line-up each time, never the verdict from the last wrong name. */
-  function openLineup() {
-    game.accused = null;
-    accusing = true;
+  let board = $state<HTMLElement>();
+  const asked = $derived(game.asking === null ? null : (board?.querySelectorAll<HTMLElement>('.cell')[game.asking] ?? null));
+
+  function name(who: number) {
+    if (who === kase?.victim) return;
+    accuse(who);
+    solved = gotIt();
   }
 
   function pencil() {
@@ -50,7 +53,7 @@
 </script>
 
 {#if kase && scene}
-  <Ground ground={scene.ground} still={still || guide || accusing || resetting || leave.asking} />
+  <Ground ground={scene.ground} still={still || guide || solved || resetting || game.accused !== null} />
   <div class={['case', { large: isLarge(scene) }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
@@ -68,25 +71,28 @@
           title={t(lang, 'notes')}
           aria-label={t(lang, 'notes')}><Icon name="pencil" /></button
         >
-        <button class="plain tool" onclick={save} disabled={!unsaved()} title={t(lang, 'save')} aria-label={t(lang, 'save')}><Icon name="save" /></button>
+        <button class="plain tool" onclick={save} disabled={!canSave()} title={t(lang, 'save')} aria-label={t(lang, 'save')}><Icon name="save" /></button>
       {/if}
       <button class="plain tool asks" onclick={onHelp} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
       <button class="plain tool" onclick={onSettings} title={t(lang, 'settings')} aria-label={t(lang, 'settings')}><Icon name="settings" /></button>
     </header>
 
     <div class="table">
-      <div class="slot"><div class="plan"><Plan {lang} /></div></div>
-      <People {lang} onAccuse={openLineup} onAgain={playAgain} />
+      <div class="slot" bind:this={board}><div class="plan"><Plan {lang} onName={name} /></div></div>
+      <People {lang} onAccuse={startNaming} onName={name} onAgain={playAgain} />
     </div>
   </div>
 
-  {#if accusing && gotIt()}
-    <Extra {lang} onClose={() => (accusing = false)} />
+  {#if solved && gotIt()}
+    <Extra {lang} onClose={() => (solved = false)} />
   {/if}
-  <Accuse {lang} open={accusing && !gotIt()} onClose={() => (accusing = false)} />
+  <Accuse {lang} />
+  {#if game.asking !== null && asked}
+    <!-- One card per square, each keeping its own: the old one says it has closed after the new one is open. -->
+    {#each [{ cell: game.asking, square: asked }] as open (open.cell)}<NoteMenu {lang} {...open} />{/each}
+  {/if}
   <PencilSheet {lang} bind:open={guide} />
   <ResetDialog {lang} bind:open={resetting} />
-  <LeaveDialog {lang} />
 {/if}
 
 <style>

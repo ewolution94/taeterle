@@ -12,6 +12,17 @@ export function canStandAt(scene, at, who, cell) {
   );
 }
 
+/** Everybody who shares a row or a column with somebody else. Only possible with the help switched off. */
+export function clashes(scene, at) {
+  const out = new Set();
+  at.forEach((a, p) =>
+    at.forEach((b, q) => {
+      if (p < q && a >= 0 && b >= 0 && (rowOf(scene, a) === rowOf(scene, b) || colOf(scene, a) === colOf(scene, b))) out.add(p).add(q);
+    }),
+  );
+  return out;
+}
+
 /**
  * Where a statement stands on this plan: 'open' until everybody it names has a square, then
  * whether it 'holds' or is 'broken'.
@@ -43,8 +54,17 @@ export function samePlan(a, b) {
   if (!a || !b) return a === b;
   if (a.at.length !== b.at.length || a.at.some((c, i) => c !== b.at[i])) return false;
   const keys = Object.keys(a.marks);
-  return keys.length === Object.keys(b.marks).length && keys.every((k) => a.marks[k] === b.marks[k]);
+  if (keys.length !== Object.keys(b.marks).length || !keys.every((k) => a.marks[k] === b.marks[k])) return false;
+  return names(a) === names(b);
 }
+
+/** The names noted on the squares, in one comparable string. Plans from before 2026-12-22 have none. */
+const names = (plan) =>
+  Object.entries(plan.who ?? {})
+    .filter(([, who]) => who.length)
+    .map(([cell, who]) => `${cell}:${[...who].sort((x, y) => x - y)}`)
+    .sort()
+    .join(' ');
 
 /**
  * Is this plan about the case as it is now? A case can be replaced under its own id (tools/cases.mjs);
@@ -55,4 +75,4 @@ export const planFits = (plan, kase) => (plan.rev ?? 0) === (kase.rev ?? 0);
 
 /** Nothing on it yet but the victim, who is there from the start. */
 export const untouched = (plan, victim) =>
-  plan.at.every((c, p) => p === victim || c < 0) && Object.keys(plan.marks).length === 0;
+  plan.at.every((c, p) => p === victim || c < 0) && Object.keys(plan.marks).length === 0 && !names(plan);

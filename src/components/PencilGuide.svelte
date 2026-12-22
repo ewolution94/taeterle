@@ -11,16 +11,17 @@
   /** Somebody from this case for the example; on the map, anybody. */
   const someone = $derived(scene?.cast.find((_: unknown, who: number) => who !== theCase()?.victim) ?? scenes[0].cast[0]);
 
+  const letters = $derived((scene?.cast ?? scenes[0].cast).filter((_: unknown, who: number) => who !== theCase()?.victim).slice(1, 3).map((p: { name: string }) => p.name.slice(0, 2)).join(' '));
+
   const TAPS = [
-    { mark: 'out', name: 'pencilOnce', text: 'pencilOut' },
-    { mark: 'maybe', name: 'pencilTwice', text: 'pencilMaybe' },
-    { mark: '', name: 'pencilThrice', text: 'pencilClear' },
+    { mark: 'names', name: 'pencilOnce', text: 'pencilOut' },
+    { mark: 'out', name: 'pencilTwice', text: 'pencilMaybe' },
   ] as const;
 </script>
 
 {#snippet square(mark: string)}
   <span class="square" aria-hidden="true">
-    {#if mark === 'out'}<i class="out">✕</i>{:else if mark === 'maybe'}<i class="maybe"></i>{/if}
+    {#if mark === 'out'}<i class="out">✕</i>{:else if mark === 'names'}<b class="names">{letters}</b>{/if}
   </span>
 {/snippet}
 
@@ -108,12 +109,15 @@
     color: var(--red);
   }
 
-  .maybe::before {
-    content: '';
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--blue);
+  .square .names {
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: rgb(251 249 244 / 0.86);
+    font-family: 'Archivo', var(--ewo-sans);
+    font-variation-settings: 'wdth' 76;
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--blue);
   }
 
   .example {

@@ -14,7 +14,7 @@
   import { COLS, clueShort, clueText } from '../../shared/clues.mjs';
   import { t, type Lang } from '../lib/i18n';
 
-  let { lang, onAccuse, onAgain }: { lang: Lang; onAccuse: () => void; onAgain: () => void } = $props();
+  let { lang, onAccuse, onName, onAgain }: { lang: Lang; onAccuse: () => void; onName: (who: number) => void; onAgain: () => void } = $props();
 
   const scene = $derived(theScene());
   const kase = $derived(theCase());
@@ -39,7 +39,8 @@
             noun: at >= 0 ? text.slice(at).split(' ')[0] : '',
             after: at >= 0 ? text.slice(at).replace(/^\S+/, '') : '',
             full: clueText(clue, { scene, cast, lang }),
-            state: stateOf(clue),
+            // Without help the cards say nothing until somebody asks for a check.
+            state: game.help === 'none' && !(game.checked && stateOf(clue) === 'broken') ? 'open' : stateOf(clue),
             // Somebody else's statement about the person who's picked: worth seeing at that moment.
             about: game.picked !== null && clue.other === game.picked,
           };
@@ -79,7 +80,8 @@
             'card',
             {
               picked: game.picked === card.who,
-              placed: !!card.where,
+              placed: !!card.where && !game.naming,
+              suspect: game.naming && !card.victim,
               victim: card.victim,
               killer: game.closed && card.who === kase.killer,
             },
@@ -87,7 +89,7 @@
           disabled={card.victim || game.closed}
           aria-pressed={game.picked === card.who}
           aria-label={[card.person.name, card.role, card.where, ...card.lines.map((l: { full: string }) => l.full)].filter(Boolean).join('. ')}
-          onclick={() => pick(card.who)}
+          onclick={() => (game.naming ? onName(card.who) : pick(card.who))}
         >
           <span class="face"><Face face={card.person.face} victim={card.victim} /></span>
           <span class="txt">
@@ -97,7 +99,7 @@
               {#if card.where}<span class="where mono">{card.where}</span>{/if}
             </span>
             {#each card.lines as line, i (i)}
-              <span class={['line', { done: line.state === 'holds', broken: line.state === 'broken' && (game.assist || game.checked), about: line.about }]}
+              <span class={['line', { done: line.state === 'holds', broken: line.state === 'broken' && (game.help === 'full' || game.checked), about: line.about }]}
                 >{line.before}{#if line.icon}<span class="thing"
                     ><span class="glyph"><Glyph name={line.icon} line={1.5} /></span>{line.noun}</span
                   >{line.after}{/if}{#if line.state === 'holds'}<span class="ok"><Icon name="check" size={11} /></span>{/if}</span
@@ -112,6 +114,11 @@
     <li class="last">
       {#if game.closed}
         <button class="ruled quiet" onclick={onAgain}>{t(lang, 'again')}</button>
+      {:else if game.naming}
+        <p class="status naming" aria-live="polite">
+          <span>{t(lang, 'nameWho', { name: first(scene.cast[kase.victim].name) })}</span>
+          <button class="plain" onclick={() => (game.naming = false)} aria-label={t(lang, 'nameStop')} title={t(lang, 'nameStop')}><Icon name="close" size={18} /></button>
+        </p>
       {:else if everybodyPlaced() && !game.notes && game.picked === null}
         <button class="ruled case" onclick={onAccuse}>{t(lang, 'accuse')}</button>
       {:else}
@@ -119,8 +126,8 @@
           {#if game.notes}
             <span class="pencil"><Icon name="pencil" /></span>
             <span class="legend">
-              <span><i class="out">✕</i>{t(lang, 'legendOut')}</span>
-              <span><i class="maybe">●</i>{t(lang, 'legendMaybe')}</span>
+              {#if game.picked !== null}{t(lang, 'pencilFor', { name: first(scene.cast[game.picked].name) })}
+              {:else}{t(lang, 'pencilHint')}{/if}
             </span>
           {:else}
             <b class="mono">{placedCount()}/{game.at.length}</b>
@@ -201,6 +208,25 @@
     border-color: var(--red);
     background: var(--sheet);
     box-shadow: 0 0 0 1.5px var(--red);
+  }
+
+  .card.suspect {
+    border-color: var(--red);
+  }
+
+  .status.naming {
+    justify-content: space-between;
+    border-color: var(--red);
+    color: var(--red);
+    font-weight: 600;
+  }
+
+  .status.naming button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
   }
 
   .face {
@@ -384,21 +410,6 @@
   .legend {
     display: grid;
     line-height: 1.3;
-  }
-
-  .legend i {
-    display: inline-block;
-    width: 1.35em;
-    font-style: normal;
-    font-weight: 600;
-  }
-
-  .legend .out {
-    color: var(--red);
-  }
-
-  .legend .maybe {
-    color: var(--blue);
   }
 
   @media (hover: hover) {

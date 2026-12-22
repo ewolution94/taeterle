@@ -7,7 +7,8 @@
 <script lang="ts">
   import LanguageRow from './LanguageRow.svelte';
   import { i18n } from '../lib/i18n.svelte';
-  import { checkPlan, game, setAssist } from '../lib/game.svelte';
+  import type { Help } from '../lib/defaults';
+  import { checkPlan, game, setHelp } from '../lib/game.svelte';
   import { t } from '../lib/i18n';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
 
@@ -17,8 +18,9 @@
 
   function check() {
     open = false;
-    const { broken, complete } = checkPlan();
-    if (broken) toast(broken === 1 ? t(lang, 'brokenOne') : t(lang, 'brokenMany', { n: broken }), { tone: 'bad', duration: 3600 });
+    const { broken, clash, complete } = checkPlan();
+    const wrong = [clash && t(lang, 'clash'), broken && (broken === 1 ? t(lang, 'brokenOne') : t(lang, 'brokenMany', { n: broken }))].filter(Boolean);
+    if (wrong.length) toast(wrong.join(' '), { tone: 'bad', duration: 3600 + 1200 * (wrong.length - 1) });
     else toast(t(lang, complete ? 'planRight' : 'soFar'), { tone: 'ok', duration: 3600 });
   }
 
@@ -48,12 +50,14 @@
   {/if}
 
   <section>
-    <div class="row">
-      <span>
-        <b>{t(lang, 'assist')}</b>
-        <small>{t(lang, 'assistWhat')}</small>
-      </span>
-      <ewo-switch checked={game.assist} aria-label={t(lang, 'assist')} onchange={(event) => setAssist(event.detail.checked)}></ewo-switch>
+    <div class="aid">
+      <b>{t(lang, 'aid')}</b>
+      <ewo-segmented stretch value={game.help} label={t(lang, 'aid')} onchange={(event) => setHelp(event.detail.value as Help)}>
+        <option value="full">{t(lang, 'aidFull')}</option>
+        <option value="rules">{t(lang, 'aidRules')}</option>
+        <option value="none">{t(lang, 'aidNone')}</option>
+      </ewo-segmented>
+      <small>{t(lang, game.help === 'full' ? 'aidFullWhat' : game.help === 'rules' ? 'aidRulesWhat' : 'aidNoneWhat')}</small>
     </div>
     <LanguageRow />
   </section>
@@ -86,24 +90,19 @@
     gap: 8px;
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .row span {
+  .aid {
     display: grid;
-    gap: 2px;
+    gap: 8px;
   }
 
-  .row b {
+  .aid b {
     font-size: 14px;
     font-weight: 600;
   }
 
-  .row small {
+  /* Room for the longest of the three, so nothing below moves. */
+  .aid small {
+    min-height: 4.2em;
     font-size: 12.5px;
     line-height: 1.4;
     color: var(--ink-2);

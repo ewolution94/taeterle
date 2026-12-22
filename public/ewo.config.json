@@ -6,6 +6,39 @@
   },
   "notices": [
     {
+      "note": "Tap an empty square to note who could have stood there.",
+      "title": {
+        "en": "Notes for each person",
+        "de": "Notizen pro Person"
+      },
+      "body": {
+        "de": "Tipp auf ein leeres Feld und wähle, wer dort stehen könnte. Mit dem Stift notierst du eine Person schnell auf vielen Feldern."
+      },
+      "href": "/"
+    },
+    {
+      "note": "Choose how much help you get: full, rules only, or none, as on paper.",
+      "title": {
+        "en": "Choose how much help you get",
+        "de": "So viel Hilfe, wie du willst"
+      },
+      "body": {
+        "de": "In den Einstellungen wählst du jetzt zwischen viel Hilfe, nur Regeln und keiner. Ohne Hilfe spielst du wie auf Papier."
+      },
+      "href": "/"
+    },
+    {
+      "note": "Name the killer right on the plan, and leave a case at any time: every move is saved.",
+      "title": {
+        "en": "Name the killer on the plan",
+        "de": "Täter direkt im Plan nennen"
+      },
+      "body": {
+        "de": "Tipp die Person im Plan oder auf ihrer Karte an. Und wenn du einen Fall verlässt, ist jeder Zug gespeichert."
+      },
+      "href": "/"
+    },
+    {
       "note": "“Check the plan” now answers at any point and marks the statements that don't fit in red.",
       "title": {
         "en": "Check your plan at any time",

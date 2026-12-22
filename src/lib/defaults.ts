@@ -11,5 +11,10 @@ export type LangChoice = Lang | 'system';
 export const languageFor = (own: LangChoice, dashboard: unknown): Lang =>
   own !== 'system' ? own : dashboard === 'en' ? 'en' : 'de';
 
-/** Lighting up the possible squares: on, until this device switches it off. */
-export const assistFor = (stored: string | null): boolean => stored !== 'off';
+/**
+ * How much the plan helps: `full` lights the squares the statements still allow, `rules` only keeps
+ * rows and columns to one person each, `none` lets you put anybody anywhere, as on paper.
+ * `on` and `off` are what the switch before it kept.
+ */
+export type Help = 'full' | 'rules' | 'none';
+export const helpFor = (stored: string | null): Help => (stored === 'none' ? 'none' : stored === 'off' || stored === 'rules' ? 'rules' : 'full');
