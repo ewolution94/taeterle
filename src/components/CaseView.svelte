@@ -76,8 +76,9 @@
       {/if}
 
       <Plan {lang} />
+      <!-- The cast stays with the plan: you read a statement further down, then pick its person. -->
+      <Cast {lang} />
     </div>
-    <Cast {lang} />
 
     <div class="acts">
       <button

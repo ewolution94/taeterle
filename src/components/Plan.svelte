@@ -240,6 +240,11 @@
     pointer-events: none;
     white-space: nowrap;
     z-index: 1;
+    /* A halo in the sheet's colour, so a pencil tick under the name doesn't strike it through. */
+    text-shadow:
+      0 0 2px var(--sheet),
+      0 0 2px var(--sheet),
+      0 0 1px var(--sheet);
   }
 
   .obj {
