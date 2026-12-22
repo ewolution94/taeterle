@@ -2,12 +2,13 @@
 <script lang="ts">
   import Face from './Face.svelte';
   import { GLYPHS } from '../lib/glyphs';
+  import { FLOORS } from '../lib/floors';
   import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
   import { game, inProgress, isSolved, openCases, todaysCase, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
   import { ORDER } from '../../shared/shelf.mjs';
-  import { isLarge, sceneById } from '../../shared/scenes.mjs';
+  import { isLarge, sceneById, sceneName } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { open = $bindable(false), id, lang }: { open?: boolean; id: string | null; lang: Lang } = $props();
@@ -21,6 +22,13 @@
 
   const nameOf = (kase: Case) =>
     `${difficultyName(lang, kase.difficulty)} ${list.filter((k) => k.difficulty === kase.difficulty).indexOf(kase) + 1}`;
+
+  /** Solved, and on show: who did it, on the floor of the room it happened in. */
+  const caught = (kase: Case) => {
+    const here = sceneById(kase.scene);
+    const room = here.rooms[here.room[kase.solution[kase.victim]]];
+    return { face: here.cast[kase.killer].face, floor: (FLOORS[room.floor] ?? FLOORS.wood).base };
+  };
 
   type State = 'today' | 'open' | 'done' | 'new';
   const stateOf = (kase: Case): State =>
@@ -43,8 +51,8 @@
   }
 </script>
 
-<ewo-sheet {open} label={scene?.name ?? ''} oncancel={() => (open = false)} onclose={() => (open = false)}>
-  <span slot="heading">{scene?.name ?? ''}</span>
+<ewo-sheet {open} label={scene ? sceneName(scene, lang) : ''} oncancel={() => (open = false)} onclose={() => (open = false)}>
+  <span slot="heading">{scene ? sceneName(scene, lang) : ''}</span>
   {#if scene}
     {@const u = SIZE / scene.n}
     <div class="body">
@@ -70,7 +78,12 @@
           <h3>{difficultyName(lang, d)}</h3>
           <div class="cases">
             {#each cases as kase, i (kase.id)}
-              <button class={['plain', 'case', 'mono', stateOf(kase)]} aria-label={spoken(kase)} onclick={() => play(kase)}>{i + 1}</button>
+              {@const state = stateOf(kase)}
+              {@const who = state === 'done' ? caught(kase) : null}
+              <button class={['plain', 'case', 'mono', state]} style:--floor={who?.floor} aria-label={spoken(kase)} onclick={() => play(kase)}>
+                {#if who}<span class="mug"><Face face={who.face} /></span>{/if}
+                <span>{i + 1}</span>
+              </button>
             {/each}
           </div>
         </div>
@@ -160,11 +173,39 @@
     color: var(--ink-2);
   }
 
-  /* A closed case is stamped, not greyed: the row should look worked through. */
+  /* A solved case shows who did it: the rows fill up with the people who were caught. */
   .case.done {
-    background: var(--ink);
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    background: var(--floor);
     border-color: var(--ink);
-    color: var(--paper);
+    color: var(--ink);
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .mug {
+    width: 24px;
+    height: 24px;
+    transition: scale 160ms cubic-bezier(0.2, 1.5, 0.5, 1);
+  }
+
+  @media (hover: hover) {
+    .case:hover {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+
+    .case.new:hover {
+      background: var(--lit);
+      color: var(--ink);
+    }
+
+    .case:hover .mug {
+      scale: 1.14;
+    }
   }
 
   .case.open {

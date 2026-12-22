@@ -9,7 +9,7 @@
   import { goHome, swap } from '../lib/leave.svelte';
   import { nextAfter } from '../../shared/shelf.mjs';
   import { lockScroll } from '../../vendor/ewo/elements/scroll-lock.js';
-  import { sceneById } from '../../shared/scenes.mjs';
+  import { sceneById, sceneName } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { lang, onClose }: { lang: Lang; onClose: () => void } = $props();
@@ -94,7 +94,7 @@
           </figure>
           <div class="column">
             <p class="kicker lettered">
-              {hereDone === here.length ? t(lang, 'extraAll', { n: here.length }) : daily ? t(lang, 'todaySolved') : `${scene.name} · ${difficultyName(lang, kase.difficulty)}`}
+              {hereDone === here.length ? t(lang, 'extraAll', { n: here.length }) : daily ? t(lang, 'todaySolved') : `${sceneName(scene, lang)} · ${difficultyName(lang, kase.difficulty)}`}
             </p>
             <p id="extra-story">{story}</p>
           </div>
@@ -118,7 +118,7 @@
       <div class="acts">
         <button class={['ruled', next && next.id === today?.id ? 'case' : 'primary', 'on']} bind:this={go} onclick={onward}>
           <span>{next ? t(lang, next.id === today?.id ? 'extraToday' : 'extraNext') : t(lang, 'done')}</span>
-          {#if next}<small>{sceneById(next.scene).name} · {difficultyName(lang, next.difficulty)}</small>{/if}
+          {#if next}<small>{sceneName(sceneById(next.scene), lang)} · {difficultyName(lang, next.difficulty)}</small>{/if}
         </button>
         <button class="ruled quiet" onclick={onClose}>{t(lang, 'seePlan')}</button>
         {#if next}<button class="ruled quiet" onclick={goHome}>{t(lang, 'extraMap')}</button>{/if}

@@ -58,7 +58,11 @@ answer or more than one — a case a person cannot solve is the one bug this app
 
 Svelte 5 and Vite, with Folio's shared tokens and elements (`vendor/ewo`). No accounts, no server
 state: which cases are solved, every open plan (written on each move) and the save point of each case
-live in `localStorage`. Leaving a case with unsaved moves asks first (`src/lib/leave.svelte.ts`).
+live in `localStorage`. Leaving a case with unsaved moves asks first (`src/lib/leave.svelte.ts`), and so
+does starting over (`Ask.svelte` is the question's card).
+Nothing on the case screen may change size while it's played: a tick stands in the margin, the last
+field never asks its row for height, and the plan is sized from the screen (`--screen` in
+`CaseView.svelte`) and the cards' own words alone.
 The pencil explains itself once (`PencilSheet.svelte`, `taeterle:pencil`) and again under How to
 play (`Help.svelte`), a sheet of its own beside the settings and in a case; the language switch
 (`LanguageRow.svelte`) is in both menus.

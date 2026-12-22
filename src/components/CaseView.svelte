@@ -17,11 +17,12 @@
   import Help from './Help.svelte';
   import Extra from './Extra.svelte';
   import PencilSheet from './PencilSheet.svelte';
+  import Ask from './Ask.svelte';
   import LeaveDialog from './LeaveDialog.svelte';
   import Icon from './Icon.svelte';
-  import { canUndo, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
+  import { canClear, canUndo, clearPlan, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
   import { goHome, leave } from '../lib/leave.svelte';
-  import { isLarge } from '../../shared/scenes.mjs';
+  import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
@@ -31,6 +32,7 @@
   let menu = $state(false);
   let guide = $state(false);
   let help = $state(false);
+  let clearing = $state(false);
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
@@ -52,16 +54,17 @@
 </script>
 
 {#if kase && scene}
-  <Ground ground={scene.ground} still={menu || guide || help || accusing || leave.asking} />
+  <Ground ground={scene.ground} still={menu || guide || help || accusing || clearing || leave.asking} />
   <div class={['case', { large: isLarge(scene) }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
       <div class="ttl">
-        <b class="lettered">{scene.name}</b>
+        <b class="lettered">{sceneName(scene, lang)}</b>
         <span>{game.closed ? t(lang, 'closed') : difficultyName(lang, kase.difficulty)} · {(lang === 'de' ? scene.whenDe : scene.whenEn).split(' · ').at(-1)}</span>
       </div>
       {#if !game.closed}
         <button class="plain tool" onclick={undo} disabled={!canUndo()} title={t(lang, 'undo')} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
+        <button class="plain tool" onclick={() => (clearing = true)} disabled={!canClear()} title={t(lang, 'clear')} aria-label={t(lang, 'clear')}><Icon name="restart" /></button>
         <button
           class={['plain', 'tool', { on: game.notes }]}
           onclick={pencil}
@@ -89,11 +92,25 @@
   <CaseMenu {lang} bind:open={menu} onHelp={() => (help = true)} />
   <Help {lang} bind:open={help} />
   <PencilSheet {lang} bind:open={guide} />
+  {#if clearing}
+    <Ask title={t(lang, 'clearTitle')} body={t(lang, 'clearBody')} onstay={() => (clearing = false)}>
+      <button
+        class="ruled primary"
+        onclick={() => {
+          clearPlan();
+          clearing = false;
+        }}>{t(lang, 'clear')}</button
+      >
+      <button class="ruled quiet" onclick={() => (clearing = false)}>{t(lang, 'leaveStay')}</button>
+    </Ask>
+  {/if}
   <LeaveDialog {lang} />
 {/if}
 
 <style>
   .case {
+    /* The screen as it is, the browser's bars in or out. A case that fits never scrolls, so they stay put. */
+    --screen: 100dvh;
     --head: calc(48px + env(safe-area-inset-top));
     --edge: 8px;
     --gap: 6px;
@@ -104,9 +121,9 @@
     --least: 290px;
     /* Everything above, between and below that isn't plan or card. */
     --air: calc(25px + env(safe-area-inset-bottom));
-    --plan: min(100vw - 2 * var(--edge), max(var(--least), 100svh - var(--head) - var(--rows) * (var(--low) + var(--gap)) - var(--air)));
-    --row: clamp(var(--low), (100svh - var(--head) - var(--plan) - var(--air)) / var(--rows) - var(--gap), 112px);
-    min-height: 100svh;
+    --plan: min(100vw - 2 * var(--edge), max(var(--least), var(--screen) - var(--head) - var(--rows) * (var(--low) + var(--gap)) - var(--air)));
+    --row: clamp(var(--low), (var(--screen) - var(--head) - var(--plan) - var(--air)) / var(--rows) - var(--gap), 112px);
+    min-height: var(--screen);
   }
 
   /* Nine squares of 38 px and the plan's rim. */
@@ -128,7 +145,7 @@
 
   .tool {
     flex: 0 0 auto;
-    width: 40px;
+    width: 36px;
     height: 42px;
     display: grid;
     place-items: center;
@@ -160,9 +177,9 @@
 
   .ttl b {
     display: block;
-    font-size: 14.5px;
-    font-variation-settings: 'wdth' 82;
-    letter-spacing: 0.01em;
+    font-size: 14px;
+    font-variation-settings: 'wdth' 74;
+    letter-spacing: 0;
   }
 
   .ttl :is(b, span) {
@@ -177,10 +194,17 @@
     color: var(--ink-2);
   }
 
+  @media (max-width: 385px) {
+    .ttl b {
+      font-size: 13px;
+      font-variation-settings: 'wdth' 64;
+    }
+  }
+
   .table {
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh - var(--head));
+    min-height: calc(var(--screen) - var(--head));
     gap: 8px;
     padding: 8px var(--edge) calc(8px + env(safe-area-inset-bottom));
   }
@@ -239,6 +263,8 @@
 
     .ttl b {
       font-size: 17px;
+      font-variation-settings: 'wdth' 82;
+      letter-spacing: 0.01em;
     }
 
     .ttl span {
@@ -251,7 +277,7 @@
       --head: calc(56px + env(safe-area-inset-top));
       --rows: var(--count);
       --low: 48px;
-      --plan: min(100svh - var(--head) - 28px - env(safe-area-inset-bottom), 100vw - 356px);
+      --plan: min(var(--screen) - var(--head) - 28px - env(safe-area-inset-bottom), 100vw - 356px);
       --row: clamp(var(--low), var(--plan) / var(--rows) - var(--gap), 124px);
       --side: 640px;
       --gutter: clamp(14px, 2.4vw, 44px);
@@ -290,7 +316,7 @@
       --gap: 6px;
       --rows: var(--pairs);
       --low: 46px;
-      --plan: min(100svh - var(--head) - 14px - env(safe-area-inset-bottom), 100vw - 356px);
+      --plan: min(var(--screen) - var(--head) - 14px - env(safe-area-inset-bottom), 100vw - 356px);
     }
 
     .table {

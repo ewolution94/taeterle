@@ -9,7 +9,7 @@
   import Glyph from './Glyph.svelte';
   import { canStand, cycleMark, game, litCells, placeAt, liftFrom, theCase, theScene } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
-  import { isLarge } from '../../shared/scenes.mjs';
+  import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import type { Lang } from '../lib/i18n.svelte';
 
   let { lang }: { lang: Lang } = $props();
@@ -82,7 +82,7 @@
     <div class="rows mono" aria-hidden="true">
       {#each { length: n } as _, r (r)}<span>{r + 1}</span>{/each}
     </div>
-    <div class="board" role="grid" aria-label={scene.name}>
+    <div class="board" role="grid" aria-label={sceneName(scene, lang)}>
       <Floor {scene} />
       {#each { length: n * n } as _, cell (cell)}
         {@const object = objectAt.get(cell)}

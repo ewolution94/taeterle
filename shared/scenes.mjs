@@ -24,11 +24,12 @@
 /** @typedef {{key:string, floor:string, outside?:boolean, de:string, en:string, inDe:string, inEn:string}} Room */
 /** @typedef {{at:[number,number], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
-/** @type {{id:string,name:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
+/** @type {{id:string,nameDe:string,nameEn:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
 export const SCENES = [
   {
     id: 'mirabeau',
-    name: 'Hôtel Mirabeau',
+    nameDe: 'Hôtel Mirabeau',
+    nameEn: 'Hôtel Mirabeau',
     whenDe: 'Erdgeschoss · 1.40 Uhr',
     whenEn: 'ground floor · 1.40 a.m.',
     ground: 'paving',
@@ -70,7 +71,8 @@ export const SCENES = [
   },
   {
     id: 'abendrot',
-    name: 'Villa Abendrot',
+    nameDe: 'Villa Abendrot',
+    nameEn: 'Sunset Villa',
     whenDe: 'Hauptgeschoss · kurz nach Mitternacht',
     whenEn: 'main floor · just after midnight',
     ground: 'lawn',
@@ -112,7 +114,8 @@ export const SCENES = [
   },
   {
     id: 'kolibri',
-    name: 'Theater Kolibri',
+    nameDe: 'Theater Kolibri',
+    nameEn: 'Hummingbird Theatre',
     whenDe: 'nach der Vorstellung',
     whenEn: 'after the curtain',
     ground: 'plaza',
@@ -155,7 +158,8 @@ export const SCENES = [
   },
   {
     id: 'steinhaus',
-    name: 'Museum Steinhaus',
+    nameDe: 'Museum Steinhaus',
+    nameEn: 'Stonehouse Museum',
     whenDe: 'nach Schließung',
     whenEn: 'after closing',
     ground: 'gravel',
@@ -197,7 +201,8 @@ export const SCENES = [
   },
   {
     id: 'seebad',
-    name: 'Seebad Kranich',
+    nameDe: 'Seebad Kranich',
+    nameEn: 'Crane Lido',
     whenDe: 'nach dem letzten Gast',
     whenEn: 'after the last swimmer',
     ground: 'sand',
@@ -238,7 +243,8 @@ export const SCENES = [
   },
   {
     id: 'nordwind',
-    name: 'Frachter Nordwind',
+    nameDe: 'Frachter Nordwind',
+    nameEn: 'Freighter Northwind',
     whenDe: 'Hauptdeck · vierte Nacht auf See',
     whenEn: 'main deck · the fourth night at sea',
     ground: 'sea',
@@ -279,7 +285,8 @@ export const SCENES = [
   },
   {
     id: 'wendelstein',
-    name: 'Berghütte Wendelstein',
+    nameDe: 'Berghütte Wendelstein',
+    nameEn: 'Wendelstein Hut',
     whenDe: 'im Schneesturm',
     whenEn: 'in the blizzard',
     ground: 'snow',
@@ -317,7 +324,8 @@ export const SCENES = [
   },
   {
     id: 'sternwarte',
-    name: 'Sternwarte Hohenbruch',
+    nameDe: 'Sternwarte Hohenbruch',
+    nameEn: 'Highmoor Observatory',
     whenDe: 'Neumond · 3.15 Uhr',
     whenEn: 'new moon · 3.15 a.m.',
     ground: 'hill',
@@ -355,7 +363,8 @@ export const SCENES = [
   },
   {
     id: 'grandhotel',
-    name: 'Grandhotel Silbersee',
+    nameDe: 'Grandhotel Silbersee',
+    nameEn: 'Grand Hotel Silverlake',
     whenDe: 'Ballnacht · 2.10 Uhr',
     whenEn: 'night of the ball · 2.10 a.m.',
     ground: 'garden',
@@ -407,7 +416,8 @@ export const SCENES = [
   },
   {
     id: 'bahnhof',
-    name: 'Bahnhof Kranichbrück',
+    nameDe: 'Bahnhof Kranichbrück',
+    nameEn: 'Cranebridge Station',
     whenDe: 'vor dem letzten Zug',
     whenEn: 'before the last train',
     ground: 'rails',
@@ -480,3 +490,5 @@ export const scenes = SCENES.map(prepare);
 /** The large ones: more than a phone shows comfortably every day, so they're asked for, not dealt. */
 export const isLarge = (scene) => scene.n > 7;
 export const sceneById = (id) => scenes.find((s) => s.id === id);
+/** What the building is called: on the map, over its cases, in the title. */
+export const sceneName = (scene, lang) => (lang === 'de' ? scene.nameDe : scene.nameEn);

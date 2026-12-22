@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENES, prepare, scenes } from '../shared/scenes.mjs';
+import { SCENES, prepare, sceneName, scenes } from '../shared/scenes.mjs';
 import { openCells } from '../shared/solve.mjs';
 import { randomPlacement, mulberry32 } from '../shared/generate.mjs';
 
@@ -90,5 +90,13 @@ test('every piece of furniture names itself in its own phrase, so a statement ca
       assert.ok(o.nebenDe.includes(o.de), `${scene.id}: "${o.nebenDe}" doesn't contain "${o.de}"`);
       assert.ok(o.besideEn.includes(o.en), `${scene.id}: "${o.besideEn}" doesn't contain "${o.en}"`);
     }
+  }
+});
+
+test('every building has a name of its own in both languages', () => {
+  for (const lang of ['de', 'en']) {
+    const names = scenes.map((scene) => sceneName(scene, lang));
+    assert.ok(names.every((name) => name && name.length <= 22), `a name is missing or too long for the title: ${names}`);
+    assert.equal(new Set(names).size, scenes.length);
   }
 });

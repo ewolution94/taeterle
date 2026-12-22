@@ -1,8 +1,8 @@
-<!-- What a case needs now and then: the help, checking, going back to the save point, starting over,
-     the language. The rules are a sheet of their own (Help.svelte). -->
+<!-- What a case needs now and then: the help, checking, going back to the save point, the
+     language. The rules are a sheet of their own (Help.svelte). -->
 <script lang="ts">
   import LanguageRow from './LanguageRow.svelte';
-  import { canRestore, checkPlan, clearPlan, game, restoreSave, setAssist } from '../lib/game.svelte';
+  import { canRestore, checkPlan, game, restoreSave, setAssist } from '../lib/game.svelte';
   import { t, type Lang } from '../lib/i18n';
 
   let { open = $bindable(false), lang, onHelp }: { open?: boolean; lang: Lang; onHelp: () => void } = $props();
@@ -31,7 +31,6 @@
       <div class="acts">
         <button class="ruled" onclick={() => run(checkPlan)}>{t(lang, 'checkPlan')}</button>
         <button class="ruled" disabled={!canRestore()} onclick={() => run(restoreSave)}>{t(lang, 'restore')}</button>
-        <button class="ruled quiet" onclick={() => run(clearPlan)}>{t(lang, 'clear')}</button>
       </div>
       <p class="note">{t(lang, 'saveWhat')}</p>
     {/if}

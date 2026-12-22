@@ -11,7 +11,7 @@
   import Town from './Town.svelte';
   import { game, isSolved, openCases, solvedCount, todaysCase, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
-  import { sceneById, scenes } from '../../shared/scenes.mjs';
+  import { sceneById, sceneName, scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { lang, still = false, onSettings }: { lang: Lang; still?: boolean; onSettings: () => void } = $props();
@@ -44,7 +44,7 @@
   <span class="mug"><Face face={victimOf(kase).face} size={42} victim /></span>
   <span class="words">
     <small>{over}</small>
-    <b class="lettered">{sceneById(kase.scene).name}</b>
+    <b class="lettered">{sceneName(sceneById(kase.scene), lang)}</b>
     <small>{under}</small>
   </span>
   <span class="arrow" aria-hidden="true">→</span>
@@ -81,7 +81,7 @@
       <button
         class="plain left"
         onclick={() => enter(other.kase.id)}
-        aria-label={`${sceneById(other.kase.scene).name}, ${t(lang, 'leftOpen', { n: other.placed, total: other.total })}`}
+        aria-label={`${sceneName(sceneById(other.kase.scene), lang)}, ${t(lang, 'leftOpen', { n: other.placed, total: other.total })}`}
       >
         {@render file(other.kase, t(lang, 'leftOpen', { n: other.placed, total: other.total }), difficultyName(lang, other.kase.difficulty))}
         <span class="short mono" aria-hidden="true">{other.placed}/{other.total}</span>
@@ -160,6 +160,10 @@
     width: 40px;
     height: 40px;
     margin-left: auto;
+  }
+
+  .help {
+    color: var(--ink-2);
   }
 
   .help,

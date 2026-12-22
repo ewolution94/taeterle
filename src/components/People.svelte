@@ -101,7 +101,7 @@
               <span class={['line', { done: line.state === 'holds', broken: line.state === 'broken' && game.assist, about: line.about }]}
                 >{line.before}{#if line.icon}<span class="thing"
                     ><span class="glyph"><Glyph name={line.icon} line={1.5} /></span>{line.noun}</span
-                  >{line.after}{/if}{#if line.state === 'holds'}<span class="ok"><Icon name="check" size={12} /></span>{/if}</span
+                  >{line.after}{/if}{#if line.state === 'holds'}<span class="ok"><Icon name="check" size={11} /></span>{/if}</span
               >
             {:else}
               <span class="line none">{card.victim ? t(lang, 'foundIn', { where: foundIn }) : t(lang, 'nothingSaid')}</span>
@@ -162,9 +162,14 @@
     min-width: 0;
   }
 
+  /* What this field says changes with every tap, so its row never asks it for its height. */
+  .last > * {
+    contain: size;
+  }
+
   .card {
     display: flex;
-    gap: calc(var(--text) * 0.5);
+    gap: calc(var(--text) * 0.5 + 6px);
     align-items: center;
     width: 100%;
     min-width: 0;
@@ -247,6 +252,8 @@
 
   .where {
     flex: 0 0 auto;
+    /* It comes and goes; the line it stands in is the name's. */
+    line-height: 0;
     font-size: calc(var(--text) * 0.8);
     color: var(--blue);
   }
@@ -258,6 +265,7 @@
 
   /* The plan's own face, set narrow: most statements then take one line in half a phone's width. */
   .line {
+    position: relative;
     font-family: 'Archivo', var(--ewo-sans);
     font-variation-settings: 'wdth' 82;
     font-weight: 500;
@@ -312,10 +320,13 @@
     height: 100%;
   }
 
+  /* In the margin, between the face and the line: a tick that came into the text would wrap it, the
+     card would grow and the plan would shrink for it. Nothing on this screen moves while it's played. */
   .ok {
-    display: inline-block;
-    vertical-align: -1px;
-    margin-left: 4px;
+    position: absolute;
+    right: calc(100% + 1px);
+    top: calc(0.61em - 5.5px);
+    line-height: 0;
     color: var(--blue);
   }
 
@@ -398,7 +409,7 @@
 
   @media (hover: hover) {
     .card:not(:disabled, .picked):hover {
-      background: #fff6d3;
+      background: var(--lit);
     }
   }
 

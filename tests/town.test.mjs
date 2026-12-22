@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenes } from '../shared/scenes.mjs';
+import { sceneName, scenes } from '../shared/scenes.mjs';
 import { squareOnSheet, town } from '../shared/town.mjs';
 
 for (const [name, sheet] of Object.entries(town)) {
@@ -15,7 +15,8 @@ for (const [name, sheet] of Object.entries(town)) {
       assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= sheet.w && b.y + b.h <= sheet.h, `${id} leaves the sheet`);
       assert.ok(b.w >= 44 && b.h >= 44, `${id} is too small to tap`);
       // The longest name is 164 wide at this size of type.
-      const long = scenes.find((s) => s.id === id).name.length * 7.4;
+      const scene = scenes.find((s) => s.id === id);
+      const long = Math.max(sceneName(scene, 'de').length, sceneName(scene, 'en').length) * 7.4;
       const x = sheet.spots[id].label[0];
       assert.ok(x - long / 2 >= 0 && x + long / 2 <= sheet.w, `${id}'s name is cut off`);
     }

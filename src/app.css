@@ -40,6 +40,9 @@
   --ewo-radius: 4px;
   --ewo-radius-lg: 6px;
 
+  /* Under the pointer: lamplight on the paper. The picked card's yellow, a shade paler. */
+  --lit: #ffedb0;
+
   /* The lettering: narrow capitals, as on a drawing. */
   --plan-label: 600 'Archivo';
 }
@@ -136,6 +139,40 @@ button.plain {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* A pointer over a button has to show, on paper as bright as this. */
+@media (hover: hover) {
+  button.plain:is(.tool, .help):not(:disabled):hover {
+    background: var(--lit);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.4px var(--ink);
+  }
+
+  button.plain.tool.on:not(:disabled):hover {
+    background: #234a64;
+    color: #fff;
+    box-shadow: none;
+  }
+
+  button.ruled:not(:disabled, .primary, .case):hover {
+    background: var(--lit);
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  button.ruled.primary:not(:disabled):hover {
+    background: #3a414a;
+  }
+
+  button.ruled.case:not(:disabled):hover {
+    background: #8f2716;
+    border-color: #8f2716;
+  }
+}
+
+button.plain:is(.tool, .help):not(:disabled, .on):active {
+  background: #ffe48f;
 }
 
 /* The page is one sheet, held to a readable width on a laptop and full bleed on a phone. */

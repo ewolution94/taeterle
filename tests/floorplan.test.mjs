@@ -7,7 +7,7 @@ import { scenes } from '../shared/scenes.mjs';
 import { innerWalls, roomPaths, squareLines, windows } from '../shared/floorplan.mjs';
 
 const read = (file) => readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
-const floors = new Set([...read('Floor.svelte').matchAll(/^ {4}([a-z]+): \{ base/gm)].map((m) => m[1]));
+const floors = new Set([...read('../lib/floors.ts').matchAll(/^ {2}([a-z]+): \{ base/gm)].map((m) => m[1]));
 const grounds = new Set([...read('Ground.svelte').matchAll(/^ {4}([a-z]+): \{ base/gm)].map((m) => m[1]));
 
 for (const scene of scenes) {

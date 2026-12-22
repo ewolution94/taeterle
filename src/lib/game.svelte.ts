@@ -367,6 +367,12 @@ export function pencilIsNew(): boolean {
   }
 }
 
+/** Is there anything on the plan to start over from? */
+export const canClear = () => {
+  const kase = theCase();
+  return !!kase && !game.closed && !untouched(current(), kase.victim);
+};
+
 export function clearPlan() {
   const kase = theCase();
   if (!kase || game.closed) return;

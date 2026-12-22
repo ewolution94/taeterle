@@ -9,8 +9,11 @@
 -->
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
+  import { backOut } from 'svelte/easing';
+  import { FLOORS } from '../lib/floors';
   import Face from './Face.svelte';
-  import { isLarge, scenes } from '../../shared/scenes.mjs';
+  import Glyph from './Glyph.svelte';
+  import { isLarge, sceneName, scenes } from '../../shared/scenes.mjs';
   import { squareOnSheet, town, walls } from '../../shared/town.mjs';
   import { t, type Lang } from '../lib/i18n';
   import type { Case } from '../lib/game.svelte';
@@ -63,11 +66,22 @@
 
   const redRoom = (id: string) => (pin && pin.scene === id && !todayDone ? pin.room : null);
 
-  /** The building a pointer is over, or the keyboard is on: it's lit in its own outline. */
+  /** The building a pointer is over, or the keyboard is on: it's picked up off the sheet, its rooms in colour. */
   let hot = $state<string | null>(null);
   const cool = (id: string) => {
     if (hot === id) hot = null;
   };
+
+  const floorOf = (scene: Scene, room: number) => (FLOORS[scene.rooms[room].floor] ?? FLOORS.wood).base;
+
+  /** Up off the sheet and back down again, from wherever it is at that moment. */
+  function lift(_node: Element) {
+    return {
+      duration: calm.current ? 0 : 240,
+      easing: backOut,
+      css: (t: number) => `transform: scale(${1 + 0.08 * t}); opacity: ${Math.min(1, Math.max(0, t * 3))}`,
+    };
+  }
 
   const roomSquares = (scene: Scene, size: number, room: number) => {
     const u = size / scene.n;
@@ -144,11 +158,11 @@
   {/if}
 {/snippet}
 
-<!-- What stands on the sheet at this spot, as one shape: a wide band round it lights up, under the drawing. -->
-{#snippet halo(id: string, z: number)}
+<!-- What stands on the sheet at this spot, as one shape: its shadow and the paper edge it's cut out with. -->
+{#snippet outline(id: string, z: number)}
   {@const c = z / 2}
   {@const box = (m: number) => `M${-m} ${-m}H${z + m}V${z + m}H${-m}Z`}
-  <g class="halo">
+  <g>
     {#if id === 'sternwarte'}<circle cx={c} cy={c} r={z * 0.78} />
     {:else if id === 'nordwind'}<path d={`M${-z * 0.28} ${-z * 0.75}Q${c} ${-z * 1.55} ${z * 1.28} ${-z * 0.75}V${z * 1.35}Q${c} ${z * 1.62} ${-z * 0.28} ${z * 1.35}Z`} />
     {:else if id === 'kolibri'}<path d={box(0)} /><path d={`M-8 ${z}A${c + 8} 34 0 0 0 ${z + 8} ${z}Z`} />
@@ -159,16 +173,40 @@
   </g>
 {/snippet}
 
-{#snippet building(scene: Scene, size: number, closed: boolean, red: number | null)}
+{#snippet building(scene: Scene, size: number, closed: boolean, red: number | null, lit = false)}
   {@const u = size / scene.n}
-  {#if hot === scene.id}{@render halo(scene.id, size)}{/if}
   {@render surroundings(scene.id, size)}
   <rect width={size} height={size} class={['floor', { closed }]} />
+  {#if lit}{#each scene.rooms as room, i (room.key)}<path class="room" d={roomSquares(scene, size, i)} fill={floorOf(scene, i)} style:animation-delay={`${60 + i * 45}ms`} />{/each}{/if}
   {#if red !== null}<path d={roomSquares(scene, size, red)} class="found" />{/if}
-  {#each scene.objects as object (object.cell)}
-    <rect class="thing" x={(object.cell % scene.n) * u + u * 0.28} y={Math.floor(object.cell / scene.n) * u + u * 0.28} width={u * 0.44} height={u * 0.44} rx="1" />
-  {/each}
+  {#if lit}
+    {#each scene.objects as object (object.cell)}
+      <g transform={`translate(${(object.cell % scene.n) * u + u * 0.05} ${Math.floor(object.cell / scene.n) * u + u * 0.05})`}><Glyph name={object.icon} size={u * 0.9} line={1.3} /></g>
+    {/each}
+  {:else}
+    {#each scene.objects as object (object.cell)}
+      <rect class="thing" x={(object.cell % scene.n) * u + u * 0.28} y={Math.floor(object.cell / scene.n) * u + u * 0.28} width={u * 0.44} height={u * 0.44} rx="1" />
+    {/each}
+  {/if}
   <path d={walls(scene, size)} class="walls" /><rect width={size} height={size} class="frame" />
+{/snippet}
+
+<!-- The building picked up: cut out of the sheet with a paper edge, its shadow under it, the lights on. -->
+{#snippet lifted(scene: Scene, size: number, at: number[])}
+  {#if hot === scene.id}
+    {@const { label } = spotOf(scene.id)}
+    {@const { done, total } = counts[scene.id] ?? { done: 0, total: 0 }}
+    {@const turn = `rotate(${at[3]} ${size / 2} ${size / 2})`}
+    <svg class="lift" style:left={`${at[0]}px`} style:top={`${at[1]}px`} width={size} height={size} transition:lift>
+      <g class="shadow" transform={`translate(4 6) ${turn}`}>{@render outline(scene.id, size)}</g>
+      <g transform={turn}>
+        <g class="edge ink">{@render outline(scene.id, size)}</g>
+        <g class="edge">{@render outline(scene.id, size)}</g>
+        {@render building(scene, size, total > 0 && done === total, redRoom(scene.id), true)}
+      </g>
+    </svg>
+    <svg class="layer" width={sheet.w} height={sheet.h}><text class="name hot" x={label[0]} y={label[1]}>{sceneName(scene, lang)}</text></svg>
+  {/if}
 {/snippet}
 
 <div
@@ -203,7 +241,7 @@
         </g>
       {/if}
       <g class={{ afloat: scene.id === 'nordwind' }}>
-        <text class={['name', { hot: hot === scene.id }]} x={label[0]} y={label[1]}>{scene.name}</text>
+        <text class={['name', { hot: hot === scene.id }]} x={label[0]} y={label[1]}>{sceneName(scene, lang)}</text>
         <rect class="bar" x={label[0] - 30} y={label[1] + 5} width="60" height="4" />
         <rect class="bar full" x={label[0] - 30} y={label[1] + 5} width={total ? (60 * done) / total : 0} height="4" />
         <text class="count" x={label[0]} y={label[1] + 20}>
@@ -228,12 +266,18 @@
       {@const { at } = spotOf(scene.id)}
       {#if scene.id === 'nordwind'}
         {@const { done, total } = counts[scene.id] ?? { done: 0, total: 0 }}
-        <svg class="layer boat" width={sheet.w} height={sheet.h}>
-          <g transform={`translate(${at[0]} ${at[1]}) rotate(${at[3]} ${size / 2} ${size / 2})`}>
-            {@render building(scene, size, total > 0 && done === total, redRoom(scene.id))}
-          </g>
-        </svg>
-      {:else if scene.id === 'wendelstein'}
+        <div class="layer boat">
+          <svg class="layer" width={sheet.w} height={sheet.h}>
+            <g transform={`translate(${at[0]} ${at[1]}) rotate(${at[3]} ${size / 2} ${size / 2})`}>
+              {@render building(scene, size, total > 0 && done === total, redRoom(scene.id))}
+            </g>
+          </svg>
+          {@render lifted(scene, size, at)}
+        </div>
+      {:else}
+        {@render lifted(scene, size, at)}
+      {/if}
+      {#if scene.id === 'wendelstein'}
         {#each [0, 1, 2] as i (i)}<i class="smoke" style:left={`${at[0] + 52}px`} style:top={`${at[1] - 12}px`} style:animation-delay={`${-i * 1.7}s`}></i>{/each}
       {:else if scene.id === 'sternwarte'}
         <i class="beam" style:left={`${at[0] + size / 2 - 26}px`} style:top={`${at[1] + size / 2 - 130}px`}></i>
@@ -265,7 +309,7 @@
       style:top={`${(box.y / sheet.h) * 100}%`}
       style:width={`${(box.w / sheet.w) * 100}%`}
       style:height={`${(box.h / sheet.h) * 100}%`}
-      aria-label={`${scene.name}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
+      aria-label={`${sceneName(scene, lang)}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
       onclick={() => onpick(scene.id)}
       onpointerenter={() => (hot = scene.id)}
       onpointerleave={() => cool(scene.id)}
@@ -395,15 +439,55 @@
     stroke-width: 1.2;
   }
 
-  .halo > * {
-    fill: var(--blue);
-    stroke: var(--blue);
-    stroke-width: 11;
+  .lift,
+  .boat > * {
+    position: absolute;
+  }
+
+  .lift {
+    overflow: visible;
+  }
+
+  .lift .hedge {
+    fill: #dbe5c6;
+  }
+
+  .edge :global(*) {
+    fill: #fff;
+    stroke: #fff;
+    stroke-width: 7;
     stroke-linejoin: round;
   }
 
-  .halo {
-    opacity: 0.3;
+  .edge.ink :global(*) {
+    stroke: var(--ink);
+    stroke-width: 8.4;
+  }
+
+  .shadow :global(*) {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 7;
+    stroke-linejoin: round;
+  }
+
+  .shadow {
+    opacity: 0.2;
+  }
+
+  .room {
+    animation: lamp 260ms ease-out backwards;
+  }
+
+  /* The lights go on room by room, and go on doing it under a sheet that has just opened. */
+  .still .moving .room {
+    animation-play-state: running;
+  }
+
+  @keyframes lamp {
+    from {
+      opacity: 0;
+    }
   }
 
   .hair {
