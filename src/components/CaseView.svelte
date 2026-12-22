@@ -219,6 +219,16 @@
       --low: 48px;
       --plan: min(100svh - var(--head) - 28px - env(safe-area-inset-bottom), 100vw - 356px);
       --row: clamp(var(--low), var(--plan) / var(--rows) - var(--gap), 124px);
+      --side: 640px;
+      --gutter: clamp(14px, 2.4vw, 44px);
+      /* What's left on either side of plan and cards; only the ground and the header's line go there. */
+      --beside: calc((100% - var(--plan) - var(--gutter) - var(--side)) / 2);
+    }
+
+    /* The buttons end where the plan and the cards do. 17px is the air inside a button. */
+    .head {
+      padding-inline: max(5px, env(safe-area-inset-left), var(--beside) - 17px)
+        max(5px, env(safe-area-inset-right), var(--beside) - 17px);
     }
 
     .slot {
@@ -228,10 +238,10 @@
 
     .table {
       display: grid;
-      grid-template-columns: var(--plan) minmax(0, 640px);
+      grid-template-columns: var(--plan) minmax(0, var(--side));
       justify-content: center;
       align-items: center;
-      gap: clamp(14px, 2.4vw, 44px);
+      gap: var(--gutter);
       padding-block: 14px calc(14px + env(safe-area-inset-bottom));
       padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right));
     }

@@ -278,6 +278,11 @@
 
   /* The wide sheet, as big as it goes with the title and the dock still on screen. */
   @media (min-width: 900px) {
+    /* On an ultra-wide screen the title and the settings end where the map does; its ground goes on. */
+    header {
+      padding-inline: max(14px, (100% - 1500px) / 2) max(12px, (100% - 1500px) / 2);
+    }
+
     .dock {
       width: auto;
     }
