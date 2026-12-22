@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ORDER, caseOfTheDay, dayKey, dayNumber } from '../shared/shelf.mjs';
+import { ORDER, WEEK, caseOfTheDay, dayKey, dayNumber } from '../shared/shelf.mjs';
 import { sceneById } from '../shared/scenes.mjs';
 
 const shelf = JSON.parse(readFileSync(new URL('../public/cases.json', import.meta.url), 'utf8'));
@@ -42,6 +42,9 @@ test('the day is the device’s own day, not a time zone far away', () => {
   assert.equal(dayKey(new Date(2026, 11, 31, 23, 55)), '2026-12-31');
   assert.equal(dayNumber(new Date(2026, 0, 1, 23, 59)), 0);
   assert.equal(dayNumber(new Date(2026, 0, 2, 0, 1)), 1);
+  // Across both clock changes, every day gets a number of its own.
+  assert.equal(dayNumber(new Date(2027, 2, 29, 0, 30)) - dayNumber(new Date(2027, 2, 28, 0, 30)), 1);
+  assert.equal(dayNumber(new Date(2026, 9, 26, 0, 30)) - dayNumber(new Date(2026, 9, 25, 0, 30)), 1);
 });
 
 test('a year of days never runs out of cases', () => {
@@ -54,4 +57,32 @@ test('a year of days never runs out of cases', () => {
     seen.add(kase.id);
   }
   assert.ok(seen.size >= 200, `only ${seen.size} different cases in 400 days`);
+});
+
+test('the week goes from easy to hard: Monday easy, Friday hard', () => {
+  // 2026-12-21 is a Monday.
+  for (let d = 0; d < 14; d++) {
+    const date = new Date(2026, 11, 21 + d, 12);
+    assert.equal(caseOfTheDay(shelf, date).difficulty, WEEK[date.getDay()], date.toDateString());
+  }
+  assert.equal(caseOfTheDay(shelf, new Date(2026, 11, 21, 12)).difficulty, 'easy');
+  assert.equal(caseOfTheDay(shelf, new Date(2026, 11, 25, 12)).difficulty, 'hard');
+});
+
+test('two days in a row never share a floor plan', () => {
+  let last = null;
+  for (let d = 0; d < 400; d++) {
+    const kase = caseOfTheDay(shelf, new Date(2026, 11, 21 + d, 12));
+    if (last) assert.notEqual(kase.scene, last.scene, `day ${d}: ${last.id} then ${kase.id}`);
+    last = kase;
+  }
+});
+
+test('no case of the day comes back within five months', () => {
+  const when = new Map();
+  for (let d = 0; d < 400; d++) {
+    const kase = caseOfTheDay(shelf, new Date(2026, 11, 21 + d, 12));
+    if (when.has(kase.id)) assert.ok(d - when.get(kase.id) >= 150, `${kase.id} again after ${d - when.get(kase.id)} days`);
+    when.set(kase.id, d);
+  }
 });
