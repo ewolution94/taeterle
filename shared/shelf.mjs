@@ -64,6 +64,29 @@ export function caseOfTheDay(shelf, date = new Date()) {
   return daily[mod(day, daily.length)];
 }
 
+/**
+ * The case to play after this one: today's while it's unsolved, else the next unsolved one in the same
+ * building (from here on, then the ones skipped), else the first unsolved in the buildings after it.
+ * @param {{cases: any[]}} shelf
+ * @param {any} kase
+ * @param {string[]} solved ids
+ * @param {any} [today]
+ * @returns {any} the case, or null when everything is solved
+ */
+export function nextAfter(shelf, kase, solved, today = null) {
+  const open = (k) => k.id !== kase.id && !solved.includes(k.id);
+  if (today && open(today)) return today;
+  const scenes = [...new Set(shelf.cases.map((k) => k.scene))];
+  const from = scenes.indexOf(kase.scene);
+  for (let i = 0; i < scenes.length; i++) {
+    const list = shelf.cases.filter((k) => k.scene === scenes[(from + i) % scenes.length]).sort(byDifficulty);
+    const at = i === 0 ? list.findIndex((k) => k.id === kase.id) : 0;
+    const found = list.slice(at).concat(list.slice(0, at)).find(open);
+    if (found) return found;
+  }
+  return null;
+}
+
 function gcd(a, b) {
   return b === 0 ? a : gcd(b, a % b);
 }

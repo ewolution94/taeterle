@@ -41,7 +41,8 @@
   </div>
 {:else if game.shelf}
   {#if game.caseId}
-    <CaseView {lang} />
+    <!-- A new case is a new screen: nothing open or picked carries over from the last one. -->
+    {#key game.caseId}<CaseView {lang} />{/key}
   {:else}
     <Home {lang} still={settings} onSettings={() => (settings = true)} />
   {/if}

@@ -1,0 +1,139 @@
+<!-- What the pencil is for: the three taps, and one example of when to use it. In the case menu, and on
+     its own the first time somebody picks the pencil up (PencilSheet.svelte). -->
+<script lang="ts">
+  import Face from './Face.svelte';
+  import { theCase, theScene } from '../lib/game.svelte';
+  import { t, type Lang } from '../lib/i18n';
+
+  let { lang }: { lang: Lang } = $props();
+  const scene = $derived(theScene());
+  const someone = $derived(scene?.cast.find((_: unknown, who: number) => who !== theCase()?.victim));
+
+  const TAPS = [
+    { mark: 'out', name: 'pencilOnce', text: 'pencilOut' },
+    { mark: 'maybe', name: 'pencilTwice', text: 'pencilMaybe' },
+    { mark: '', name: 'pencilThrice', text: 'pencilClear' },
+  ] as const;
+</script>
+
+{#snippet square(mark: string)}
+  <span class="square" aria-hidden="true">
+    {#if mark === 'out'}<i class="out">✕</i>{:else if mark === 'maybe'}<i class="maybe"></i>{/if}
+  </span>
+{/snippet}
+
+<div class="guide">
+  <p>{t(lang, 'pencilWhat')}</p>
+  <ul>
+    {#each TAPS as tap (tap.name)}
+      <li>
+        {@render square(tap.mark)}
+        <span><b>{t(lang, tap.name)}</b>{t(lang, tap.text)}</span>
+      </li>
+    {/each}
+  </ul>
+  {#if someone}
+    <div class="example">
+      <div class="strip" aria-hidden="true">
+        <b class="mono">3</b>
+        {#each ['out', 'out', 'face', 'out', 'out'] as what, i (i)}
+          {#if what === 'face'}<span class="square"><Face face={someone.face} size={30} /></span>{:else}{@render square(what)}{/if}
+        {/each}
+      </div>
+      <p>{t(lang, 'pencilExample', { name: someone.name.split(' ')[0] })}</p>
+    </div>
+  {/if}
+  <p>{t(lang, 'pencilBack')}</p>
+</div>
+
+<style>
+  .guide {
+    display: grid;
+    gap: 13px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  li b {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .square {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: #ecd9b4;
+    border: 1px dashed rgb(25 29 34 / 0.55);
+  }
+
+  .square i {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgb(251 249 244 / 0.85);
+    font-style: normal;
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .out {
+    color: var(--red);
+  }
+
+  .maybe::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--blue);
+  }
+
+  .example {
+    display: grid;
+    gap: 9px;
+    padding: 12px;
+    border: 1.3px solid var(--line);
+    border-radius: 5px;
+    background: var(--paper);
+  }
+
+  .strip {
+    display: flex;
+    align-items: center;
+  }
+
+  .strip b {
+    width: 22px;
+    font-weight: 500;
+  }
+
+  .strip .square + .square {
+    border-left: 0;
+  }
+</style>

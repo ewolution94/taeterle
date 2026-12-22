@@ -37,6 +37,13 @@ export function arrive() {
   enter(id);
 }
 
+/** From a solved case straight into another: it takes the case's place, so back is still the map. */
+export function swap(id: string) {
+  history.replaceState({ case: id }, '', `#${id}`);
+  openCase(id);
+  scrollTo(0, 0);
+}
+
 /** The arrow and "Done": back to the file, asking first when something would be lost. */
 export function goHome() {
   if (unsaved()) leave.asking = true;

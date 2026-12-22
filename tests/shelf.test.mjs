@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ORDER, WEEK, caseOfTheDay, dayKey, dayNumber } from '../shared/shelf.mjs';
+import { ORDER, WEEK, caseOfTheDay, dayKey, dayNumber, nextAfter } from '../shared/shelf.mjs';
 import { sceneById } from '../shared/scenes.mjs';
 
 const shelf = JSON.parse(readFileSync(new URL('../public/cases.json', import.meta.url), 'utf8'));
@@ -85,4 +85,17 @@ test('no case of the day comes back within five months', () => {
     if (when.has(kase.id)) assert.ok(d - when.get(kase.id) >= 150, `${kase.id} again after ${d - when.get(kase.id)} days`);
     when.set(kase.id, d);
   }
+});
+
+test('after a solved case comes today’s, then the building’s next, then the next building', () => {
+  const by = (id) => shelf.cases.find((k) => k.id === id);
+  const all = shelf.cases.map((k) => k.id);
+  const here = all.filter((id) => id.startsWith('mirabeau-'));
+  const solved = ['mirabeau-e2'];
+  assert.equal(nextAfter(shelf, by('mirabeau-e2'), solved, by('seebad-m1')).id, 'seebad-m1');
+  assert.equal(nextAfter(shelf, by('mirabeau-e2'), [...solved, 'seebad-m1'], by('seebad-m1')).id, 'mirabeau-e3');
+  assert.equal(nextAfter(shelf, by('mirabeau-e10'), ['mirabeau-e10']).id, 'mirabeau-m1', 'on to the next difficulty');
+  assert.equal(nextAfter(shelf, by('mirabeau-h10'), ['mirabeau-h10']).id, 'mirabeau-e1', 'back to one that was skipped');
+  assert.equal(nextAfter(shelf, by('mirabeau-e2'), here).id, 'abendrot-e1', 'the building is done');
+  assert.equal(nextAfter(shelf, by('mirabeau-e2'), all), null, 'everything is done');
 });

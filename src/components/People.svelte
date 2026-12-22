@@ -65,7 +65,6 @@
   /** What to do next, in the field at the end. */
   const hint = $derived.by(() => {
     if (game.said) return t(lang, game.said);
-    if (game.notes) return t(lang, 'notesHint');
     if (game.picked !== null && scene) return t(lang, 'tapSquare', { name: first(scene.cast[game.picked].name) });
     return t(lang, 'pickSomeone');
   });
@@ -114,12 +113,20 @@
     <li class="last">
       {#if game.closed}
         <button class="ruled quiet" onclick={onAgain}>{t(lang, 'again')}</button>
-      {:else if everybodyPlaced() && !game.said && game.picked === null}
+      {:else if everybodyPlaced() && !game.said && !game.notes && game.picked === null}
         <button class="ruled case" onclick={onAccuse}>{t(lang, 'accuse')}</button>
       {:else}
-        <p class={['status', { warn: game.said === 'wrongPlan' || game.said === 'notEverybody' }]} aria-live="polite">
-          <b class="mono">{placedCount()}/{game.at.length}</b>
-          <span>{hint}</span>
+        <p class={['status', { drawing: game.notes && !game.said, warn: game.said === 'wrongPlan' || game.said === 'notEverybody' }]} aria-live="polite">
+          {#if game.notes && !game.said}
+            <span class="pencil"><Icon name="pencil" /></span>
+            <span class="legend">
+              <span><i class="out">✕</i>{t(lang, 'legendOut')}</span>
+              <span><i class="maybe">●</i>{t(lang, 'legendMaybe')}</span>
+            </span>
+          {:else}
+            <b class="mono">{placedCount()}/{game.at.length}</b>
+            <span>{hint}</span>
+          {/if}
         </p>
       {/if}
     </li>
@@ -351,6 +358,37 @@
     font-size: calc(var(--text) * 1.15);
     font-weight: 500;
     color: var(--ink);
+  }
+
+  /* The pencil is out: what its two marks mean, where the next step usually stands. */
+  .status.drawing {
+    border: 1.3px solid var(--blue);
+    color: var(--ink);
+  }
+
+  .pencil {
+    line-height: 0;
+    color: var(--blue);
+  }
+
+  .legend {
+    display: grid;
+    line-height: 1.3;
+  }
+
+  .legend i {
+    display: inline-block;
+    width: 1.35em;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .legend .out {
+    color: var(--red);
+  }
+
+  .legend .maybe {
+    color: var(--blue);
   }
 
   .status.warn {

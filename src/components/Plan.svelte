@@ -74,7 +74,7 @@
 </script>
 
 {#if scene && kase}
-  <div class="wrap" style="--n: {n}">
+  <div class={['wrap', { drawing: game.notes }]} style="--n: {n}">
     <div class="cols lettered" aria-hidden="true">
       {#each { length: n } as _, c (c)}<span>{COLS[c]}</span>{/each}
     </div>
@@ -137,6 +137,14 @@
     border: 1.3px solid var(--ink);
     border-radius: 3px;
     box-shadow: 0 5px 14px -5px rgb(25 29 34 / 0.4);
+  }
+
+  /* The pencil is out: taps draw now, they don't place. */
+  .wrap.drawing {
+    border-color: var(--blue);
+    box-shadow:
+      0 0 0 2px var(--blue),
+      0 5px 14px -5px rgb(25 29 34 / 0.4);
   }
 
   .cols,

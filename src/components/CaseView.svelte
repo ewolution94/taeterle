@@ -12,9 +12,11 @@
   import People from './People.svelte';
   import Accuse from './Accuse.svelte';
   import CaseMenu from './CaseMenu.svelte';
+  import Extra from './Extra.svelte';
+  import PencilSheet from './PencilSheet.svelte';
   import LeaveDialog from './LeaveDialog.svelte';
   import Icon from './Icon.svelte';
-  import { canUndo, game, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
+  import { canUndo, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
   import { goHome, leave } from '../lib/leave.svelte';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
@@ -23,6 +25,7 @@
 
   let accusing = $state(false);
   let menu = $state(false);
+  let guide = $state(false);
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
@@ -33,13 +36,18 @@
     accusing = true;
   }
 
+  function pencil() {
+    toggleNotes();
+    if (game.notes && pencilIsNew()) guide = true;
+  }
+
   function save() {
     toast(t(lang, saveGame() ? 'saved' : 'notSaved'), { tone: 'neutral', duration: 1800 });
   }
 </script>
 
 {#if kase && scene}
-  <Ground ground={scene.ground} still={menu || accusing || leave.asking} />
+  <Ground ground={scene.ground} still={menu || guide || accusing || leave.asking} />
   <div class="case" style:--count={scene.cast.length + 1}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
@@ -48,16 +56,17 @@
         <span>{game.closed ? t(lang, 'closed') : difficultyName(lang, kase.difficulty)} · {(lang === 'de' ? scene.whenDe : scene.whenEn).split(' · ').at(-1)}</span>
       </div>
       {#if !game.closed}
-        <button class="plain tool" onclick={undo} disabled={!canUndo()} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
+        <button class="plain tool" onclick={undo} disabled={!canUndo()} title={t(lang, 'undo')} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
         <button
           class={['plain', 'tool', { on: game.notes }]}
-          onclick={toggleNotes}
+          onclick={pencil}
           aria-pressed={game.notes}
+          title={t(lang, 'notes')}
           aria-label={t(lang, 'notes')}><Icon name="pencil" /></button
         >
-        <button class="plain tool" onclick={save} disabled={!unsaved()} aria-label={t(lang, 'save')}><Icon name="save" /></button>
+        <button class="plain tool" onclick={save} disabled={!unsaved()} title={t(lang, 'save')} aria-label={t(lang, 'save')}><Icon name="save" /></button>
       {/if}
-      <button class="plain tool" onclick={() => (menu = true)} aria-label={t(lang, 'caseMenu')}><Icon name="more" /></button>
+      <button class="plain tool" onclick={() => (menu = true)} title={t(lang, 'caseMenu')} aria-label={t(lang, 'caseMenu')}><Icon name="more" /></button>
     </header>
 
     <div class="table">
@@ -66,10 +75,13 @@
     </div>
   </div>
 
-  {#if accusing}
+  {#if accusing && gotIt()}
+    <Extra {lang} onClose={() => (accusing = false)} />
+  {:else if accusing}
     <Accuse {lang} onClose={() => (accusing = false)} />
   {/if}
   <CaseMenu {lang} bind:open={menu} />
+  <PencilSheet {lang} bind:open={guide} />
   <LeaveDialog {lang} />
 {/if}
 

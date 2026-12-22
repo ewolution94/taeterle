@@ -1,5 +1,6 @@
 <!-- What a case needs now and then: the help, checking, going back to the save point, starting over. -->
 <script lang="ts">
+  import PencilGuide from './PencilGuide.svelte';
   import { canRestore, checkPlan, clearPlan, game, restoreSave, setAssist } from '../lib/game.svelte';
   import { rules, t, type Lang } from '../lib/i18n';
 
@@ -37,6 +38,8 @@
     <ol>
       {#each rules(lang) as rule (rule)}<li>{rule}</li>{/each}
     </ol>
+    <h3 class="lettered">{t(lang, 'pencilTitle')}</h3>
+    <PencilGuide {lang} />
   </div>
 </ewo-sheet>
 

@@ -1,24 +1,17 @@
 <!--
-  Naming the killer. A police line-up of everyone but the victim; one tap is the accusation. The verdict
-  says *why*, because the room the victim was alone in is the whole answer.
+  Naming the killer. A police line-up of everyone but the victim; one tap is the accusation. The wrong
+  name and the near miss are answered here, the right one is Extra.svelte's.
 -->
 <script lang="ts">
   import Face from './Face.svelte';
-  import { accuse, game, gotIt, rightNameWrongPlan, theCase, theScene } from '../lib/game.svelte';
-  import { goHome } from '../lib/leave.svelte';
+  import { accuse, game, rightNameWrongPlan, theCase, theScene } from '../lib/game.svelte';
   import { t, type Lang } from '../lib/i18n';
 
   let { lang, onClose }: { lang: Lang; onClose: () => void } = $props();
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
-  const right = $derived(gotIt());
   const nearly = $derived(rightNameWrongPlan());
-  const roomName = $derived.by(() => {
-    if (!scene || !kase) return '';
-    const room = scene.rooms[scene.room[kase.solution[kase.victim]]];
-    return lang === 'de' ? room.de : room.en;
-  });
 </script>
 
 {#if kase && scene}
@@ -43,28 +36,23 @@
         <button class="ruled quiet wide" onclick={onClose}>{t(lang, 'back')}</button>
       {:else}
         {@const accused = scene.cast[game.accused]}
-        <p class={['stamp', 'lettered', { right: right || nearly, wrong: !right && !nearly }]}>
-          {right ? t(lang, 'right') : nearly ? t(lang, 'nearly') : t(lang, 'wrong')}
+        <p class={['stamp', 'lettered', { right: nearly, wrong: !nearly }]}>
+          {nearly ? t(lang, 'nearly') : t(lang, 'wrong')}
         </p>
-        <div class="mug"><Face face={accused.face} size={104} happy={!right && !nearly} /></div>
+        <div class="mug"><Face face={accused.face} size={104} happy={!nearly} /></div>
         <h2 class="lettered">{accused.name}</h2>
         <p class="why">
-          {right ? t(lang, 'because', { room: roomName }) : nearly ? t(lang, 'nearlyWhy') : t(lang, 'wrongWhy')}
+          {nearly ? t(lang, 'nearlyWhy') : t(lang, 'wrongWhy')}
         </p>
         <div class="acts">
-          {#if right}
-            <button class="ruled quiet" onclick={onClose}>{t(lang, 'seePlan')}</button>
-            <button class="ruled primary" onclick={goHome}>{t(lang, 'done')}</button>
-          {:else}
-            <button
-              class="ruled primary"
-              onclick={() => {
-                game.accused = null;
-                if (nearly) onClose();
-              }}>{nearly ? t(lang, 'checkPlan') : t(lang, 'again')}</button
-            >
-            <button class="ruled quiet" onclick={onClose}>{t(lang, 'back')}</button>
-          {/if}
+          <button
+            class="ruled primary"
+            onclick={() => {
+              game.accused = null;
+              if (nearly) onClose();
+            }}>{nearly ? t(lang, 'checkPlan') : t(lang, 'again')}</button
+          >
+          <button class="ruled quiet" onclick={onClose}>{t(lang, 'back')}</button>
         </div>
       {/if}
     </div>

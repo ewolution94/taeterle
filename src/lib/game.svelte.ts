@@ -60,6 +60,7 @@ export interface Progress {
 const KEY = 'taeterle:v2';
 const OLD_KEYS = ['taeterle:v1'];
 const ASSIST_KEY = 'taeterle:assist';
+const PENCIL_KEY = 'taeterle:pencil';
 
 interface Saved {
   solved: string[];
@@ -332,9 +333,9 @@ export function liftFrom(cell: number) {
   save();
 }
 
-/** In Notes mode a square goes blank → ✕ → · → blank. */
+/** With the pencil a square goes blank → ✕ → · → blank. Not under furniture or a person: nobody would see it. */
 export function cycleMark(cell: number) {
-  if (game.closed) return;
+  if (game.closed || game.at.includes(cell) || theScene()?.objects.some((o: { cell: number }) => o.cell === cell)) return;
   step();
   const current = game.marks[cell];
   if (!current) game.marks[cell] = 'out';
@@ -353,6 +354,17 @@ export function toggleNotes() {
   game.notes = !game.notes;
   game.picked = null;
   game.said = null;
+}
+
+/** True the first time the pencil is picked up on this device: it explains itself then, once. */
+export function pencilIsNew(): boolean {
+  try {
+    if (localStorage.getItem(PENCIL_KEY)) return false;
+    localStorage.setItem(PENCIL_KEY, 'seen');
+    return true;
+  } catch {
+    return false; // it would come back every time
+  }
 }
 
 export function clearPlan() {
