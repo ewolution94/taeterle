@@ -1,0 +1,192 @@
+<!-- One building opened: its plan, who was there, and its thirty cases, with the next one on a button. -->
+<script lang="ts">
+  import Face from './Face.svelte';
+  import { GLYPHS } from '../lib/glyphs';
+  import Glyph from './Glyph.svelte';
+  import { game, inProgress, isSolved, openCases, todaysCase, type Case } from '../lib/game.svelte';
+  import { enter } from '../lib/leave.svelte';
+  import { ORDER } from '../../shared/shelf.mjs';
+  import { sceneById } from '../../shared/scenes.mjs';
+  import { walls } from '../../shared/town.mjs';
+  import { difficultyName, t, type Lang } from '../lib/i18n';
+
+  let { open = $bindable(false), id, lang }: { open?: boolean; id: string | null; lang: Lang } = $props();
+
+  const SIZE = 126;
+  const scene = $derived(id ? sceneById(id) : null);
+  const today = $derived(todaysCase());
+  const list = $derived((game.shelf?.cases ?? []).filter((k) => k.scene === id));
+  const groups = $derived(ORDER.map((d: string) => ({ d, cases: list.filter((k) => k.difficulty === d) })));
+  const done = $derived(list.filter((k) => isSolved(k.id)).length);
+
+  const nameOf = (kase: Case) =>
+    `${difficultyName(lang, kase.difficulty)} ${list.filter((k) => k.difficulty === kase.difficulty).indexOf(kase) + 1}`;
+
+  type State = 'today' | 'open' | 'done' | 'new';
+  const stateOf = (kase: Case): State =>
+    inProgress(kase.id) ? 'open' : isSolved(kase.id) ? 'done' : kase.id === today?.id ? 'today' : 'new';
+  const spoken = (kase: Case) =>
+    `${nameOf(kase)}${{ today: `, ${t(lang, 'today')}`, open: `, ${t(lang, 'carryOnShort')}`, done: `, ${t(lang, 'solved')}`, new: '' }[stateOf(kase)]}`;
+
+  /** The one to play next here: today's, else one left open (the latest), else the easiest unsolved. */
+  const next = $derived.by(() => {
+    if (today && today.scene === id && !isSolved(today.id)) return { kase: today, text: t(lang, 'dailyHere') };
+    const left = openCases().find((o) => o.kase.scene === id);
+    if (left) return { kase: left.kase, text: t(lang, 'carryOn', { name: nameOf(left.kase) }) };
+    const fresh = groups.flatMap((g) => g.cases).find((k) => !isSolved(k.id));
+    return fresh ? { kase: fresh, text: t(lang, 'nextUp', { name: nameOf(fresh) }) } : null;
+  });
+
+  function play(kase: Case) {
+    open = false;
+    enter(kase.id);
+  }
+</script>
+
+<ewo-sheet {open} label={scene?.name ?? ''} oncancel={() => (open = false)} onclose={() => (open = false)}>
+  <span slot="heading">{scene?.name ?? ''}</span>
+  {#if scene}
+    {@const u = SIZE / scene.n}
+    <div class="body">
+      <div class="top">
+        <div class="plan" style:width={`${SIZE}px`} style:height={`${SIZE}px`}>
+          <svg width={SIZE} height={SIZE} aria-hidden="true"><path d={walls(scene, SIZE)} /></svg>
+          {#each scene.objects as object (object.cell)}
+            <span style:left={`${(object.cell % scene.n) * u}px`} style:top={`${Math.floor(object.cell / scene.n) * u}px`} style:width={`${u}px`} style:height={`${u}px`}>
+              {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={14} />{/if}
+            </span>
+          {/each}
+        </div>
+        <div class="about">
+          <p>{lang === 'de' ? scene.whenDe : scene.whenEn}</p>
+          <div class="cast">{#each scene.cast as person (person.name)}<Face face={person.face} size={38} />{/each}</div>
+          <p class="count">{done === list.length ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total: list.length })}</p>
+        </div>
+      </div>
+
+      {#each groups as { d, cases } (d)}
+        <div class="group">
+          <h3>{difficultyName(lang, d)}</h3>
+          <div class="cases">
+            {#each cases as kase, i (kase.id)}
+              <button class={['plain', 'case', 'mono', stateOf(kase)]} aria-label={spoken(kase)} onclick={() => play(kase)}>{i + 1}</button>
+            {/each}
+          </div>
+        </div>
+      {/each}
+
+      {#if next}
+        <button class={['ruled', next.kase.id === today?.id ? 'case' : 'primary', 'go']} onclick={() => play(next.kase)}>
+          <span>{next.text}</span><span aria-hidden="true">→</span>
+        </button>
+      {/if}
+    </div>
+  {/if}
+</ewo-sheet>
+
+<style>
+  .body {
+    display: grid;
+    gap: 13px;
+    padding: 2px 0 6px;
+  }
+
+  .top {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .plan {
+    position: relative;
+    flex: none;
+    background: var(--sheet);
+    outline: 1.8px solid var(--ink);
+  }
+
+  .plan svg {
+    display: block;
+  }
+
+  .plan path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    stroke-linecap: square;
+  }
+
+  .plan span {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+  }
+
+  .about {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .about p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+
+  .cast {
+    display: grid;
+    grid-template-columns: repeat(4, 38px);
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .group h3 {
+    margin: 0 0 5px;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+
+  .case {
+    height: 42px;
+    border: 1.2px solid var(--line);
+    border-radius: 3px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  /* A closed case is stamped, not greyed: the row should look worked through. */
+  .case.done {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .case.open {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+    color: var(--blue);
+    font-weight: 600;
+  }
+
+  .case.today {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+
+  .go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 50px;
+    margin-top: 3px;
+    font-size: 13px;
+  }
+</style>

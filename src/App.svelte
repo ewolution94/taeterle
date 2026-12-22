@@ -43,7 +43,7 @@
   {#if game.caseId}
     <CaseView {lang} />
   {:else}
-    <Home {lang} onSettings={() => (settings = true)} />
+    <Home {lang} still={settings} onSettings={() => (settings = true)} />
   {/if}
 {/if}
 

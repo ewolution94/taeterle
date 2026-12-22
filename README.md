@@ -19,6 +19,9 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
   the furniture with the square it stands on, and the people who were there. Rooms and objects
   carry their own prepositional phrase ("in der Küche", "neben dem Herd"), because German articles
   can't be assembled from a bare noun.
+- **`shared/town.mjs`** — the site plan the home page is: where each scene's building stands, on a
+  tall sheet for a phone and a wide one for a laptop, with roads, trees and the bay. Numbers and
+  paths only; `src/components/Town.svelte` draws them, and what moves is its own layer of transforms.
 - **`shared/clues.mjs`** — a statement is data (`{ kind, who, … }`), never a sentence. Both
   languages come out of the same object, so neither can fall behind the other. Ten kinds: the room,
   not the room, the column, the row, beside an object, how many share the room, same room as,

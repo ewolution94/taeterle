@@ -1,133 +1,135 @@
 <!--
-  The front of the file: today's case, then the scenes, each a drawer of cases by difficulty.
-  The title block is drawn the way a drawing's is — a ruled box in the corner of the sheet.
+  The front of the file: the town, drawn as an architect's site plan. The title block sits in the
+  corner of the sheet, today's case and the last one left open wait at the thumb, and a building
+  opens its thirty cases (SceneSheet).
 -->
 <script lang="ts">
-  import { game, inProgress, isSolved, openCases, solvedCount, todaysCase } from '../lib/game.svelte';
+  import Face from './Face.svelte';
+  import SceneSheet from './SceneSheet.svelte';
+  import Town from './Town.svelte';
+  import { game, isSolved, openCases, solvedCount, todaysCase, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
-  import { ORDER } from '../../shared/shelf.mjs';
-  import { scenes } from '../../shared/scenes.mjs';
+  import { sceneById, scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
-  let { lang, onSettings }: { lang: Lang; onSettings: () => void } = $props();
+  let { lang, still = false, onSettings }: { lang: Lang; still?: boolean; onSettings: () => void } = $props();
 
   const today = $derived(todaysCase());
-  const todayScene = $derived(today ? scenes.find((s: { id: string }) => s.id === today.scene) : null);
-  const left = $derived(openCases().slice(0, 4));
+  const todayDone = $derived(!!today && isSolved(today.id));
+  const left = $derived(openCases());
+  const todayLeft = $derived(left.find((o) => o.kase.id === today?.id));
+  /** The latest case left open, today's aside: that one has its own button. */
+  const other = $derived(left.find((o) => o.kase.id !== today?.id));
   const total = $derived(game.shelf?.cases.length ?? 0);
+  const openIn = $derived(new Set(left.filter((o) => o.kase.id !== today?.id).map((o) => o.kase.scene)));
+  const counts = $derived(
+    Object.fromEntries(
+      scenes.map((scene: { id: string }) => {
+        const list = (game.shelf?.cases ?? []).filter((k) => k.scene === scene.id);
+        return [scene.id, { done: list.filter((k) => isSolved(k.id)).length, total: list.length }];
+      }),
+    ),
+  );
 
-  /** The cases of one scene, by difficulty, in the order they are shelved. */
-  const casesOf = (sceneId: string) =>
-    (game.shelf?.cases ?? [])
-      .filter((k) => k.scene === sceneId)
-      .sort((a, b) => ORDER.indexOf(a.difficulty) - ORDER.indexOf(b.difficulty));
+  let picked = $state<string | null>(null);
+  let sheet = $state(false);
 
-  let open = $state<string | null>(null);
+  const victimOf = (kase: Case) => sceneById(kase.scene).cast[kase.victim];
 </script>
 
-<div class="sheet">
-  <header class="title">
+{#snippet file(kase: Case, over: string, under: string)}
+  <span class="mug"><Face face={victimOf(kase).face} size={42} victim /></span>
+  <span class="words">
+    <small>{over}</small>
+    <b class="lettered">{sceneById(kase.scene).name}</b>
+    <small>{under}</small>
+  </span>
+  <span class="arrow" aria-hidden="true">→</span>
+{/snippet}
+
+<div class="home">
+  <header>
     <div class="block">
       <b class="lettered">Täterle</b>
-      <span>{t(lang, 'tagline')}</span>
+      <span>{solvedCount() ? t(lang, 'solvedOf', { n: solvedCount(), total }) : t(lang, 'tagline')}</span>
     </div>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -- the element's own <button> inside makes Enter and Space click -->
     <ewo-settings-button onclick={onSettings} aria-label={t(lang, 'settings')}></ewo-settings-button>
   </header>
 
-  {#if today && todayScene}
-    <section class="daily">
-      <h2 class="lettered">{t(lang, 'caseOfTheDay')}</h2>
-      <button class="plain card" onclick={() => enter(today.id)}>
-        <span class="name lettered">{todayScene.name}</span>
-        <span class="when mono">{lang === 'de' ? todayScene.whenDe : todayScene.whenEn}</span>
-        <span class="row">
-          <span class="tag lettered">{difficultyName(lang, today.difficulty)}</span>
-          <span class="go lettered">
-            {isSolved(today.id) ? t(lang, 'again') : inProgress(today.id) ? t(lang, 'resume') : t(lang, 'openCase')}
-            <span aria-hidden="true">→</span>
-          </span>
-        </span>
+  <main>
+    <Town
+      {lang}
+      {today}
+      {todayDone}
+      {counts}
+      {openIn}
+      still={still || sheet}
+      onpick={(id) => {
+        picked = id;
+        sheet = true;
+      }}
+    />
+  </main>
+
+  <div class="dock">
+    {#if other}
+      <button
+        class="plain left"
+        onclick={() => enter(other.kase.id)}
+        aria-label={`${sceneById(other.kase.scene).name}, ${t(lang, 'leftOpen', { n: other.placed, total: other.total })}`}
+      >
+        {@render file(other.kase, t(lang, 'leftOpen', { n: other.placed, total: other.total }), difficultyName(lang, other.kase.difficulty))}
+        <span class="short mono" aria-hidden="true">{other.placed}/{other.total}</span>
       </button>
-    </section>
-  {/if}
-
-  {#if left.length}
-    <section class="left">
-      <h2 class="lettered">{t(lang, 'openCases')}</h2>
-      {#each left as { kase, placed, total: people } (kase.id)}
-        <button class="plain drawer" onclick={() => enter(kase.id)}>
-          <span class="dname lettered">{scenes.find((s: { id: string }) => s.id === kase.scene)?.name}</span>
-          <span class="dcount">{difficultyName(lang, kase.difficulty)}</span>
-          <span class="dcount mono">{placed}/{people}</span>
-          <span class="chev" aria-hidden="true">→</span>
-        </button>
-      {/each}
-    </section>
-  {/if}
-
-  <section class="archive">
-    <h2 class="lettered">
-      {t(lang, 'archive')}
-      <small class="mono">{solvedCount()}&thinsp;/&thinsp;{total} {t(lang, 'solved')}</small>
-    </h2>
-
-    <ul class="drawers">
-      {#each scenes as scene (scene.id)}
-        {@const list = casesOf(scene.id)}
-        {@const doneHere = list.filter((k) => isSolved(k.id)).length}
-        <li>
-          <button
-            class="plain drawer"
-            aria-expanded={open === scene.id}
-            onclick={() => (open = open === scene.id ? null : scene.id)}
-          >
-            <span class="dname lettered">{scene.name}</span>
-            <span class="dcount mono">{doneHere}/{list.length}</span>
-            <span class="chev" aria-hidden="true">{open === scene.id ? '−' : '+'}</span>
-          </button>
-          {#if open === scene.id}
-            <div class="cases">
-              {#each ORDER as difficulty (difficulty)}
-                {@const group = list.filter((k) => k.difficulty === difficulty)}
-                {#if group.length}
-                  <div class="group">
-                    <span class="glabel lettered">{difficultyName(lang, difficulty)}</span>
-                    <div class="chips">
-                      {#each group as kase, i (kase.id)}
-                        <button
-                          class={['plain', 'chip', 'mono', { done: isSolved(kase.id), started: inProgress(kase.id) }]}
-                          onclick={() => enter(kase.id)}
-                          aria-label={`${scene.name}, ${difficultyName(lang, difficulty)} ${i + 1}`}
-                        >
-                          {i + 1}
-                        </button>
-                      {/each}
-                    </div>
-                  </div>
-                {/if}
-              {/each}
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-  </section>
+    {/if}
+    {#if today}
+      <button class={['plain', 'daily', { done: todayDone }]} onclick={() => enter(today.id)}>
+        {@render file(
+          today,
+          todayDone ? t(lang, 'todaySolved') : `${t(lang, 'caseOfTheDay')} · ${difficultyName(lang, today.difficulty)}`,
+          todayDone
+            ? t(lang, 'tomorrow')
+            : todayLeft
+              ? t(lang, 'placed', { n: todayLeft.placed, total: todayLeft.total })
+              : t(lang, 'whoWith', { name: victimOf(today).name.split(' ')[0] }),
+        )}
+      </button>
+    {/if}
+  </div>
 </div>
 
+<SceneSheet bind:open={sheet} id={picked} {lang} />
+
 <style>
-  .title {
+  .home {
+    position: relative;
+    min-height: 100dvh;
+    overflow: clip;
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    padding: 16px 0 12px;
+    gap: 8px;
+    padding: calc(12px + env(safe-area-inset-top)) 12px 4px 14px;
+    pointer-events: none;
+  }
+
+  header > * {
+    pointer-events: auto;
   }
 
   .block {
     flex: 1;
+    max-width: 420px;
     border: 1.6px solid var(--ink);
     border-radius: 4px;
-    padding: 8px 11px 9px;
+    background: var(--paper);
+    padding: 7px 11px 8px;
   }
 
   .block b {
@@ -141,168 +143,169 @@
   .block span {
     display: block;
     margin-top: 2px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--ink-2);
     line-height: 1.3;
   }
 
-  h2 {
-    margin: 0 2px 7px;
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
-    color: var(--ink-3);
+  ewo-settings-button {
+    margin-left: auto;
+    background: var(--paper);
+    border-radius: 6px;
+  }
+
+  main {
+    /* The last street clears the dock. */
+    max-width: 560px;
+    margin: 0 auto;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .dock {
+    position: fixed;
+    z-index: 4;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    translate: -50%;
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  h2 small {
-    font-size: 10px;
-    letter-spacing: 0.02em;
-    text-transform: none;
-  }
-
-  .daily {
-    margin-top: 6px;
-  }
-
-  .card {
-    width: 100%;
-    display: grid;
-    gap: 2px;
-    text-align: left;
-    background: var(--sheet);
+    width: min(100% - 20px, 440px);
     border: 1.6px solid var(--ink);
-    border-radius: 4px;
-    padding: 12px 13px 11px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--sheet);
+    box-shadow: 0 8px 22px -8px rgb(25 29 34 / 0.45);
   }
 
-  .name {
-    font-size: 16px;
-    font-variation-settings: 'wdth' 88;
-    letter-spacing: 0.02em;
-  }
-
-  .when {
-    font-size: 10.5px;
-    color: var(--ink-2);
-  }
-
-  .row {
+  .dock button {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 8px;
-  }
-
-  .tag {
-    font-size: 9.5px;
-    letter-spacing: 0.14em;
-    color: var(--ink-3);
-    border: 1.2px solid var(--line);
-    border-radius: 3px;
-    padding: 2px 6px;
-  }
-
-  .go {
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--red);
-  }
-
-  .left {
-    margin-top: 22px;
-  }
-
-  .archive {
-    margin-top: 22px;
-  }
-
-  .drawers {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .drawer {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 11px 2px;
-    border-bottom: 0.5px solid var(--line);
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    min-height: 64px;
+    padding: 8px 14px 8px 12px;
     text-align: left;
   }
 
-  .dname {
+  .dock button:focus-visible {
+    outline: 2.5px solid var(--blue);
+    outline-offset: -3px;
+  }
+
+  .mug {
+    flex: none;
+    display: grid;
+  }
+
+  .words {
     flex: 1;
-    font-size: 12.5px;
-    font-variation-settings: 'wdth' 84;
-    letter-spacing: 0.05em;
     min-width: 0;
+    display: grid;
+    line-height: 1.25;
+  }
+
+  .words small {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .words b {
+    font-size: 14.5px;
+    font-variation-settings: 'wdth' 80;
+    letter-spacing: 0.01em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .dcount {
-    font-size: 10.5px;
-    color: var(--ink-3);
+  .arrow {
+    font-size: 19px;
   }
 
-  .chev {
-    width: 15px;
-    text-align: center;
-    color: var(--ink-2);
-    font-size: 14px;
+  .daily {
+    background: var(--red);
+    color: #fff;
   }
 
-  .cases {
-    padding: 8px 2px 12px;
-    display: grid;
-    gap: 9px;
-    border-bottom: 0.5px solid var(--line);
+  .daily:not(.done) .mug :global(ewo-emblem) {
+    box-shadow: 0 0 0 2px #fff;
   }
 
-  .group {
-    display: grid;
-    gap: 5px;
+  .daily.done {
+    background: none;
+    color: inherit;
   }
 
-  .glabel {
-    font-size: 9px;
-    letter-spacing: 0.14em;
-    color: var(--ink-3);
+  /* A phone has room for the face and how far it got; the rest is on the map, under the flag. */
+  .dock .left {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 11px 4px;
+    border-right: 1.6px solid var(--ink);
   }
 
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
+  .left :is(.words, .arrow) {
+    display: none;
   }
 
-  .chip {
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border: 1.2px solid var(--line);
-    border-radius: 3px;
-    font-size: 11.5px;
-    color: var(--ink-2);
+  .left .mug {
+    zoom: 0.86;
   }
 
-  .chip.started {
-    border-color: var(--blue);
+  .short {
+    font-size: 12px;
+    line-height: 1.2;
     color: var(--blue);
   }
 
-  /* A closed case is stamped, not greyed: the drawer should look worked through. */
-  .chip.done {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
+  .left .arrow,
+  .left small:first-child {
+    color: var(--blue);
+  }
+
+  @media (max-width: 380px) {
+    .dock .daily {
+      gap: 9px;
+      padding-inline: 10px;
+    }
+
+    .words b {
+      font-size: 13.5px;
+    }
+  }
+
+  /* The wide sheet, as big as it goes with the title and the dock still on screen. */
+  @media (min-width: 900px) {
+    .dock {
+      width: auto;
+    }
+
+    .dock :is(.left, .daily) {
+      flex: none;
+      flex-direction: row;
+      justify-content: flex-start;
+      width: 372px;
+      gap: 12px;
+      padding: 8px 14px 8px 12px;
+    }
+
+    .left .mug {
+      zoom: 1;
+    }
+
+    .left :is(.words, .arrow) {
+      display: grid;
+    }
+
+    .short {
+      display: none;
+    }
+
+    main {
+      max-width: max(880px, min(1500px, 100vw - 40px, calc((100svh - 150px) * 1.7857)));
+      padding-bottom: 80px;
+    }
   }
 </style>

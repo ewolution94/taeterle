@@ -6,12 +6,15 @@
 // then takes the same step again. Closing the tab doesn't ask, because nothing is lost: the plan is
 // written on every move and is there when the case is opened again.
 
+import { tick } from 'svelte';
 import { closeCase, dropChanges, game, openCase, saveGame, unsaved } from './game.svelte';
 
 export type Answer = 'save' | 'drop' | 'stay';
 export const leave = $state({ asking: false });
 
 let through = false;
+/** Where the map was scrolled to when a case was opened, to come back to the same street. */
+let mapAt = 0;
 
 const hashCase = () => {
   const id = decodeURIComponent(location.hash.slice(1));
@@ -20,6 +23,7 @@ const hashCase = () => {
 
 /** Open a case from the home page. */
 export function enter(id: string) {
+  if (!game.caseId) mapAt = scrollY;
   history.pushState({ case: id }, '', `#${id}`);
   openCase(id);
   scrollTo(0, 0);
@@ -59,5 +63,8 @@ export function onPopState() {
   through = false;
   leave.asking = false;
   if (id) openCase(id);
-  else closeCase();
+  else {
+    closeCase();
+    void tick().then(() => scrollTo(0, mapAt));
+  }
 }
