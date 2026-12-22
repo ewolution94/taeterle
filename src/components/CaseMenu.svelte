@@ -1,10 +1,11 @@
-<!-- What a case needs now and then: the help, checking, going back to the save point, starting over. -->
+<!-- What a case needs now and then: the help, checking, going back to the save point, starting over,
+     the language. The rules are a sheet of their own (Help.svelte). -->
 <script lang="ts">
-  import PencilGuide from './PencilGuide.svelte';
+  import LanguageRow from './LanguageRow.svelte';
   import { canRestore, checkPlan, clearPlan, game, restoreSave, setAssist } from '../lib/game.svelte';
-  import { rules, t, type Lang } from '../lib/i18n';
+  import { t, type Lang } from '../lib/i18n';
 
-  let { open = $bindable(false), lang }: { open?: boolean; lang: Lang } = $props();
+  let { open = $bindable(false), lang, onHelp }: { open?: boolean; lang: Lang; onHelp: () => void } = $props();
 
   function run(action: () => void) {
     action();
@@ -34,12 +35,10 @@
       </div>
       <p class="note">{t(lang, 'saveWhat')}</p>
     {/if}
-    <h3 class="lettered">{t(lang, 'howTo')}</h3>
-    <ol>
-      {#each rules(lang) as rule (rule)}<li>{rule}</li>{/each}
-    </ol>
-    <h3 class="lettered">{t(lang, 'pencilTitle')}</h3>
-    <PencilGuide {lang} />
+    <div class="foot">
+      <LanguageRow />
+      <button class="ruled quiet" onclick={() => run(onHelp)}>{t(lang, 'howTo')}</button>
+    </div>
   </div>
 </ewo-sheet>
 
@@ -79,20 +78,10 @@
     gap: 8px;
   }
 
-  h3 {
-    margin: 4px 0 -6px;
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
-    color: var(--ink-2);
-  }
-
-  ol {
-    margin: 0;
-    padding-left: 1.3em;
+  .foot {
     display: grid;
-    gap: 7px;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--ink-2);
+    gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
   }
 </style>

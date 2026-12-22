@@ -14,6 +14,7 @@
   import People from './People.svelte';
   import Accuse from './Accuse.svelte';
   import CaseMenu from './CaseMenu.svelte';
+  import Help from './Help.svelte';
   import Extra from './Extra.svelte';
   import PencilSheet from './PencilSheet.svelte';
   import LeaveDialog from './LeaveDialog.svelte';
@@ -29,6 +30,7 @@
   let accusing = $state(false);
   let menu = $state(false);
   let guide = $state(false);
+  let help = $state(false);
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
@@ -50,7 +52,7 @@
 </script>
 
 {#if kase && scene}
-  <Ground ground={scene.ground} still={menu || guide || accusing || leave.asking} />
+  <Ground ground={scene.ground} still={menu || guide || help || accusing || leave.asking} />
   <div class={['case', { large: isLarge(scene) }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
@@ -69,6 +71,7 @@
         >
         <button class="plain tool" onclick={save} disabled={!unsaved()} title={t(lang, 'save')} aria-label={t(lang, 'save')}><Icon name="save" /></button>
       {/if}
+      <button class="plain tool asks" onclick={() => (help = true)} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
       <button class="plain tool" onclick={() => (menu = true)} title={t(lang, 'caseMenu')} aria-label={t(lang, 'caseMenu')}><Icon name="more" /></button>
     </header>
 
@@ -83,7 +86,8 @@
   {:else if accusing}
     <Accuse {lang} onClose={() => (accusing = false)} />
   {/if}
-  <CaseMenu {lang} bind:open={menu} />
+  <CaseMenu {lang} bind:open={menu} onHelp={() => (help = true)} />
+  <Help {lang} bind:open={help} />
   <PencilSheet {lang} bind:open={guide} />
   <LeaveDialog {lang} />
 {/if}
@@ -141,6 +145,11 @@
     height: 34px;
     background: var(--blue);
     color: #fff;
+  }
+
+  /* On a phone the title needs the room; the case menu leads to the rules there. */
+  .asks {
+    display: none;
   }
 
   .ttl {
@@ -222,6 +231,10 @@
 
     .tool {
       width: 48px;
+    }
+
+    .asks {
+      display: grid;
     }
 
     .ttl b {

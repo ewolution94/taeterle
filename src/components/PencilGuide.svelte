@@ -1,13 +1,15 @@
-<!-- What the pencil is for: the three taps, and one example of when to use it. In the case menu, and on
+<!-- What the pencil is for: the three taps, and one example of when to use it. In the help (Help.svelte), and on
      its own the first time somebody picks the pencil up (PencilSheet.svelte). -->
 <script lang="ts">
   import Face from './Face.svelte';
   import { theCase, theScene } from '../lib/game.svelte';
+  import { scenes } from '../../shared/scenes.mjs';
   import { t, type Lang } from '../lib/i18n';
 
   let { lang }: { lang: Lang } = $props();
   const scene = $derived(theScene());
-  const someone = $derived(scene?.cast.find((_: unknown, who: number) => who !== theCase()?.victim));
+  /** Somebody from this case for the example; on the map, anybody. */
+  const someone = $derived(scene?.cast.find((_: unknown, who: number) => who !== theCase()?.victim) ?? scenes[0].cast[0]);
 
   const TAPS = [
     { mark: 'out', name: 'pencilOnce', text: 'pencilOut' },

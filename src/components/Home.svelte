@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
   import Face from './Face.svelte';
+  import Help from './Help.svelte';
+  import Icon from './Icon.svelte';
   import SceneSheet from './SceneSheet.svelte';
   import Town from './Town.svelte';
   import { game, isSolved, openCases, solvedCount, todaysCase, type Case } from '../lib/game.svelte';
@@ -33,6 +35,7 @@
 
   let picked = $state<string | null>(null);
   let sheet = $state(false);
+  let help = $state(false);
 
   const victimOf = (kase: Case) => sceneById(kase.scene).cast[kase.victim];
 </script>
@@ -53,6 +56,7 @@
       <b class="lettered">Täterle</b>
       <span>{solvedCount() ? t(lang, 'solvedOf', { n: solvedCount(), total }) : t(lang, 'tagline')}</span>
     </div>
+    <button class="plain help" onclick={() => (help = true)} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -- the element's own <button> inside makes Enter and Space click -->
     <ewo-settings-button onclick={onSettings} aria-label={t(lang, 'settings')}></ewo-settings-button>
   </header>
@@ -64,7 +68,7 @@
       {todayDone}
       {counts}
       {openIn}
-      still={still || sheet}
+      still={still || sheet || help}
       onpick={(id) => {
         picked = id;
         sheet = true;
@@ -99,6 +103,7 @@
   </div>
 </div>
 
+<Help {lang} bind:open={help} />
 <SceneSheet bind:open={sheet} id={picked} {lang} />
 
 <style>
@@ -148,8 +153,17 @@
     line-height: 1.3;
   }
 
-  ewo-settings-button {
+  .help {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
     margin-left: auto;
+  }
+
+  .help,
+  ewo-settings-button {
     background: var(--paper);
     border-radius: 6px;
   }

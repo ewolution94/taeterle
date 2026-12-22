@@ -63,6 +63,12 @@
 
   const redRoom = (id: string) => (pin && pin.scene === id && !todayDone ? pin.room : null);
 
+  /** The building a pointer is over, or the keyboard is on: it's lit in its own outline. */
+  let hot = $state<string | null>(null);
+  const cool = (id: string) => {
+    if (hot === id) hot = null;
+  };
+
   const roomSquares = (scene: Scene, size: number, room: number) => {
     const u = size / scene.n;
     return scene.room
@@ -138,8 +144,24 @@
   {/if}
 {/snippet}
 
+<!-- What stands on the sheet at this spot, as one shape: a wide band round it lights up, under the drawing. -->
+{#snippet halo(id: string, z: number)}
+  {@const c = z / 2}
+  {@const box = (m: number) => `M${-m} ${-m}H${z + m}V${z + m}H${-m}Z`}
+  <g class="halo">
+    {#if id === 'sternwarte'}<circle cx={c} cy={c} r={z * 0.78} />
+    {:else if id === 'nordwind'}<path d={`M${-z * 0.28} ${-z * 0.75}Q${c} ${-z * 1.55} ${z * 1.28} ${-z * 0.75}V${z * 1.35}Q${c} ${z * 1.62} ${-z * 0.28} ${z * 1.35}Z`} />
+    {:else if id === 'kolibri'}<path d={box(0)} /><path d={`M-8 ${z}A${c + 8} 34 0 0 0 ${z + 8} ${z}Z`} />
+    {:else if id === 'seebad'}<path d={box(0)} /><rect x={z + 8} y="9" width="23" height={z - 18} rx="3" />
+    {:else if id === 'steinhaus'}<path d={`M0 0H${z}V${z + 9}H0Z`} />
+    {:else if id === 'grandhotel'}<path d={box(7)} />{#each [[-4, -4], [z + 4, -4], [z + 4, z + 4], [-4, z + 4]] as [x, y], i (i)}<circle cx={x} cy={y} r="10" />{/each}
+    {:else}<path d={box(({ wendelstein: 7, mirabeau: 9, abendrot: 14, bahnhof: 6 } as Record<string, number>)[id] ?? 0)} />{/if}
+  </g>
+{/snippet}
+
 {#snippet building(scene: Scene, size: number, closed: boolean, red: number | null)}
   {@const u = size / scene.n}
+  {#if hot === scene.id}{@render halo(scene.id, size)}{/if}
   {@render surroundings(scene.id, size)}
   <rect width={size} height={size} class={['floor', { closed }]} />
   {#if red !== null}<path d={roomSquares(scene, size, red)} class="found" />{/if}
@@ -181,7 +203,7 @@
         </g>
       {/if}
       <g class={{ afloat: scene.id === 'nordwind' }}>
-        <text class="name" x={label[0]} y={label[1]}>{scene.name}</text>
+        <text class={['name', { hot: hot === scene.id }]} x={label[0]} y={label[1]}>{scene.name}</text>
         <rect class="bar" x={label[0] - 30} y={label[1] + 5} width="60" height="4" />
         <rect class="bar full" x={label[0] - 30} y={label[1] + 5} width={total ? (60 * done) / total : 0} height="4" />
         <text class="count" x={label[0]} y={label[1] + 20}>
@@ -245,6 +267,10 @@
       style:height={`${(box.h / sheet.h) * 100}%`}
       aria-label={`${scene.name}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
       onclick={() => onpick(scene.id)}
+      onpointerenter={() => (hot = scene.id)}
+      onpointerleave={() => cool(scene.id)}
+      onfocus={(event) => event.currentTarget.matches(':focus-visible') && (hot = scene.id)}
+      onblur={() => cool(scene.id)}
     ></button>
   {/each}
 </div>
@@ -369,6 +395,17 @@
     stroke-width: 1.2;
   }
 
+  .halo > * {
+    fill: var(--blue);
+    stroke: var(--blue);
+    stroke-width: 11;
+    stroke-linejoin: round;
+  }
+
+  .halo {
+    opacity: 0.3;
+  }
+
   .hair {
     fill: none;
     stroke: var(--ink);
@@ -446,6 +483,10 @@
     text-transform: uppercase;
     letter-spacing: 0.03em;
     fill: var(--ink);
+  }
+
+  .name.hot {
+    fill: var(--blue);
   }
 
   .count {
@@ -697,16 +738,6 @@
   .spot {
     position: absolute;
     border-radius: 8px;
-  }
-
-  .spot:active {
-    background: rgb(25 29 34 / 0.06);
-  }
-
-  @media (hover: hover) {
-    .spot:hover {
-      background: rgb(25 29 34 / 0.045);
-    }
   }
 
   .spot:focus-visible {
