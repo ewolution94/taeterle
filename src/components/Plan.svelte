@@ -9,6 +9,7 @@
   import Glyph from './Glyph.svelte';
   import { canStand, cycleMark, game, litCells, placeAt, liftFrom, theCase, theScene } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
+  import { isLarge } from '../../shared/scenes.mjs';
   import type { Lang } from '../lib/i18n.svelte';
 
   let { lang }: { lang: Lang } = $props();
@@ -74,7 +75,7 @@
 </script>
 
 {#if scene && kase}
-  <div class={['wrap', { drawing: game.notes }]} style="--n: {n}">
+  <div class={['wrap', { drawing: game.notes, large: isLarge(scene) }]} style="--n: {n}">
     <div class="cols lettered" aria-hidden="true">
       {#each { length: n } as _, c (c)}<span>{COLS[c]}</span>{/each}
     </div>
@@ -326,6 +327,26 @@
 
   .tok.killer .ph {
     box-shadow: 0 0 0 max(4px, calc(var(--c) * 0.07)) var(--red);
+  }
+
+  /* Nine squares across a phone leave no room for a name: the face alone, larger. The cards name it. */
+  @container (max-width: 378px) {
+    .large .nm {
+      display: none;
+    }
+
+    .large .ph {
+      width: 80%;
+    }
+
+    .large .cell:has(.room) .ph {
+      width: 72%;
+    }
+
+    /* The tape round the victim has to show. */
+    .large .tok.victim .ph {
+      width: 64%;
+    }
   }
 
   .cell.mine {

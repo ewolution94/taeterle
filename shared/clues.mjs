@@ -17,8 +17,8 @@
  * @property {number} [n]     how many others share the room
  */
 
-/** Column letters. Seven rooms is the most a scene has, so A–H is plenty. */
-export const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+/** Column letters, as far as the largest plan goes. */
+export const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
 
 export const rowOf = (scene, cell) => Math.floor(cell / scene.n);
 export const colOf = (scene, cell) => cell % scene.n;

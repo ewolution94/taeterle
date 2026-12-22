@@ -1,6 +1,6 @@
 # Täterle
 
-Murder-mystery sudoku for the phone. Seven people were in the building; each stood in exactly one
+Murder-mystery sudoku for the phone. Seven people were in the building (nine in the large ones); each stood in exactly one
 row and one column of the floor plan, nobody on the furniture. Their statements are all true and,
 taken together, allow exactly one arrangement. Work it out, and the answer falls out of it: whoever
 was left alone with the victim in one room did it.
@@ -15,7 +15,7 @@ Live at **https://taeterle.ewolution.cloud/**.
 
 A case is a scene plus a solution plus the fewest statements that still pin the solution down.
 
-- **`shared/scenes.mjs`** — eight floor plans, written by hand: a letter per square for the rooms,
+- **`shared/scenes.mjs`** — ten floor plans, written by hand: a letter per square for the rooms,
   the furniture with the square it stands on, and the people who were there. Rooms and objects
   carry their own prepositional phrase ("in der Küche", "neben dem Herd"), because German articles
   can't be assembled from a bare noun.
@@ -41,6 +41,10 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
   in column C") for ones that can't ("Thea is two rows above Ivo") — same puzzle, more chaining,
   which is what a hard case is.
 - **`shared/shelf.mjs`** — which case is today's: the same one for everybody, a new one each day.
+
+Most buildings are 7×7 or 6×6. The grand hotel and the station are large, 9×9 with nine people
+(`isLarge`): marked on the map, never the case of the day (`daily: false`), and on a small phone the
+plan shows faces without names and the page may scroll a little, so a square stays big enough to hit.
 
 A case also has to keep its secret: the victim is on the plan from the start, so `givesAway` turns down
 any where the killer can be named before anybody is placed: at least two people have to be possible.

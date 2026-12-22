@@ -1,7 +1,7 @@
 <!--
   Everybody who was there, one card each: the face, and what is said about them. Tap a card, then a
   square. The people and the statements used to be two lists, one pinned and one scrolling under it
-  in a slot a few lines high; a case never has more than seven people or three statements on one of
+  in a slot a few lines high; a case never has more than nine people or three statements on one of
   them, so together they fit under the plan on a phone and nothing scrolls inside anything.
 
   The last field is the case's own: how far along the plan is, and then the accusation.
@@ -407,6 +407,14 @@
     .people {
       min-height: min(var(--plan), calc(var(--rows) * (124px + var(--gap))));
       max-height: none;
+    }
+  }
+
+  /* A phone on its side: half of what little there is, so a long German word may break. */
+  @media (min-width: 640px) and (min-aspect-ratio: 1/1) and (max-height: 560px) {
+    .thing {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 

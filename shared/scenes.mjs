@@ -1,4 +1,5 @@
-// The crime scenes: eight floor plans, drawn by hand.
+// The crime scenes: ten floor plans, drawn by hand. Two of them, the grand hotel and the station, are
+// 9×9 with nine people: the large cases, picked on purpose and never the case of the day.
 //
 // A scene is the only part of a case that isn't generated. `map` is one letter per square,
 // read left to right and top to bottom; the letters are the rooms in `rooms`, in order. An
@@ -352,6 +353,110 @@ export const SCENES = [
       { name: 'Luise Perl', face: [7, 4, 13, 5, 0], roleDe: 'die Nachtassistentin', roleEn: 'the night assistant' },
     ],
   },
+  {
+    id: 'grandhotel',
+    name: 'Grandhotel Silbersee',
+    whenDe: 'Ballnacht · 2.10 Uhr',
+    whenEn: 'night of the ball · 2.10 a.m.',
+    ground: 'garden',
+    n: 9,
+    map: [
+      'SSSSSEEEE',
+      'SSSSSEEEE',
+      'SSSSSEEEE',
+      'OOFFFFCCC',
+      'OOFFFFCCC',
+      'OOOFFFCCC',
+      'OOOWWPPPP',
+      'OOOWWPPPP',
+      'WWWWWPPPP',
+    ],
+    rooms: [
+      { key: 'S', floor: 'parquet', de: 'Ballsaal', en: 'Ballroom', inDe: 'im Ballsaal', inEn: 'in the Ballroom' },
+      { key: 'E', floor: 'red', de: 'Speisesaal', en: 'Dining hall', inDe: 'im Speisesaal', inEn: 'in the Dining hall' },
+      { key: 'O', floor: 'stone', de: 'Orangerie', en: 'Orangery', inDe: 'in der Orangerie', inEn: 'in the Orangery' },
+      { key: 'F', floor: 'checker', de: 'Foyer', en: 'Foyer', inDe: 'im Foyer', inEn: 'in the Foyer' },
+      { key: 'C', floor: 'green', de: 'Spielsalon', en: 'Card room', inDe: 'im Spielsalon', inEn: 'in the Card room' },
+      { key: 'W', floor: 'concrete', de: 'Wäscherei', en: 'Laundry', inDe: 'in der Wäscherei', inEn: 'in the Laundry' },
+      { key: 'P', floor: 'pool', de: 'Hallenbad', en: 'Indoor pool', inDe: 'im Hallenbad', inEn: 'at the Indoor pool' },
+    ],
+    objects: [
+      { at: [1, 1], icon: 'piano', de: 'Flügel', en: 'grand piano', nebenDe: 'neben dem Flügel', besideEn: 'beside the grand piano' },
+      { at: [1, 6], icon: 'table', de: 'Festtafel', en: 'banquet table', nebenDe: 'neben der Festtafel', besideEn: 'beside the banquet table' },
+      { at: [0, 8], icon: 'buffet', de: 'Buffet', en: 'buffet', nebenDe: 'neben dem Buffet', besideEn: 'beside the buffet' },
+      { at: [4, 3], icon: 'reception', de: 'Rezeption', en: 'front desk', nebenDe: 'neben der Rezeption', besideEn: 'beside the front desk' },
+      { at: [3, 5], icon: 'sofa', de: 'Sofa', en: 'sofa', nebenDe: 'neben dem Sofa', besideEn: 'beside the sofa' },
+      { at: [4, 7], icon: 'roulette', de: 'Roulettetisch', en: 'roulette table', nebenDe: 'neben dem Roulettetisch', besideEn: 'beside the roulette table' },
+      { at: [3, 0], icon: 'aviary', de: 'Voliere', en: 'aviary', nebenDe: 'neben der Voliere', besideEn: 'beside the aviary' },
+      { at: [6, 1], icon: 'plant', de: 'Palme', en: 'palm', nebenDe: 'neben der Palme', besideEn: 'beside the palm' },
+      { at: [6, 4], icon: 'linen', de: 'Wäschewagen', en: 'linen cart', nebenDe: 'neben dem Wäschewagen', besideEn: 'beside the linen cart' },
+      { at: [8, 2], icon: 'boiler', de: 'Waschkessel', en: 'copper boiler', nebenDe: 'neben dem Waschkessel', besideEn: 'beside the copper boiler' },
+      { at: [7, 6], icon: 'lounger', de: 'Liege', en: 'lounger', nebenDe: 'neben der Liege', besideEn: 'beside the lounger' },
+    ],
+    cast: [
+      { name: 'Leopold Achenbach', face: [0, 1, 2, 1, 0], roleDe: 'der Hoteldirektor', roleEn: 'the hotel manager' },
+      { name: 'Cosima Bellheim', face: [0, 5, 13, 9, 1], roleDe: 'die Sängerin', roleEn: 'the singer' },
+      { name: 'Ruben Castell', face: [0, 0, 7, 2, 2], roleDe: 'der Croupier', roleEn: 'the croupier' },
+      { name: 'Frida Holm', face: [0, 6, 3, 8, 0], roleDe: 'die Hausdame', roleEn: 'the housekeeper' },
+      { name: 'Jakob Zander', face: [5, 0, 0, 6, 0], roleDe: 'der Page', roleEn: 'the bellboy' },
+      { name: 'Adele Morlock', face: [11, 5, 12, 10, 0], roleDe: 'die Gräfin', roleEn: 'the countess' },
+      { name: 'Matteo Salvi', face: [0, 2, 6, 4, 1], roleDe: 'der Küchenchef', roleEn: 'the head chef' },
+      { name: 'Wanda Krol', face: [10, 3, 9, 5, 0], roleDe: 'die Bademeisterin', roleEn: 'the pool attendant' },
+      { name: 'Oskar Nebel', face: [1, 0, 10, 0, 1], roleDe: 'der Gast aus Zimmer 112', roleEn: 'the guest in room 112' },
+    ],
+  },
+  {
+    id: 'bahnhof',
+    name: 'Bahnhof Kranichbrück',
+    whenDe: 'vor dem letzten Zug',
+    whenEn: 'before the last train',
+    ground: 'rails',
+    n: 9,
+    map: [
+      'GGGGGGGGG',
+      'GGGGGGGGG',
+      'SSHHHHRRR',
+      'SSHHHHRRR',
+      'SSHHHHRRR',
+      'DDDHHHRRR',
+      'DDDHHTTTT',
+      'PPPPPTTTT',
+      'PPPPPTTTT',
+    ],
+    rooms: [
+      { key: 'G', floor: 'stone', outside: true, de: 'Bahnsteig', en: 'Platform', inDe: 'auf dem Bahnsteig', inEn: 'on the Platform' },
+      { key: 'S', floor: 'concrete', de: 'Stellwerk', en: 'Signal box', inDe: 'im Stellwerk', inEn: 'in the Signal box' },
+      { key: 'H', floor: 'checker', de: 'Schalterhalle', en: 'Ticket hall', inDe: 'in der Schalterhalle', inEn: 'in the Ticket hall' },
+      { key: 'R', floor: 'red', de: 'Café', en: 'Café', inDe: 'im Café', inEn: 'in the Café' },
+      { key: 'D', floor: 'green', de: 'Dienstraum', en: 'Staff room', inDe: 'im Dienstraum', inEn: 'in the Staff room' },
+      { key: 'T', floor: 'wood', de: 'Wartesaal', en: 'Waiting room', inDe: 'im Wartesaal', inEn: 'in the Waiting room' },
+      { key: 'P', floor: 'blue', de: 'Postamt', en: 'Post office', inDe: 'im Postamt', inEn: 'in the Post office' },
+    ],
+    objects: [
+      { at: [1, 2], icon: 'luggage', de: 'Gepäckwagen', en: 'luggage cart', nebenDe: 'neben dem Gepäckwagen', besideEn: 'beside the luggage cart' },
+      { at: [0, 6], icon: 'bench', de: 'Bank', en: 'bench', nebenDe: 'neben der Bank', besideEn: 'beside the bench' },
+      { at: [3, 0], icon: 'levers', de: 'Hebelbank', en: 'lever frame', nebenDe: 'neben der Hebelbank', besideEn: 'beside the lever frame' },
+      { at: [2, 3], icon: 'ticket', de: 'Schalter', en: 'ticket window', nebenDe: 'neben dem Schalter', besideEn: 'beside the ticket window' },
+      { at: [4, 4], icon: 'clock', de: 'Bahnhofsuhr', en: 'station clock', nebenDe: 'neben der Bahnhofsuhr', besideEn: 'beside the station clock' },
+      { at: [2, 8], icon: 'coffee', de: 'Kaffeemaschine', en: 'coffee machine', nebenDe: 'neben der Kaffeemaschine', besideEn: 'beside the coffee machine' },
+      { at: [4, 6], icon: 'cake', de: 'Kuchenvitrine', en: 'cake counter', nebenDe: 'neben der Kuchenvitrine', besideEn: 'beside the cake counter' },
+      { at: [6, 1], icon: 'locker', de: 'Spind', en: 'locker', nebenDe: 'neben dem Spind', besideEn: 'beside the locker' },
+      { at: [6, 8], icon: 'oven', de: 'Kachelofen', en: 'tiled stove', nebenDe: 'neben dem Kachelofen', besideEn: 'beside the tiled stove' },
+      { at: [8, 6], icon: 'trunk', de: 'Überseekoffer', en: 'steamer trunk', nebenDe: 'neben dem Überseekoffer', besideEn: 'beside the steamer trunk' },
+      { at: [7, 1], icon: 'letterbox', de: 'Briefkasten', en: 'letterbox', nebenDe: 'neben dem Briefkasten', besideEn: 'beside the letterbox' },
+    ],
+    cast: [
+      { name: 'Albert Kessler', face: [2, 0, 2, 0, 0], roleDe: 'der Bahnhofsvorsteher', roleEn: 'the stationmaster' },
+      { name: 'Rosa Winter', face: [12, 6, 3, 6, 0], roleDe: 'die Zeitungsfrau', roleEn: 'the newspaper seller' },
+      { name: 'Dimitri Sokol', face: [5, 0, 6, 6, 1], roleDe: 'der Lokführer', roleEn: 'the engine driver' },
+      { name: 'Henny Bartsch', face: [2, 7, 0, 1, 0], roleDe: 'die Schaffnerin', roleEn: 'the conductor' },
+      { name: 'Casimir Vogel', face: [3, 0, 10, 2, 0], roleDe: 'der Handelsreisende', roleEn: 'the travelling salesman' },
+      { name: 'Marga Tewes', face: [0, 6, 13, 9, 1], roleDe: 'die Postbeamtin', roleEn: 'the postal clerk' },
+      { name: 'Emil Jost', face: [0, 1, 1, 5, 1], roleDe: 'der Weichensteller', roleEn: 'the signalman' },
+      { name: 'Nora Lindner', face: [0, 3, 14, 4, 2], roleDe: 'die Kellnerin', roleEn: 'the waitress' },
+      { name: 'Pavel Duda', face: [4, 0, 12, 3, 2], roleDe: 'der Gepäckträger', roleEn: 'the porter' },
+    ],
+  },
 ];
 
 /** Turn a scene from the table above into the form the solver and the page use. */
@@ -372,4 +477,6 @@ export function prepare(raw) {
 
 /** Every scene, ready to use. */
 export const scenes = SCENES.map(prepare);
+/** The large ones: more than a phone shows comfortably every day, so they're asked for, not dealt. */
+export const isLarge = (scene) => scene.n > 7;
 export const sceneById = (id) => scenes.find((s) => s.id === id);

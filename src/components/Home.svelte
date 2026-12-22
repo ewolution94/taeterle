@@ -280,7 +280,7 @@
   @media (min-width: 900px) {
     /* On an ultra-wide screen the title and the settings end where the map does; its ground goes on. */
     header {
-      padding-inline: max(14px, (100% - 1500px) / 2) max(12px, (100% - 1500px) / 2);
+      padding-inline: max(14px, (100% - 1760px) / 2) max(12px, (100% - 1760px) / 2);
     }
 
     .dock {
@@ -309,7 +309,7 @@
     }
 
     main {
-      max-width: max(880px, min(1500px, 100vw - 40px, calc((100svh - 150px) * 1.7857)));
+      max-width: max(880px, min(1760px, 100vw - 40px, calc((100svh - 154px) * 2.1429)));
       padding-bottom: 80px;
     }
   }

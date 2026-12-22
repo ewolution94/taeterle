@@ -6,13 +6,16 @@ export type Lang = 'de' | 'en';
 
 const STRINGS = {
   tagline: {
-    de: 'Sieben Personen, ein Grundriss, eine allein mit dem Opfer.',
-    en: 'Seven people, one floor plan, one of them alone with the victim.',
+    de: 'Ein Grundriss, viele Aussagen, eine Person allein mit dem Opfer.',
+    en: 'One floor plan, many statements, one person alone with the victim.',
   },
   caseOfTheDay: { de: 'Fall des Tages', en: 'Case of the day' },
-  map: { de: 'Lageplan mit acht Tatorten', en: 'Site plan with eight crime scenes' },
+  map: { de: 'Lageplan mit zehn Tatorten', en: 'Site plan with ten crime scenes' },
   bay: { de: 'Kranichbucht', en: 'Kranich Bay' },
   solvedOf: { de: '{n} von {total} Fällen gelöst', en: '{n} of {total} cases solved' },
+  large: { de: 'großer Fall, 9 × 9', en: 'large case, 9 × 9' },
+  largeShort: { de: '9×9 · groß', en: '9×9 · large' },
+  largeWhat: { de: 'Große Fälle: 9 × 9 mit neun Personen', en: 'Large cases: 9 × 9 with nine people' },
   countOf: { de: '{n} von {total}', en: '{n} of {total}' },
   allSolved: { de: 'alle gelöst', en: 'all solved' },
   solved: { de: 'gelöst', en: 'solved' },

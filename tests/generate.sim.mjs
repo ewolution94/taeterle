@@ -42,7 +42,8 @@ test('what we ship never needs a guess', { timeout: 600000 }, () => {
   for (const scene of scenes) {
     for (const difficulty of ['easy', 'medium', 'hard']) {
       let found = 0;
-      for (let seed = 1; seed <= 40 && found < 5; seed++) {
+      // Hard cases on a 9×9 plan are rare: forty seeds may hold none, so the search goes on until one turns up.
+      for (let seed = 1; seed <= (found ? 40 : 400) && found < 5; seed++) {
         const kase = makeCase(scene, { seed: seed * 17, difficulty, attempts: 30 });
         if (!kase) continue;
         found++;

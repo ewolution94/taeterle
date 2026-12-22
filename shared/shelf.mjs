@@ -66,7 +66,8 @@ export function caseOfTheDay(shelf, date = new Date()) {
 
 /**
  * The case to play after this one: today's while it's unsolved, else the next unsolved one in the same
- * building (from here on, then the ones skipped), else the first unsolved in the buildings after it.
+ * building (from here on, then the ones skipped), else the first unsolved in the buildings after it,
+ * those of the same size first.
  * @param {{cases: any[]}} shelf
  * @param {any} kase
  * @param {string[]} solved ids
@@ -76,10 +77,14 @@ export function caseOfTheDay(shelf, date = new Date()) {
 export function nextAfter(shelf, kase, solved, today = null) {
   const open = (k) => k.id !== kase.id && !solved.includes(k.id);
   if (today && open(today)) return today;
-  const scenes = [...new Set(shelf.cases.map((k) => k.scene))];
-  const from = scenes.indexOf(kase.scene);
+  const all = [...new Set(shelf.cases.map((k) => k.scene))];
+  const from = all.indexOf(kase.scene);
+  // Large cases lead to large ones and the others to the others, for as long as there are any.
+  const large = (scene) => shelf.cases.some((k) => k.scene === scene && k.daily === false);
+  const other = (scene) => Number(large(scene) !== large(kase.scene));
+  const scenes = all.slice(from).concat(all.slice(0, from)).sort((a, b) => other(a) - other(b));
   for (let i = 0; i < scenes.length; i++) {
-    const list = shelf.cases.filter((k) => k.scene === scenes[(from + i) % scenes.length]).sort(byDifficulty);
+    const list = shelf.cases.filter((k) => k.scene === scenes[i]).sort(byDifficulty);
     const at = i === 0 ? list.findIndex((k) => k.id === kase.id) : 0;
     const found = list.slice(at).concat(list.slice(0, at)).find(open);
     if (found) return found;

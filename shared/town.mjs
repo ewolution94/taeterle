@@ -1,4 +1,4 @@
-// The town the eight scenes stand in: the site plan on the home page (look A, 2026-12-22).
+// The town the scenes stand in: the site plan on the home page (look A, 2026-12-22).
 //
 // Two sheets of the same town, `tall` for a phone and `wide` for a laptop, in units that are pixels
 // at the sheet's own width. A building is its scene's real floor plan, turned a little and set down
@@ -12,7 +12,7 @@ import { mulberry32 } from './generate.mjs';
 // `at`: the plan's corner, its size and its turn in degrees. `label`: the middle of the name's line.
 const TALL = {
   w: 390,
-  h: 1100,
+  h: 1332,
   spots: {
     wendelstein: { at: [52, 100, 68, -7], label: [92, 198] },
     sternwarte: { at: [262, 62, 66, 9], label: [292, 168] },
@@ -21,7 +21,9 @@ const TALL = {
     steinhaus: { at: [149, 456, 92, 0], label: [195, 576] },
     kolibri: { at: [34, 648, 88, -6], label: [78, 788] },
     seebad: { at: [246, 648, 88, 5], label: [292, 762] },
-    nordwind: { at: [140, 916, 84, -78], label: [195, 1058] },
+    grandhotel: { at: [36, 864, 112, -3], label: [92, 1008] },
+    bahnhof: { at: [240, 852, 112, 0], label: [296, 990] },
+    nordwind: { at: [140, 1148, 84, -78], label: [195, 1290] },
   },
   hills: [
     { x: 86, y: 134, rx: 58, ry: 52, seed: 11 },
@@ -31,19 +33,22 @@ const TALL = {
     [[-20, 238], [90, 243], [190, 258], [290, 272], [410, 280]],
     [[190, 258], [201, 310], [196, 370], [195, 424]],
     [[-20, 622], [90, 620], [195, 612], [300, 606], [410, 604]],
+    [[-20, 1050], [100, 1052], [230, 1044], [410, 1040]],
   ],
+  /** The railway, from far off the sheet to far off it: the train comes from somewhere. */
+  rail: [[-420, 840], [-200, 839], [-20, 838], [80, 837], [180, 836], [290, 836], [410, 836], [600, 836], [810, 836]],
   square: [195, 428, 17],
-  coast: [[-20, 850], [60, 836], [140, 846], [220, 850], [300, 834], [410, 846]],
+  coast: [[-20, 1088], [60, 1076], [140, 1084], [220, 1086], [300, 1070], [410, 1078]],
   /** The corners that close the coast into the sea, far off the sheet. */
-  shore: [[2400, 1700], [-2000, 1700]],
-  waves: { x: [0, 390], y: [868, 1086] },
-  bay: [18, 1082],
-  north: [352, 1050],
-  sail: [[330, 890], [250, 872]],
+  shore: [[2400, 1900], [-2000, 1900]],
+  waves: { x: [0, 390], y: [1100, 1318] },
+  bay: [18, 1314],
+  north: [352, 1282],
+  sail: [[330, 1122], [250, 1106]],
 };
 
 const WIDE = {
-  w: 1000,
+  w: 1200,
   h: 560,
   spots: {
     wendelstein: { at: [78, 70, 68, -7], label: [112, 168] },
@@ -53,7 +58,9 @@ const WIDE = {
     mirabeau: { at: [250, 328, 92, -4], label: [296, 448] },
     steinhaus: { at: [414, 354, 92, 0], label: [460, 474] },
     seebad: { at: [606, 340, 88, 5], label: [652, 454] },
-    nordwind: { at: [862, 214, 84, 8], label: [900, 372] },
+    grandhotel: { at: [816, 336, 112, 3], label: [872, 482] },
+    bahnhof: { at: [824, 54, 112, 90], label: [866, 196] },
+    nordwind: { at: [1064, 214, 84, 8], label: [1102, 372] },
   },
   hills: [
     { x: 112, y: 104, rx: 60, ry: 54, seed: 11 },
@@ -63,19 +70,21 @@ const WIDE = {
     [[-20, 246], [150, 236], [340, 250], [520, 252], [680, 238], [756, 262], [766, 360], [752, 470], [760, 590]],
     [[190, 242], [200, 330], [190, 440], [198, 590]],
     [[550, 251], [556, 340], [546, 450], [552, 590]],
+    [[758, 276], [840, 280], [916, 276]],
   ],
-  square: null,
-  coast: [[812, -20], [796, 80], [810, 180], [800, 300], [816, 420], [802, 590]],
+  rail: [[966, -420], [966, -200], [967, -20], [968, 100], [968, 220], [967, 340], [967, 460], [968, 580], [968, 800], [968, 1300]],
+  square: [916, 276, 15],
+  coast: [[1014, -20], [998, 80], [1012, 180], [1002, 300], [1018, 420], [1004, 590]],
   shore: [[3000, 1700], [3000, -900]],
-  waves: { x: [826, 1000], y: [24, 540] },
-  bay: [838, 538],
-  north: [966, 48],
-  sail: [[846, 470], [930, 440]],
+  waves: { x: [1028, 1200], y: [24, 540] },
+  bay: [1040, 538],
+  north: [1168, 48],
+  sail: [[1048, 470], [1132, 440]],
 };
 
 /** How far a building reaches past its plan: its terrace, its apron, the freighter's hull. */
 const REACH = {
-  wendelstein: 8, mirabeau: 10, abendrot: 15, steinhaus: 10, sternwarte: 20, kolibri: 9, seebad: 9, nordwind: 24,
+  wendelstein: 8, mirabeau: 10, abendrot: 15, steinhaus: 10, sternwarte: 20, kolibri: 9, seebad: 9, nordwind: 24, grandhotel: 14, bahnhof: 7,
 };
 
 const round = (v) => Math.round(v * 10) / 10;
@@ -145,6 +154,8 @@ export function squareOnSheet([x, y, size, turn], n, cell) {
 
 /** What a finger can hit: the building with whatever stands around it, down to its count. */
 function hitBox(id, { at: [x, y, size, turn], label }, w) {
+  // The wide sheet's lettering is larger.
+  const half = w > 900 ? 80 : 62;
   const reach = REACH[id];
   let box = { x: x - reach, y: y - reach, w: size + 2 * reach, h: size + 2 * reach };
   if (id === 'seebad') box.w += 26;
@@ -162,8 +173,8 @@ function hitBox(id, { at: [x, y, size, turn], label }, w) {
     box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
   }
   // The name and the count under it belong to the building.
-  const left = Math.max(2, Math.min(box.x, label[0] - 62));
-  const right = Math.min(w - 2, Math.max(box.x + box.w, label[0] + 62));
+  const left = Math.max(2, Math.min(box.x, label[0] - half));
+  const right = Math.min(w - 2, Math.max(box.x + box.w, label[0] + half));
   return { x: left, y: box.y, w: right - left, h: label[1] + 24 - box.y };
 }
 
@@ -184,6 +195,7 @@ function runOn(line, points, { w, h }) {
 
 function build(sheet) {
   const roads = sheet.roads.map((points) => runOn(smooth(points), points, sheet));
+  const rail = runOn(smooth(sheet.rail), sheet.rail, sheet);
   const coast = runOn(smooth(sheet.coast), sheet.coast, sheet);
   const boxes = Object.fromEntries(Object.entries(sheet.spots).map(([id, spot]) => [id, hitBox(id, spot, sheet.w)]));
   const seaD = coast.d + sheet.shore.map(([x, y]) => `L${x} ${y}`).join('') + 'Z';
@@ -207,7 +219,7 @@ function build(sheet) {
     const chance = random();
     const hill = sheet.hills.some((h) => ((x - h.x) / (h.rx * 2.2)) ** 2 + ((y - h.y) / (h.ry * 2.2)) ** 2 < 1);
     if (chance > (hill ? 0.8 : 0.42)) continue;
-    if (atSea(x, y) || inBox(x, y, r + 2) || roads.some((road) => near(road.along, x, y, 15 + r))) continue;
+    if (atSea(x, y) || inBox(x, y, r + 2) || roads.concat(rail).some((line) => near(line.along, x, y, 15 + r))) continue;
     if (sheet.square && near([{ x: sheet.square[0], y: sheet.square[1] }], x, y, 26 + r)) continue;
     if (trees.some((t) => (t.x - x) ** 2 + (t.y - y) ** 2 < (t.r + r + 1) ** 2)) continue;
     trees.push({ x: round(x), y: round(y), r: round(r) });
@@ -222,7 +234,7 @@ function build(sheet) {
   }
 
   return {
-    ...sheet, roads, trees, boxes, sea: seaD, coastD: coast.d, waves: waves.join(''),
+    ...sheet, roads, rail, trees, boxes, sea: seaD, coastD: coast.d, waves: waves.join(''),
     contours: sheet.hills.flatMap((h) => [0, 1, 2, 3, 4].map((i) => contour(h.x, h.y, h.rx + i * 20, h.ry + i * 16, h.seed))),
   };
 }

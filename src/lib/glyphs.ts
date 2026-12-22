@@ -68,6 +68,25 @@ export const GLYPHS: Record<string, Shape[]> = {
   crate: [{ r: [2.5, 2.5, 19, 19], rx: 1, f: 'wood' }, { p: 'M5.5 5.5 L18.5 18.5 M18.5 5.5 L5.5 18.5' }, { r: [5.5, 5.5, 13, 13] }],
   bed: [{ r: [3.5, 1.8, 17, 20.4], rx: 1.6, f: 'dark' }, { r: [5, 3.2, 14, 17.6], rx: 1, f: 'white' }, { r: [6.8, 4.4, 10.4, 4], rx: 1.6, f: 'ice' }, { r: [5, 10, 14, 10.8], rx: 1, f: 'red' }, { l: [5, 12.6, 19, 12.6] }],
   telescope: [{ c: [10.5, 14, 8], f: 'black' }, { c: [10.5, 14, 5.6], f: 'steel' }, { p: 'M8 13.4 L17.6 2.2 L22 6 L12.4 17.2 Z', f: 'white' }, { p: 'M16.2 3.8 l4.4 3.8' }, { c: [10.4, 15, 1.6], f: 'brass' }],
+  // The grand hotel. A long table with the dishes on it.
+  buffet: [{ r: [1.5, 6, 21, 12], rx: 1, f: 'white' }, { c: [6.2, 12, 3], f: 'steel' }, { c: [12.4, 9.6, 2], f: 'red' }, { c: [12.4, 14.6, 2], f: 'green' }, { r: [16, 8.6, 4.6, 6.8], rx: 1.2, f: 'brass' }],
+  // The desk with its bell, the key rack behind it.
+  reception: [{ r: [3, 2.6, 18, 5.6], rx: 0.6, f: 'dark' }, { p: 'M6.4 4.6 v1.8 M10.2 4.6 v1.8 M13.8 4.6 v1.8 M17.6 4.6 v1.8' }, { p: 'M1.5 12 h21 v8.4 h-4.6 v-3.4 h-11.8 v3.4 h-4.6 Z', f: 'wood' }, { c: [12, 14.4, 1.7], f: 'brass' }],
+  sofa: [{ r: [1.5, 4.5, 21, 15], rx: 3, f: 'plum' }, { r: [5, 9, 7, 9], rx: 1, f: 'pale' }, { r: [12, 9, 7, 9], rx: 1, f: 'pale' }],
+  // The cloth with its squares, the wheel at one end.
+  roulette: [{ r: [1.5, 5, 21, 14], rx: 3, f: 'green' }, { c: [8, 12, 5], f: 'dark' }, { c: [8, 12, 2.8], f: 'red' }, { c: [8, 12, 0.9], f: 'white' }, { r: [15, 7.6, 2.7, 4.2], f: 'red' }, { r: [17.7, 7.6, 2.7, 4.2], f: 'black' }, { r: [15, 11.8, 2.7, 4.2], f: 'black' }, { r: [17.7, 11.8, 2.7, 4.2], f: 'red' }],
+  // A round cage from above, a bird on its perch.
+  aviary: [{ c: [12, 12, 10], f: 'pale' }, { p: 'M12 2 V22 M2 12 H22 M5 5 L19 19 M19 5 L5 19' }, { p: 'M7.4 13.4 q1-5 5.6-4.4 q2 0.2 2.6 2 l2.4 0.8 l-2.4 0.9 q-1 3.4 -4.6 3.2 q-2.4 0 -5.2 1.8 Z', f: 'red' }],
+  linen: [{ r: [2, 4, 20, 14], rx: 1.4, f: 'steel' }, { p: 'M4 6 h16 v10 H4 Z', f: 'white' }, { p: 'M4 11 q4-3.4 8 0 t8 0 M8 6 q1.6 3 0 4 M15 16 q-1.6-3 0-4' }, { c: [5.6, 20, 1.7], f: 'black' }, { c: [18.4, 20, 1.7], f: 'black' }],
+  boiler: [{ c: [12, 12, 10], f: 'fire' }, { c: [12, 12, 7.2], f: 'ice' }, { c: [9.4, 10, 1.8], f: 'white' }, { c: [14, 13.4, 2.2], f: 'white' }, { c: [10, 15.2, 1.2], f: 'white' }],
+  lounger: [{ r: [6, 1.6, 12, 20.8], rx: 1.8, f: 'wood' }, { r: [7.6, 7.6, 8.8, 13.2], f: 'white' }, { p: 'M7.6 11 h8.8 M7.6 14.4 h8.8 M7.6 17.8 h8.8' }, { r: [7.8, 3.2, 8.4, 3.6], rx: 1.2, f: 'blue' }],
+  // The station.
+  luggage: [{ r: [1.5, 5.5, 18, 13], rx: 1, f: 'steel' }, { r: [3.4, 7.2, 6.4, 9.6], rx: 0.8, f: 'dark' }, { r: [11, 7.2, 6.6, 4.4], rx: 0.8, f: 'red' }, { r: [11, 12.4, 6.6, 4.4], rx: 0.8, f: 'green' }, { p: 'M19.5 8 h3 v8 h-3' }],
+  levers: [{ r: [1.5, 13, 21, 7], rx: 1, f: 'steel' }, { r: [3.4, 3.6, 2.6, 12.4], rx: 1.2, f: 'red' }, { r: [8.2, 3.6, 2.6, 12.4], rx: 1.2, f: 'blue' }, { r: [13, 6.6, 2.6, 9.4], rx: 1.2, f: 'red' }, { r: [17.8, 3.6, 2.6, 12.4], rx: 1.2, f: 'brass' }],
+  coffee: [{ r: [2, 3.5, 20, 12], rx: 1.4, f: 'steel' }, { r: [4.4, 5.6, 15.2, 3.4], f: 'red' }, { c: [7.6, 12.2, 1.5], f: 'black' }, { c: [16.4, 12.2, 1.5], f: 'black' }, { c: [7.6, 19, 2.6], f: 'white' }, { c: [16.4, 19, 2.6], f: 'white' }, { c: [16.4, 19, 1.1], f: 'dark' }, { c: [7.6, 19, 1.1], f: 'dark' }],
+  cake: [{ r: [1.5, 5, 21, 14], rx: 1.4, f: 'ice' }, { c: [7.6, 12, 4.3], f: 'plum' }, { p: 'M7.6 12 L11.9 12 A4.3 4.3 0 0 1 9.8 15.7 Z', f: 'white' }, { c: [16.8, 12, 3.6], f: 'brass' }, { c: [16.8, 12, 1.2], f: 'red' }],
+  oven: [{ r: [2.5, 2.5, 19, 19], rx: 1, f: 'green' }, { p: 'M2.5 8.8 h19 M2.5 15.2 h19 M8.8 2.5 v19 M15.2 2.5 v19' }, { c: [12, 12, 3.6], f: 'fire' }],
+  letterbox: [{ r: [3.5, 3, 17, 18], rx: 2.4, f: 'brass' }, { r: [6.6, 7, 10.8, 2.8], rx: 1.2, f: 'black' }, { p: 'M8 13.4 h8 v5 h-8 Z', f: 'white' }, { p: 'M8 13.4 l4 3 l4 -3' }],
 };
 
 /** The icons the scenes actually use, for a test to compare against. */

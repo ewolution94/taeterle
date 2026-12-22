@@ -5,6 +5,8 @@
   it gets with cards of an ordinary size, and `--row`, one card's share of the rest, which sizes the
   text and the faces. The wordiest cases need more than that: stacked, the plan gives way for them;
   side by side, the short cards do.
+
+  A large case (9×9) keeps its squares big enough to hit instead, and a short phone scrolls a little.
 -->
 <script lang="ts">
   import Ground from './Ground.svelte';
@@ -18,6 +20,7 @@
   import Icon from './Icon.svelte';
   import { canUndo, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
   import { goHome, leave } from '../lib/leave.svelte';
+  import { isLarge } from '../../shared/scenes.mjs';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
@@ -48,7 +51,7 @@
 
 {#if kase && scene}
   <Ground ground={scene.ground} still={menu || guide || accusing || leave.asking} />
-  <div class="case" style:--count={scene.cast.length + 1}>
+  <div class={['case', { large: isLarge(scene) }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
       <div class="ttl">
@@ -90,15 +93,21 @@
     --head: calc(48px + env(safe-area-inset-top));
     --edge: 8px;
     --gap: 6px;
-    --rows: 4;
-    /* What a card needs at least; the plan gives way for it on a short screen. Under 290 px its
-       squares would be too small to hit, and the page scrolls instead. */
+    --rows: var(--pairs);
+    /* What a card needs at least; the plan gives way for it on a short screen. Under `--least`
+       its squares would be too small to hit, and the page scrolls instead. */
     --low: 49px;
+    --least: 290px;
     /* Everything above, between and below that isn't plan or card. */
     --air: calc(25px + env(safe-area-inset-bottom));
-    --plan: min(100vw - 2 * var(--edge), max(290px, 100svh - var(--head) - var(--rows) * (var(--low) + var(--gap)) - var(--air)));
+    --plan: min(100vw - 2 * var(--edge), max(var(--least), 100svh - var(--head) - var(--rows) * (var(--low) + var(--gap)) - var(--air)));
     --row: clamp(var(--low), (100svh - var(--head) - var(--plan) - var(--air)) / var(--rows) - var(--gap), 112px);
     min-height: 100svh;
+  }
+
+  /* Nine squares of 38 px and the plan's rim. */
+  .case.large {
+    --least: 374px;
   }
 
   .head {
@@ -170,7 +179,7 @@
   /* Takes all the height the cards leave, up to the screen's width; the plan is the largest square in it. */
   .slot {
     flex: 1000 1 0;
-    min-height: 280px;
+    min-height: min(100vw - 2 * var(--edge), var(--least) - 10px);
     max-height: min(calc(100vw - 2 * var(--edge)), var(--plan));
     container-type: size;
     display: grid;
@@ -244,6 +253,7 @@
     }
 
     .slot {
+      min-height: 0;
       height: var(--plan);
       max-height: none;
     }
@@ -265,7 +275,7 @@
       --head: calc(44px + env(safe-area-inset-top));
       --edge: 12px;
       --gap: 6px;
-      --rows: 4;
+      --rows: var(--pairs);
       --low: 46px;
       --plan: min(100svh - var(--head) - 14px - env(safe-area-inset-bottom), 100vw - 356px);
     }

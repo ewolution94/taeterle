@@ -7,7 +7,7 @@
   import { game, inProgress, isSolved, openCases, todaysCase, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
   import { ORDER } from '../../shared/shelf.mjs';
-  import { sceneById } from '../../shared/scenes.mjs';
+  import { isLarge, sceneById } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { open = $bindable(false), id, lang }: { open?: boolean; id: string | null; lang: Lang } = $props();
@@ -53,13 +53,14 @@
           <Floor {scene} />
           {#each scene.objects as object (object.cell)}
             <span style:left={`${(object.cell % scene.n) * u}px`} style:top={`${Math.floor(object.cell / scene.n) * u}px`} style:width={`${u}px`} style:height={`${u}px`}>
-              {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={15} line={1.3} />{/if}
+              {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={Math.min(15, u * 0.86)} line={1.3} />{/if}
             </span>
           {/each}
         </div>
         <div class="about">
           <p>{lang === 'de' ? scene.whenDe : scene.whenEn}</p>
-          <div class="cast">{#each scene.cast as person (person.name)}<Face face={person.face} size={38} />{/each}</div>
+          {#if isLarge(scene)}<p class="large">{t(lang, 'largeWhat')}</p>{/if}
+          <div class={['cast', { nine: scene.cast.length > 8 }]}>{#each scene.cast as person (person.name)}<Face face={person.face} size={isLarge(scene) ? 31 : 38} />{/each}</div>
           <p class="count">{done === list.length ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total: list.length })}</p>
         </div>
       </div>
@@ -121,11 +122,22 @@
     color: var(--ink-2);
   }
 
+  .about .large {
+    margin-top: 3px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
   .cast {
     display: grid;
     grid-template-columns: repeat(4, 38px);
     gap: 8px;
     margin: 8px 0;
+  }
+
+  .cast.nine {
+    grid-template-columns: repeat(5, 31px);
+    gap: 7px 5px;
   }
 
   .group h3 {

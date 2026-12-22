@@ -18,6 +18,8 @@
     sand: { base: '#efe2be', joint: '#d5c290', size: [52, 52], d: 'M6 12h1M24 5h1M43 18h1M15 33h1M34 41h1M48 47h1M3 48h1', things: ['parasol', 'towel', 'parasol', 'ball'], pitch: 138 },
     sea: { base: '#c3dbe2', joint: '#93bac7', size: [1, 1], d: '', things: ['buoy', 'none', 'none', 'none'], pitch: 210 },
     snow: { base: '#e9eef1', joint: '#c6d2d9', size: [1, 1], d: '', things: ['fir', 'fir', 'none', 'fir'], pitch: 116, hills: true },
+    garden: { base: '#d3dfbd', joint: '#c3d2a9', size: [120, 120], d: 'M15 0V120M45 0V120M75 0V120M105 0V120', things: ['roses', 'cypress', 'roses', 'hedge'], pitch: 142 },
+    rails: { base: '#d9d6cd', joint: '#b3afa3', size: [56, 210], d: 'M8 44v32M22 44v32M36 44v32M50 44v32M0 51H56M0 69H56M8 104v32M22 104v32M36 104v32M50 104v32M0 111H56M0 129H56', things: ['none', 'lantern', 'none', 'bush'], pitch: 178 },
     hill: { base: '#d9dcea', joint: '#aab0cd', size: [90, 90], d: 'M16 30l-3 -8M16 30v-10M16 30l3 -8M62 70l-3 -8M62 70v-10M62 70l3 -8', things: ['bush', 'none', 'nighttree', 'none'], pitch: 126, hills: true },
   };
   const uid = $props.id();
@@ -85,6 +87,10 @@
           <circle class="glow" r="30" /><circle class="glow" r="17" /><circle class="bulb" r="6" /><path class="twig" d="M-9 0H9M0 -9V9" />
         {:else if thing.what === 'hedge'}
           <rect class="leaf" x="-34" y="-8" width="68" height="16" rx="6" />
+        {:else if thing.what === 'roses'}
+          <circle class="box" r="21" /><circle class="leaf" r="17" /><circle class="rose" cx="-7" cy="-5" r="3.6" /><circle class="rose" cx="6" cy="-8" r="3.2" /><circle class="rose" cx="8" cy="5" r="3.8" /><circle class="rose" cx="-4" cy="8" r="3.4" /><circle class="rose" cx="0" cy="-1" r="2.6" />
+        {:else if thing.what === 'lantern'}
+          <circle class="glow" r="26" /><rect class="cloth" x="-6" y="-6" width="12" height="12" rx="2" /><circle class="bulb" r="3" />
         {:else if thing.what === 'cypress'}
           <circle class="leaf" r="12" /><circle class="twig" r="7" /><circle class="twig" r="2.6" />
         {:else if thing.what === 'parasol'}
@@ -158,6 +164,11 @@
   .seat {
     fill: #c5836f;
     stroke: var(--line);
+  }
+
+  .rose {
+    fill: #c65b4c;
+    stroke: #8d3a2e;
   }
 
   .cloth,

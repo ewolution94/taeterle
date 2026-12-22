@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ORDER, WEEK, caseOfTheDay, dayKey, dayNumber, nextAfter } from '../shared/shelf.mjs';
-import { sceneById } from '../shared/scenes.mjs';
+import { isLarge, sceneById, scenes } from '../shared/scenes.mjs';
 
 const shelf = JSON.parse(readFileSync(new URL('../public/cases.json', import.meta.url), 'utf8'));
 
@@ -98,4 +98,26 @@ test('after a solved case comes today’s, then the building’s next, then the 
   assert.equal(nextAfter(shelf, by('mirabeau-h10'), ['mirabeau-h10']).id, 'mirabeau-e1', 'back to one that was skipped');
   assert.equal(nextAfter(shelf, by('mirabeau-e2'), here).id, 'abendrot-e1', 'the building is done');
   assert.equal(nextAfter(shelf, by('mirabeau-e2'), all), null, 'everything is done');
+});
+
+test('the large cases are there, and never the case of the day', () => {
+  const large = shelf.cases.filter((k) => isLarge(sceneById(k.scene)));
+  assert.equal(large.length, 30 * scenes.filter(isLarge).length);
+  for (const kase of shelf.cases) assert.equal(kase.daily === false, isLarge(sceneById(kase.scene)), kase.id);
+  for (let d = 0; d < 400; d++) {
+    const kase = caseOfTheDay(shelf, new Date(2026, 11, 21 + d));
+    assert.ok(!isLarge(sceneById(kase.scene)), `day ${d} is ${kase.id}`);
+  }
+});
+
+test('after the last case of an ordinary building comes an ordinary one, after a large one a large one', () => {
+  const last = (id) => shelf.cases.filter((k) => k.scene === id);
+  const ordinary = scenes.filter((s) => !isLarge(s)).at(-1).id;
+  const [one, two] = scenes.filter(isLarge).map((s) => s.id);
+  const after = (id, more = []) => nextAfter(shelf, last(id)[0], last(id).concat(more).map((k) => k.id))?.scene;
+  assert.ok(!isLarge(sceneById(after(ordinary))));
+  assert.equal(after(one), two);
+  assert.equal(after(two), one);
+  // With every ordinary case solved, the large ones are what's left.
+  assert.equal(after(ordinary, shelf.cases.filter((k) => k.daily !== false)), one);
 });

@@ -1,5 +1,5 @@
 <!--
-  The site plan: the eight scenes as the buildings they are, on streets, hills and a bay. A phone
+  The site plan: the scenes as the buildings they are, on streets, hills, a railway and a bay. A phone
   gets the tall sheet, a laptop the wide one (shared/town.mjs has both).
 
   What stands still is one SVG. What moves (cars, the freighter, smoke, the observatory's beam, the
@@ -10,7 +10,7 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
   import Face from './Face.svelte';
-  import { scenes } from '../../shared/scenes.mjs';
+  import { isLarge, scenes } from '../../shared/scenes.mjs';
   import { squareOnSheet, town, walls } from '../../shared/town.mjs';
   import { t, type Lang } from '../lib/i18n';
   import type { Case } from '../lib/game.svelte';
@@ -71,16 +71,16 @@
   };
 
   /** A car on a road: the road's own points as keyframes, so the compositor drives it. */
-  type Drive = { along: { x: number; y: number }[]; from: number; still: boolean };
+  type Drive = { along: { x: number; y: number }[]; from: number; still: boolean; pace?: number };
   function drive(node: HTMLElement, options: Drive) {
     let animation: Animation | null = null;
-    const start = ({ along, from, still: held }: Drive) => {
+    const start = ({ along, from, still: held, pace = 21 }: Drive) => {
       animation?.cancel();
       // Keyframes placed by the way they've gone, so a car keeps its speed through the bends.
       const gone = [0];
       for (let i = 1; i < along.length; i++) gone.push(gone[i - 1] + Math.hypot(along[i].x - along[i - 1].x, along[i].y - along[i - 1].y));
       const way = gone[gone.length - 1];
-      const time = (way / 21) * 1000;
+      const time = (way / pace) * 1000;
       let turn = 0;
       const frames = along.map((p, i) => {
         const q = along[Math.min(i + 1, along.length - 1)];
@@ -126,6 +126,11 @@
     <path class="lane" d={`M${z + 15.7} 13V${z - 13}M${z + 23.3} 13V${z - 13}`} />
   {:else if id === 'steinhaus'}
     {#each [0, 1, 2, 3, 4, 5] as i (i)}<circle class="column" cx={8 + (i * (z - 16)) / 5} cy={z + 7} r="2.6" />{/each}
+  {:else if id === 'grandhotel'}
+    <path class="ground" d={`M-7 -7H${z + 7}V${z + 7}H-7Z`} />
+    {#each [[-4, -4], [z + 4, -4], [z + 4, z + 4], [-4, z + 4]] as [x, y], i (i)}<circle class="ground" cx={x} cy={y} r="10" /><circle class="hair" cx={x} cy={y} r="5" />{/each}
+  {:else if id === 'bahnhof'}
+    <path class="ground" d={`M-6 -6H${z + 6}V${z + 6}H-6Z`} /><path class="hair" d={`M-6 -2H${z + 6}`} />
   {:else if id === 'nordwind'}
     <path class="ground" d={`M${-z * 0.28} ${-z * 0.75}Q${c} ${-z * 1.55} ${z * 1.28} ${-z * 0.75}V${z * 1.35}Q${c} ${z * 1.62} ${-z * 0.28} ${z * 1.35}Z`} />
     <path class="hair" d={`M${-z * 0.17} ${-z * 0.68}Q${c} ${-z * 1.34} ${z * 1.17} ${-z * 0.68}V${z * 1.27}Q${c} ${z * 1.49} ${-z * 0.17} ${z * 1.27}Z`} />
@@ -160,6 +165,7 @@
       {#if sheet.square}<circle cx={sheet.square[0]} cy={sheet.square[1]} r={sheet.square[2]} />{/if}</g>
     <g class="road inside">{#each sheet.roads as road, i (i)}<path d={road.d} />{/each}
       {#if sheet.square}<circle cx={sheet.square[0]} cy={sheet.square[1]} r={sheet.square[2]} />{/if}</g>
+    <path class="sleepers" d={sheet.rail.d} /><path class="rails" d={sheet.rail.d} /><path class="rails inside" d={sheet.rail.d} />
     {#each sheet.trees as tree, i (i)}
       <circle class="tree" cx={tree.x} cy={tree.y} r={tree.r} /><circle class="trunk" cx={tree.x} cy={tree.y} r="1" />
     {/each}
@@ -179,7 +185,7 @@
         <rect class="bar" x={label[0] - 30} y={label[1] + 5} width="60" height="4" />
         <rect class="bar full" x={label[0] - 30} y={label[1] + 5} width={total ? (60 * done) / total : 0} height="4" />
         <text class="count" x={label[0]} y={label[1] + 20}>
-          {total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'countOf', { n: done, total })}
+          {total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'countOf', { n: done, total })}{isLarge(scene) ? ` · ${t(lang, 'largeShort')}` : ''}
         </text>
       </g>
     {/each}
@@ -193,6 +199,7 @@
       </i>
       <i class="car" use:drive={{ along: sheet.roads[0].along, from: 0.3, still }}></i>
       <i class="car red" use:drive={{ along: sheet.roads[2].along, from: 0.62, still }}></i>
+      <i class="train" use:drive={{ along: sheet.rail.along, from: 0.4, still, pace: 46 }}><b></b><b></b><b></b></i>
     {/key}
 
     {#each plans as { scene, size } (scene.id)}
@@ -236,7 +243,7 @@
       style:top={`${(box.y / sheet.h) * 100}%`}
       style:width={`${(box.w / sheet.w) * 100}%`}
       style:height={`${(box.h / sheet.h) * 100}%`}
-      aria-label={`${scene.name}, ${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
+      aria-label={`${scene.name}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
       onclick={() => onpick(scene.id)}
     ></button>
   {/each}
@@ -308,6 +315,24 @@
     transform-box: fill-box;
     transform-origin: center;
     transform: scale(0.93);
+  }
+
+  .sleepers {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 11;
+    stroke-dasharray: 1.8 4.6;
+  }
+
+  .rails {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6.4;
+  }
+
+  .rails.inside {
+    stroke: var(--paper);
+    stroke-width: 4.2;
   }
 
   .tree {
@@ -428,6 +453,15 @@
     fill: var(--ink-2);
   }
 
+  /* The wide sheet is drawn smaller on a laptop, so its lettering starts larger. */
+  .wide .name {
+    font-size: 14px;
+  }
+
+  .wide .count {
+    font-size: 12.5px;
+  }
+
   .bar {
     fill: var(--line);
   }
@@ -517,6 +551,27 @@
   }
 
   .car.red {
+    background: var(--red);
+  }
+
+  .train {
+    left: -27px;
+    top: -4.5px;
+    display: flex;
+    gap: 1.5px;
+    transform-origin: 27px 4.5px;
+  }
+
+  .train b {
+    width: 17px;
+    height: 9px;
+    border: 1px solid var(--ink);
+    border-radius: 1.5px;
+    background: #e8d6a8;
+  }
+
+  .train b:last-child {
+    border-radius: 1.5px 5px 5px 1.5px;
     background: var(--red);
   }
 

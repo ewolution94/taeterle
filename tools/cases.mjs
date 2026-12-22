@@ -8,11 +8,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scenes } from '../shared/scenes.mjs';
+import { isLarge, scenes } from '../shared/scenes.mjs';
 import { checkCase, makeCase } from '../shared/generate.mjs';
 import { ORDER } from '../shared/shelf.mjs';
 
-/** How many of each difficulty, per scene. 8 scenes × 3 × 10 is eight months of days. */
+/** How many of each difficulty, per scene. The eight that take turns as the case of the day
+ * are 240 cases, eight months of days. */
 const PER_LEVEL = Number(process.env.PER_LEVEL ?? 10);
 
 const file = path.resolve(fileURLToPath(new URL('../public/cases.json', import.meta.url)));
@@ -48,7 +49,19 @@ for (const scene of scenes) {
       if (problems.length) throw new Error(`${id} seed ${kase.seed}: ${problems.join('; ')}`);
       seen.add(kase.solution.join());
       const { victim, killer, solution, clues } = kase;
-      out.push({ id, rev: version, scene: scene.id, difficulty, seed: kase.seed, victim, killer, solution, clues });
+      out.push({
+        id,
+        ...(before.has(id) ? { rev: version } : {}),
+        // The case of the day has to be good on any phone.
+        ...(isLarge(scene) ? { daily: false } : {}),
+        scene: scene.id,
+        difficulty,
+        seed: kase.seed,
+        victim,
+        killer,
+        solution,
+        clues,
+      });
       replaced++;
     }
   }
