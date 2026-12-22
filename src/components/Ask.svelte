@@ -50,7 +50,7 @@
 
   dialog::backdrop {
     background: color-mix(in oklab, #191d22 42%, transparent);
-    mask-image: var(--shade);
+    top: var(--edge);
     animation: dim 200ms ease-out backwards;
   }
 

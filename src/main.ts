@@ -19,14 +19,14 @@ import { loadCensus } from './lib/census';
 pressFeedback({ preset: 'calm' });
 
 // Two things app.css can't reach inside Folio's elements, added before the first one is made: the
-// sheets' shade comes in from the top (--shade), and under a finger the settings button gets the same
+// sheets' backdrop starts below the clock's strip (--edge), and under a finger the settings button gets the same
 // round spot of light as its neighbour, instead of a grey pill that stays.
 function extend(element: unknown, css: string) {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(css);
   (element as { styles: CSSStyleSheet[] }).styles.push(sheet);
 }
-extend(EwoSheet, 'dialog::backdrop { -webkit-mask-image: var(--shade); mask-image: var(--shade); }');
+extend(EwoSheet, 'dialog::backdrop { top: var(--edge); }');
 extend(
   EwoSettingsButton,
   `@media (hover: none) {

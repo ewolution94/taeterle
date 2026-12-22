@@ -158,7 +158,7 @@
 
   dialog::backdrop {
     background: rgb(25 29 34 / 0.72);
-    mask-image: var(--shade);
+    top: var(--edge);
     animation: dim 260ms ease-out backwards;
   }
 

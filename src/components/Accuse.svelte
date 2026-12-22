@@ -62,28 +62,13 @@
 <style>
   .sheetwrap {
     position: fixed;
-    inset: 0;
+    inset: var(--edge) 0 0;
     z-index: 40;
     display: grid;
     place-items: end center;
-    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
-  }
-
-  .sheetwrap::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
     background: color-mix(in oklab, #191d22 34%, transparent);
     backdrop-filter: blur(2.5px);
-    mask-image: var(--shade);
-    animation: dim 200ms ease-out backwards;
-  }
-
-  @keyframes dim {
-    from {
-      opacity: 0;
-    }
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
   }
 
   .card {
