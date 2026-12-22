@@ -1,3 +1,22 @@
+// Over plain http the browser says "Not secure", and the page is another origin with its own storage
+// and no offline shell. Cloudflare answers http as it is, so the page moves itself to https before it
+// draws anything, taking what this device kept over http along in the address. The server's HSTS header
+// keeps the browser on https from then on (the workspace's learnings/cloudflare.md).
+try {
+  if (location.protocol === 'http:' && /\.ewolution\.cloud$/.test(location.hostname)) {
+    var kept = null;
+    try {
+      kept = localStorage.getItem('taeterle:v2');
+    } catch (e) {}
+    location.replace('https://' + location.host + location.pathname + location.search + (kept ? '#from-http=' + encodeURIComponent(kept) : location.hash));
+  } else if (location.hash.indexOf('#from-http=') === 0) {
+    var brought = decodeURIComponent(location.hash.slice(11));
+    history.replaceState(null, '', location.pathname + location.search);
+    // Only onto a device that has nothing here yet, and only what looks like ours.
+    if (!localStorage.getItem('taeterle:v2') && Array.isArray(JSON.parse(brought).solved)) localStorage.setItem('taeterle:v2', brought);
+  }
+} catch (e) {}
+
 // Applies the language before first paint, so there's no flash of the wrong one: the one picked on
 // this device (the shared key, `ewo:lang`; a missing key means Default), else Dashboard's default
 // (#ewo-config, which the server puts first in <head>), else German (not the browser's: Täterle is German by default). Keep in step with

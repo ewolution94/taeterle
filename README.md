@@ -42,7 +42,9 @@ answer or more than one — a case a person cannot solve is the one bug this app
 ### The app
 
 Svelte 5 and Vite, with Folio's shared tokens and elements (`vendor/ewo`). No accounts, no server
-state: which cases are solved and the plan you left half done live in `localStorage`.
+state: which cases are solved, every open plan (written on each move) and the save point of each case
+live in `localStorage`. Leaving a case with unsaved moves asks first (`src/lib/leave.svelte.ts`).
+Over plain http `public/boot.js` moves the page to https, its plans with it.
 
 The server (`server/server.mjs`) has no dependencies. It serves the built page, forwards Census and
 the feedback button, and puts Dashboard's defaults into the page.

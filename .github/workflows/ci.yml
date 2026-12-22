@@ -55,6 +55,7 @@ jobs:
           curl -sf http://127.0.0.1:8299/anything | grep -q '<title>Täterle</title>'
           curl -sI http://127.0.0.1:8299/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI http://127.0.0.1:8299/ | grep -qi "cache-control: no-cache"
+          curl -sI http://127.0.0.1:8299/ | grep -qi "strict-transport-security: max-age=31536000"
           curl -sf http://127.0.0.1:8299/manifest.webmanifest | grep -q '"name": "Täterle"'
           curl -sf -o /dev/null http://127.0.0.1:8299/sw.js
           curl -sf -o /dev/null http://127.0.0.1:8299/og.png
