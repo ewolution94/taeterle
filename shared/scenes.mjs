@@ -13,10 +13,13 @@
 // connected piece of at least three squares, objects sit on real squares and no two share one,
 // the cast is as long as the grid is wide, and a legal placement exists at all.
 
+// A person's `face` is Folio's agent emblem (CDNMS's avatars): hat, hair, face, collar, skin.
+// tests/scenes.test.mjs holds them to the emblem's ranges and tells everybody in a scene apart.
+
 /** @typedef {{key:string, de:string, en:string, inDe:string, inEn:string}} Room */
 /** @typedef {{at:[number,number], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
-/** @type {{id:string,name:string,whenDe:string,whenEn:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,roleDe:string,roleEn:string}[]}[]} */
+/** @type {{id:string,name:string,whenDe:string,whenEn:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
 export const SCENES = [
   {
     id: 'mirabeau',
@@ -50,13 +53,13 @@ export const SCENES = [
       { at: [5, 0], icon: 'fridge', de: 'Kühlraum', en: 'cold store', nebenDe: 'neben dem Kühlraum', besideEn: 'beside the cold store' },
     ],
     cast: [
-      { name: 'Delphine Roux', roleDe: 'die Inhaberin', roleEn: 'the owner' },
-      { name: 'Pierre Hallé', roleDe: 'der Koch', roleEn: 'the chef' },
-      { name: 'Nadia Imbert', roleDe: 'die Pianistin', roleEn: 'the pianist' },
-      { name: 'Costa Vrettos', roleDe: 'der Nachtportier', roleEn: 'the night porter' },
-      { name: 'Esther Lang', roleDe: 'Gast aus Zimmer 24', roleEn: 'the guest in room 24' },
-      { name: 'Ivo Brandt', roleDe: 'der Barkeeper', roleEn: 'the barman' },
-      { name: 'Thea Mazur', roleDe: 'die Buchhalterin', roleEn: 'the bookkeeper' },
+      { name: 'Delphine Roux', face: [0, 5, 14, 8, 0], roleDe: 'die Inhaberin', roleEn: 'the owner' },
+      { name: 'Pierre Hallé', face: [0, 1, 6, 4, 1], roleDe: 'der Koch', roleEn: 'the chef' },
+      { name: 'Nadia Imbert', face: [0, 6, 13, 3, 2], roleDe: 'die Pianistin', roleEn: 'the pianist' },
+      { name: 'Costa Vrettos', face: [3, 0, 7, 1, 2], roleDe: 'der Nachtportier', roleEn: 'the night porter' },
+      { name: 'Esther Lang', face: [10, 3, 10, 10, 0], roleDe: 'Gast aus Zimmer 24', roleEn: 'the guest in room 24' },
+      { name: 'Ivo Brandt', face: [0, 0, 12, 2, 0], roleDe: 'der Barkeeper', roleEn: 'the barman' },
+      { name: 'Thea Mazur', face: [0, 3, 3, 9, 1], roleDe: 'die Buchhalterin', roleEn: 'the bookkeeper' },
     ],
   },
   {
@@ -91,13 +94,13 @@ export const SCENES = [
       { at: [6, 1], icon: 'stove', de: 'Herd', en: 'range', nebenDe: 'neben dem Herd', besideEn: 'beside the range' },
     ],
     cast: [
-      { name: 'Hendrik Sattler', roleDe: 'der Hausherr', roleEn: 'the master of the house' },
-      { name: 'Marlene Sattler', roleDe: 'seine Schwester', roleEn: 'his sister' },
-      { name: 'Jonas Obermann', roleDe: 'der Notar', roleEn: 'the notary' },
-      { name: 'Reni Falk', roleDe: 'die Köchin', roleEn: 'the cook' },
-      { name: 'August Wiese', roleDe: 'der Gärtner', roleEn: 'the gardener' },
-      { name: 'Paula Thiele', roleDe: 'die Nichte', roleEn: 'the niece' },
-      { name: 'Konrad Brauer', roleDe: 'der Hausarzt', roleEn: 'the family doctor' },
+      { name: 'Hendrik Sattler', face: [0, 1, 2, 2, 0], roleDe: 'der Hausherr', roleEn: 'the master of the house' },
+      { name: 'Marlene Sattler', face: [0, 6, 12, 8, 0], roleDe: 'seine Schwester', roleEn: 'his sister' },
+      { name: 'Jonas Obermann', face: [3, 0, 3, 1, 1], roleDe: 'der Notar', roleEn: 'the notary' },
+      { name: 'Reni Falk', face: [12, 6, 0, 6, 1], roleDe: 'die Köchin', roleEn: 'the cook' },
+      { name: 'August Wiese', face: [11, 0, 7, 6, 1], roleDe: 'der Gärtner', roleEn: 'the gardener' },
+      { name: 'Paula Thiele', face: [0, 7, 11, 9, 0], roleDe: 'die Nichte', roleEn: 'the niece' },
+      { name: 'Konrad Brauer', face: [0, 0, 6, 1, 0], roleDe: 'der Hausarzt', roleEn: 'the family doctor' },
     ],
   },
   {
@@ -133,13 +136,13 @@ export const SCENES = [
       { at: [5, 4], icon: 'rail', de: 'Kostümstange', en: 'costume rail', nebenDe: 'neben der Kostümstange', besideEn: 'beside the costume rail' },
     ],
     cast: [
-      { name: 'Vera Komnick', roleDe: 'die Hauptdarstellerin', roleEn: 'the leading lady' },
-      { name: 'Lennart Rosé', roleDe: 'der Regisseur', roleEn: 'the director' },
-      { name: 'Mo Haddad', roleDe: 'die Inspizientin', roleEn: 'the stage manager' },
-      { name: 'Bruno Welk', roleDe: 'der Bühnenbildner', roleEn: 'the set designer' },
-      { name: 'Sanne Vogt', roleDe: 'die Harfenistin', roleEn: 'the harpist' },
-      { name: 'Ottilie März', roleDe: 'die Garderobiere', roleEn: 'the wardrobe mistress' },
-      { name: 'Kurt Pflug', roleDe: 'der Pförtner', roleEn: 'the stage doorman' },
+      { name: 'Vera Komnick', face: [0, 5, 14, 10, 0], roleDe: 'die Hauptdarstellerin', roleEn: 'the leading lady' },
+      { name: 'Lennart Rosé', face: [4, 0, 10, 4, 0], roleDe: 'der Regisseur', roleEn: 'the director' },
+      { name: 'Mo Haddad', face: [0, 2, 9, 3, 3], roleDe: 'die Inspizientin', roleEn: 'the stage manager' },
+      { name: 'Bruno Welk', face: [5, 0, 7, 6, 1], roleDe: 'der Bühnenbildner', roleEn: 'the set designer' },
+      { name: 'Sanne Vogt', face: [0, 4, 13, 9, 0], roleDe: 'die Harfenistin', roleEn: 'the harpist' },
+      { name: 'Ottilie März', face: [12, 6, 3, 8, 1], roleDe: 'die Garderobiere', roleEn: 'the wardrobe mistress' },
+      { name: 'Kurt Pflug', face: [3, 1, 6, 1, 0], roleDe: 'der Pförtner', roleEn: 'the stage doorman' },
     ],
   },
   {
@@ -174,13 +177,13 @@ export const SCENES = [
       { at: [5, 6], icon: 'plant', de: 'Lorbeerbaum', en: 'laurel tree', nebenDe: 'neben dem Lorbeerbaum', besideEn: 'beside the laurel tree' },
     ],
     cast: [
-      { name: 'Irmgard Steen', roleDe: 'die Direktorin', roleEn: 'the director' },
-      { name: 'Said Khoury', roleDe: 'der Restaurator', roleEn: 'the restorer' },
-      { name: 'Bettina Loos', roleDe: 'die Kuratorin', roleEn: 'the curator' },
-      { name: 'Rolf Gerke', roleDe: 'der Nachtwächter', roleEn: 'the night watchman' },
-      { name: 'Milena Fabri', roleDe: 'die Leihgeberin', roleEn: 'the lender' },
-      { name: 'Anton Pries', roleDe: 'der Archivar', roleEn: 'the archivist' },
-      { name: 'Gitta Nowak', roleDe: 'die Kassiererin', roleEn: 'the cashier' },
+      { name: 'Irmgard Steen', face: [0, 6, 3, 8, 0], roleDe: 'die Direktorin', roleEn: 'the director' },
+      { name: 'Said Khoury', face: [0, 2, 7, 3, 2], roleDe: 'der Restaurator', roleEn: 'the restorer' },
+      { name: 'Bettina Loos', face: [0, 3, 14, 4, 1], roleDe: 'die Kuratorin', roleEn: 'the curator' },
+      { name: 'Rolf Gerke', face: [5, 0, 6, 7, 0], roleDe: 'der Nachtwächter', roleEn: 'the night watchman' },
+      { name: 'Milena Fabri', face: [11, 5, 1, 10, 1], roleDe: 'die Leihgeberin', roleEn: 'the lender' },
+      { name: 'Anton Pries', face: [0, 1, 3, 2, 0], roleDe: 'der Archivar', roleEn: 'the archivist' },
+      { name: 'Gitta Nowak', face: [0, 7, 13, 7, 1], roleDe: 'die Kassiererin', roleEn: 'the cashier' },
     ],
   },
   {
@@ -214,13 +217,13 @@ export const SCENES = [
       { at: [6, 6], icon: 'clock', de: 'Hallenuhr', en: 'hall clock', nebenDe: 'neben der Hallenuhr', besideEn: 'beside the hall clock' },
     ],
     cast: [
-      { name: 'Linn Ahrens', roleDe: 'die Bademeisterin', roleEn: 'the pool attendant' },
-      { name: 'Yusuf Demir', roleDe: 'der Schwimmtrainer', roleEn: 'the swimming coach' },
-      { name: 'Carla Benz', roleDe: 'die Kassiererin', roleEn: 'the cashier' },
-      { name: 'Udo Reinke', roleDe: 'der Hausmeister', roleEn: 'the caretaker' },
-      { name: 'Svea Kortmann', roleDe: 'die Stammgästin', roleEn: 'the regular' },
-      { name: 'Timo Barg', roleDe: 'der Saunameister', roleEn: 'the sauna master' },
-      { name: 'Helga Pietsch', roleDe: 'die Cafébetreiberin', roleEn: 'the café owner' },
+      { name: 'Linn Ahrens', face: [0, 7, 0, 7, 1], roleDe: 'die Bademeisterin', roleEn: 'the pool attendant' },
+      { name: 'Yusuf Demir', face: [0, 0, 7, 5, 2], roleDe: 'der Schwimmtrainer', roleEn: 'the swimming coach' },
+      { name: 'Carla Benz', face: [0, 3, 3, 6, 0], roleDe: 'die Kassiererin', roleEn: 'the cashier' },
+      { name: 'Udo Reinke', face: [5, 1, 6, 6, 1], roleDe: 'der Hausmeister', roleEn: 'the caretaker' },
+      { name: 'Svea Kortmann', face: [11, 5, 1, 4, 0], roleDe: 'die Stammgästin', roleEn: 'the regular' },
+      { name: 'Timo Barg', face: [0, 1, 11, 5, 1], roleDe: 'der Saunameister', roleEn: 'the sauna master' },
+      { name: 'Helga Pietsch', face: [12, 6, 14, 9, 0], roleDe: 'die Cafébetreiberin', roleEn: 'the café owner' },
     ],
   },
   {
@@ -254,13 +257,13 @@ export const SCENES = [
       { at: [5, 6], icon: 'ladder', de: 'Niedergang', en: 'companion ladder', nebenDe: 'neben dem Niedergang', besideEn: 'beside the companion ladder' },
     ],
     cast: [
-      { name: 'Mads Oleander', roleDe: 'der Kapitän', roleEn: 'the captain' },
-      { name: 'Ines Garre', roleDe: 'die Erste Offizierin', roleEn: 'the first officer' },
-      { name: 'Samu Kekkonen', roleDe: 'der Smutje', roleEn: 'the ship’s cook' },
-      { name: 'Ratko Lis', roleDe: 'der Maschinist', roleEn: 'the engineer' },
-      { name: 'Bea Törnquist', roleDe: 'die Funkerin', roleEn: 'the radio operator' },
-      { name: 'Nils Hauge', roleDe: 'der Bootsmann', roleEn: 'the bosun' },
-      { name: 'Ilka Pelz', roleDe: 'die Reederei-Inspektorin', roleEn: 'the line’s inspector' },
+      { name: 'Mads Oleander', face: [2, 0, 7, 0, 1], roleDe: 'der Kapitän', roleEn: 'the captain' },
+      { name: 'Ines Garre', face: [4, 6, 12, 0, 2], roleDe: 'die Erste Offizierin', roleEn: 'the first officer' },
+      { name: 'Samu Kekkonen', face: [0, 1, 6, 4, 0], roleDe: 'der Smutje', roleEn: 'the ship’s cook' },
+      { name: 'Ratko Lis', face: [5, 0, 12, 3, 1], roleDe: 'der Maschinist', roleEn: 'the engineer' },
+      { name: 'Bea Törnquist', face: [0, 3, 9, 3, 0], roleDe: 'die Funkerin', roleEn: 'the radio operator' },
+      { name: 'Nils Hauge', face: [8, 0, 4, 0, 1], roleDe: 'der Bootsmann', roleEn: 'the bosun' },
+      { name: 'Ilka Pelz', face: [1, 4, 3, 1, 0], roleDe: 'die Reederei-Inspektorin', roleEn: 'the line’s inspector' },
     ],
   },
   {
@@ -292,12 +295,12 @@ export const SCENES = [
       { at: [2, 2], icon: 'table', de: 'Stammtisch', en: 'long table', nebenDe: 'neben dem Stammtisch', besideEn: 'beside the long table' },
     ],
     cast: [
-      { name: 'Toni Brugger', roleDe: 'der Hüttenwirt', roleEn: 'the hut warden' },
-      { name: 'Gesa Lindt', roleDe: 'die Bergführerin', roleEn: 'the mountain guide' },
-      { name: 'Felix Amann', roleDe: 'der Meteorologe', roleEn: 'the meteorologist' },
-      { name: 'Judith Rapp', roleDe: 'die Fotografin', roleEn: 'the photographer' },
-      { name: 'Enzo Pedretti', roleDe: 'der Skilehrer', roleEn: 'the ski instructor' },
-      { name: 'Walburga Senn', roleDe: 'die Wanderin', roleEn: 'the hiker' },
+      { name: 'Toni Brugger', face: [6, 0, 7, 6, 1], roleDe: 'der Hüttenwirt', roleEn: 'the hut warden' },
+      { name: 'Gesa Lindt', face: [8, 7, 0, 5, 1], roleDe: 'die Bergführerin', roleEn: 'the mountain guide' },
+      { name: 'Felix Amann', face: [0, 0, 3, 3, 0], roleDe: 'der Meteorologe', roleEn: 'the meteorologist' },
+      { name: 'Judith Rapp', face: [4, 2, 10, 4, 2], roleDe: 'die Fotografin', roleEn: 'the photographer' },
+      { name: 'Enzo Pedretti', face: [0, 0, 1, 3, 2], roleDe: 'der Skilehrer', roleEn: 'the ski instructor' },
+      { name: 'Walburga Senn', face: [12, 6, 12, 4, 0], roleDe: 'die Wanderin', roleEn: 'the hiker' },
     ],
   },
   {
@@ -329,12 +332,12 @@ export const SCENES = [
       { at: [2, 5], icon: 'ladder', de: 'Kuppelleiter', en: 'dome ladder', nebenDe: 'neben der Kuppelleiter', besideEn: 'beside the dome ladder' },
     ],
     cast: [
-      { name: 'Erik Lindqvist', roleDe: 'der Observatoriumsleiter', roleEn: 'the head of the observatory' },
-      { name: 'Hanne Schütt', roleDe: 'die Astronomin', roleEn: 'the astronomer' },
-      { name: 'Vikram Rao', roleDe: 'der Doktorand', roleEn: 'the doctoral student' },
-      { name: 'Edda Mohr', roleDe: 'die Rechnerin', roleEn: 'the computer' },
-      { name: 'Bodo Kranz', roleDe: 'der Feinmechaniker', roleEn: 'the instrument maker' },
-      { name: 'Luise Perl', roleDe: 'die Nachtassistentin', roleEn: 'the night assistant' },
+      { name: 'Erik Lindqvist', face: [0, 1, 2, 1, 0], roleDe: 'der Observatoriumsleiter', roleEn: 'the head of the observatory' },
+      { name: 'Hanne Schütt', face: [0, 6, 3, 3, 0], roleDe: 'die Astronomin', roleEn: 'the astronomer' },
+      { name: 'Vikram Rao', face: [0, 2, 0, 5, 3], roleDe: 'der Doktorand', roleEn: 'the doctoral student' },
+      { name: 'Edda Mohr', face: [0, 3, 12, 9, 1], roleDe: 'die Rechnerin', roleEn: 'the computer' },
+      { name: 'Bodo Kranz', face: [5, 0, 6, 6, 1], roleDe: 'der Feinmechaniker', roleEn: 'the instrument maker' },
+      { name: 'Luise Perl', face: [7, 4, 13, 5, 0], roleDe: 'die Nachtassistentin', roleEn: 'the night assistant' },
     ],
   },
 ];

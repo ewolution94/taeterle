@@ -1,302 +1,163 @@
-<!-- One case, start to finish: the plan, who was there, their statements, and the accusation. -->
+<!--
+  One case, start to finish. On a phone it's one screen that doesn't scroll: the plan as wide as the
+  page, and everybody with their statements under it (People.svelte). On a laptop they stand side by
+  side.
+-->
 <script lang="ts">
   import Plan from './Plan.svelte';
-  import Cast from './Cast.svelte';
-  import Clues from './Clues.svelte';
+  import People from './People.svelte';
   import Accuse from './Accuse.svelte';
-  import {
-    checkPlan,
-    clearPlan,
-    closeCase,
-    everybodyPlaced,
-    game,
-    isSolved,
-    placedCount,
-    setAssist,
-    theCase,
-    theScene,
-  } from '../lib/game.svelte';
-  import { clueText } from '../../shared/clues.mjs';
+  import CaseMenu from './CaseMenu.svelte';
+  import LeaveDialog from './LeaveDialog.svelte';
+  import Icon from './Icon.svelte';
+  import { canUndo, game, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
+  import { goHome } from '../lib/leave.svelte';
+  import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { lang }: { lang: Lang } = $props();
 
   let accusing = $state(false);
-  let clearing = $state(false);
+  let menu = $state(false);
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
-  const done = $derived(!!kase && isSolved(kase.id));
-  const total = $derived(scene?.cast.length ?? 0);
-  const activeText = $derived.by(() => {
-    if (!kase || !scene || game.activeClue === null) return null;
-    return clueText(kase.clues[game.activeClue], { scene, cast: scene.cast, lang });
-  });
 
-  /** The line under the title: what to do next, or how far along you are. */
-  const status = $derived.by(() => {
-    if (done) return t(lang, 'closed');
-    if (game.said === 'notEverybody') return t(lang, 'notEverybody');
-    if (game.said === 'wrongPlan') return t(lang, 'wrongPlan');
-    if (game.said === 'planRight') return t(lang, 'planRight');
-    if (game.notes) return t(lang, 'notesHint');
-    if (game.picked !== null) return t(lang, 'tapSquare');
-    if (everybodyPlaced()) return t(lang, 'allPlaced');
-    if (placedCount() <= 1) return t(lang, 'pickSomeone');
-    return t(lang, 'placed', { n: placedCount(), total });
-  });
+  /** A fresh line-up each time, never the verdict from the last wrong name. */
+  function openLineup() {
+    game.accused = null;
+    accusing = true;
+  }
+
+  function save() {
+    toast(t(lang, saveGame() ? 'saved' : 'notSaved'), { tone: 'neutral', duration: 1800 });
+  }
 </script>
 
 {#if kase && scene}
-  <div class="sheet">
+  <div class="sheet case">
     <header class="head">
-      <button class="plain nav lettered" onclick={closeCase} aria-label={t(lang, 'back')}>
-        <span aria-hidden="true">←</span>
-      </button>
+      <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
       <div class="ttl">
         <b class="lettered">{scene.name}</b>
-        <span class="mono">{lang === 'de' ? scene.whenDe : scene.whenEn}</span>
+        <span>{game.closed ? t(lang, 'closed') : difficultyName(lang, kase.difficulty)}</span>
       </div>
-      <span class="caseno lettered">{difficultyName(lang, kase.difficulty)}</span>
+      {#if !game.closed}
+        <button class="plain tool" onclick={undo} disabled={!canUndo()} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
+        <button
+          class={['plain', 'tool', { on: game.notes }]}
+          onclick={toggleNotes}
+          aria-pressed={game.notes}
+          aria-label={t(lang, 'notes')}><Icon name="pencil" /></button
+        >
+        <button class="plain tool" onclick={save} disabled={!unsaved()} aria-label={t(lang, 'save')}><Icon name="save" /></button>
+      {/if}
+      <button class="plain tool" onclick={() => (menu = true)} aria-label={t(lang, 'caseMenu')}><Icon name="more" /></button>
     </header>
 
-    <!--
-      The plan stays put while the statements scroll past it. Tapping a statement lights the
-      squares it allows, and on a phone the list starts below the fold — so without this you
-      would be lighting a plan you can't see.
-    -->
-    <div class="pinned">
-      <p class={['status', { warn: game.said === 'wrongPlan' || game.said === 'notEverybody' }]}>{status}</p>
-
-      {#if activeText}
-        <p class="band">
-          <span class="n mono">{String((game.activeClue ?? 0) + 1).padStart(2, '0')}</span>
-          <span>{activeText}</span>
-        </p>
-      {/if}
-
-      <Plan {lang} />
-      <!-- The cast stays with the plan: you read a statement further down, then pick its person. -->
-      <Cast {lang} />
+    <div class="table">
+      <div class="plan"><Plan {lang} /></div>
+      <People {lang} onAccuse={openLineup} onAgain={playAgain} />
     </div>
-
-    <div class="acts">
-      <button
-        class={['ruled', { primary: game.notes }]}
-        onclick={() => (game.notes = !game.notes)}
-        aria-pressed={game.notes}
-      >
-        {game.notes ? t(lang, 'notesOn') : t(lang, 'notes')}
-      </button>
-      {#if done}
-        <button class="ruled quiet" onclick={closeCase}>{t(lang, 'back')}</button>
-      {:else if everybodyPlaced()}
-        <button class="ruled case" onclick={() => (accusing = true)}>{t(lang, 'accuse')}</button>
-      {:else}
-        <button class="ruled" onclick={checkPlan}>{t(lang, 'checkPlan')}</button>
-      {/if}
-    </div>
-
-    <div class="assist">
-      <div class="switchrow">
-        <ewo-switch
-          checked={game.assist}
-          aria-label={t(lang, 'assist')}
-          onchange={(event) => setAssist(event.detail.checked)}
-        ></ewo-switch>
-        <span>
-          <b>{t(lang, 'assist')}</b>
-          <small>{t(lang, 'assistWhat')}</small>
-        </span>
-      </div>
-    </div>
-
-    <h2 class="sub lettered">{t(lang, 'statements')}</h2>
-    <Clues {lang} />
-
-    {#if !done}
-      <div class="foot">
-        {#if clearing}
-          <p class="ask">{t(lang, 'clearAsk')}</p>
-          <div class="acts">
-            <button
-              class="ruled case"
-              onclick={() => {
-                clearPlan();
-                clearing = false;
-              }}>{t(lang, 'clear')}</button
-            >
-            <button class="ruled quiet" onclick={() => (clearing = false)}>{t(lang, 'back')}</button>
-          </div>
-        {:else}
-          <button class="plain clear lettered" onclick={() => (clearing = true)}>{t(lang, 'clear')}</button>
-        {/if}
-      </div>
-    {/if}
   </div>
 
   {#if accusing}
     <Accuse {lang} onClose={() => (accusing = false)} />
   {/if}
+  <CaseMenu {lang} bind:open={menu} />
+  <LeaveDialog {lang} />
 {/if}
 
 <style>
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border-bottom: 1.5px solid var(--ink);
-    padding: 10px 2px 7px;
-    margin-bottom: 7px;
+  .case {
+    padding-inline: 10px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
   }
 
-  .nav {
+  .head {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    margin: 0 -10px 5px;
+    padding: calc(2px + env(safe-area-inset-top)) 5px 2px;
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--ink);
+    /* The bar runs edge to edge, the way the sheet's own frame would. */
+    box-shadow: 0 0 0 100vmax var(--paper);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .tool {
     flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
+    width: 40px;
+    height: 42px;
     display: grid;
     place-items: center;
-    border: 1.2px solid var(--line);
-    border-radius: 3px;
-    color: var(--ink-2);
-    font-size: 14px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+
+  .tool:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
+
+  .tool.on {
+    height: 34px;
+    background: var(--blue);
+    color: #fff;
   }
 
   .ttl {
     flex: 1;
     min-width: 0;
+    line-height: 1.2;
   }
 
   .ttl b {
     display: block;
-    font-size: 15.5px;
-    font-variation-settings: 'wdth' 88;
+    font-size: 14.5px;
+    font-variation-settings: 'wdth' 82;
     letter-spacing: 0.01em;
-    line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .ttl span {
-    font-size: 10.5px;
-    letter-spacing: 0.02em;
+    font-size: 11px;
     color: var(--ink-2);
   }
 
-  .caseno {
-    flex: 0 0 auto;
-    font-size: 9.5px;
-    letter-spacing: 0.14em;
-    color: var(--ink-3);
-    border: 1.2px solid var(--line);
-    border-radius: 3px;
-    padding: 3px 6px;
+  /* The plan gives way on a short screen (the browser's bars, a small phone), so the people below it
+     stay in view; under 280 px its squares would be too small to hit, and the page scrolls instead. */
+  .plan {
+    width: min(100%, max(280px, calc(100svh - 288px)));
+    margin: 0 auto;
   }
 
-  /* Only where it leaves room to scroll: the block is the plan plus two lines, a little over half
-     of a 844 px phone. On a short screen it would leave the statements a slot too narrow to read
-     in, so there it simply scrolls with the rest. */
-  @media (min-height: 700px) {
-    .pinned {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: var(--paper);
-      padding-bottom: 6px;
-      /* The paper's tooth shows through a transparent background, so the pinned block paints its
-         own and the sheet's texture ends at a hairline rather than mid-square. */
-      box-shadow: 0 1px 0 color-mix(in oklab, var(--line) 70%, transparent);
+  @media (min-width: 860px) {
+    .case {
+      max-width: 1080px;
+      padding-inline: 24px;
     }
-  }
 
-  .status {
-    margin: 0 2px 8px;
-    font-size: 12.5px;
-    color: var(--ink-2);
-    min-height: 1.3em;
-  }
+    .head {
+      margin-bottom: 18px;
+      padding: 8px 5px;
+    }
 
-  .status.warn {
-    color: var(--red);
-  }
+    .table {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 28px;
+      align-items: start;
+    }
 
-  .band {
-    display: flex;
-    gap: 9px;
-    border-left: 2.5px solid var(--red);
-    padding: 3px 2px 3px 9px;
-    margin: 0 2px 10px;
-    font-size: 13.5px;
-    line-height: 1.35;
-  }
-
-  .band .n {
-    flex: 0 0 auto;
-    font-size: 10px;
-    color: var(--red);
-    padding-top: 2px;
-  }
-
-  .acts {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
-  .acts :global(button) {
-    flex: 1;
-  }
-
-  .assist {
-    margin-top: 12px;
-    border-top: 0.5px solid var(--line);
-    border-bottom: 0.5px solid var(--line);
-    padding: 9px 2px;
-  }
-
-  .assist .switchrow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .assist span {
-    display: grid;
-  }
-
-  .assist b {
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .assist small {
-    font-size: 11.5px;
-    color: var(--ink-3);
-    line-height: 1.3;
-  }
-
-  .sub {
-    margin: 16px 2px 0;
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
-    color: var(--ink-3);
-  }
-
-  .foot {
-    margin-top: 16px;
-  }
-
-  .ask {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--ink-2);
-  }
-
-  .clear {
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    color: var(--ink-3);
-    padding: 4px 2px;
+    .plan {
+      width: min(100%, calc(100svh - 110px));
+    }
   }
 </style>

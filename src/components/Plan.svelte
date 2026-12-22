@@ -4,6 +4,7 @@
   a statement like "in column C" can be read straight off it.
 -->
 <script lang="ts">
+  import Face from './Face.svelte';
   import Glyph from './Glyph.svelte';
   import { canStand, cycleMark, game, litCells, placeAt, liftFrom, theCase, theScene } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
@@ -51,13 +52,6 @@
     !!scene && cell % n !== n - 1 && scene.room[cell] !== scene.room[cell + 1];
   const wallBottom = (cell: number) =>
     !!scene && cell < n * (n - 1) && scene.room[cell] !== scene.room[cell + n];
-
-  /** The two letters on a token: enough to tell seven people apart at 30 px. */
-  function initials(name: string): string {
-    const parts = name.split(' ').filter(Boolean);
-    if (parts.length > 1) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  }
 
   function tap(cell: number) {
     if (game.notes) {
@@ -107,7 +101,9 @@
               'edge-r': cell % n === n - 1,
               'edge-b': cell >= n * (n - 1),
               lit: lit.has(cell) && !object,
-              free: free && !game.notes,
+              // With the help on, the lit squares say it; the ticks are for playing without.
+              free: free && !game.notes && !game.assist,
+              mine: game.picked !== null && game.at[game.picked] === cell,
               furniture: !!object,
             },
           ]}
@@ -121,7 +117,10 @@
           {#if object}
             <span class="obj"><Glyph name={object.icon} size={26} title={lang === 'de' ? object.de : object.en} /></span>
           {:else if who !== undefined}
-            <span class={['tok', 'lettered', { victim: who === kase.victim }]}>{initials(scene.cast[who].name)}</span>
+            <span class={['tok', { victim: who === kase.victim, killer: game.closed && who === kase.killer }]}>
+              <span class="ph"><Face face={scene.cast[who].face} victim={who === kase.victim} /></span>
+              <span class="nm lettered">{scene.cast[who].name.split(' ')[0]}</span>
+            </span>
           {:else if mark === 'out'}
             <span class="mark out" aria-hidden="true">✕</span>
           {:else if mark === 'maybe'}
@@ -209,16 +208,15 @@
   }
 
   .cell.lit {
-    background: var(--lit);
+    background: #f0dfae;
   }
 
-  /* A square the person you picked could stand on: a pencil tick in the corner, not a fill, so
-     the lighting from a statement stays readable underneath. */
+  /* No help: only what the rows, the columns and the furniture leave free, ticked in pencil. */
   .cell.free::after {
     content: '';
     position: absolute;
     inset: 3px;
-    border: 1px dashed color-mix(in oklab, var(--blue) 60%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--blue) 34%, transparent);
     border-radius: 2px;
   }
 
@@ -230,11 +228,10 @@
     position: absolute;
     top: 2px;
     left: 3px;
-    font-size: 6.5px;
+    font-size: 7.5px;
     font-variation-settings: 'wdth' 78;
     letter-spacing: 0.05em;
     color: var(--ink-2);
-    opacity: 0.75;
     text-align: left;
     line-height: 1.1;
     pointer-events: none;
@@ -249,28 +246,62 @@
 
   .obj {
     color: var(--ink-2);
-    opacity: 0.6;
+    opacity: 0.75;
+    width: 54%;
     display: grid;
-    place-items: center;
   }
 
+  .obj :global(svg) {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Somebody on the plan: the face, and the name under it, because two hats look alike at this size. */
   .tok {
-    width: 76%;
-    aspect-ratio: 1;
-    max-width: 34px;
+    position: absolute;
+    inset: 0;
     display: grid;
-    place-items: center;
-    background: var(--ink);
-    color: var(--paper);
-    border-radius: 3px;
-    font-size: 11px;
-    font-variation-settings: 'wdth' 86;
-    letter-spacing: 0.02em;
-    box-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
+    justify-items: center;
+    align-content: end;
+    padding-bottom: 1px;
+    animation: land 200ms cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
   }
 
-  .tok.victim {
-    background: var(--red);
+  .ph {
+    width: 64%;
+    aspect-ratio: 1;
+  }
+
+  .nm {
+    max-width: 100%;
+    margin-top: 1px;
+    font-size: 8px;
+    line-height: 1.15;
+    font-variation-settings: 'wdth' 74;
+    letter-spacing: 0.02em;
+    overflow: hidden;
+  }
+
+  .tok.victim .nm,
+  .tok.killer .nm {
+    color: var(--red);
+  }
+
+  .tok.killer .ph {
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px var(--red);
+  }
+
+  .cell.mine {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-9px) scale(1.15);
+    }
   }
 
   .mark {
@@ -286,5 +317,22 @@
   .mark.maybe {
     color: var(--blue);
     font-size: 19px;
+  }
+
+  @media (min-width: 860px) {
+    .cols,
+    .rows {
+      font-size: 12px;
+    }
+
+    .room {
+      font-size: 10px;
+      top: 4px;
+      left: 6px;
+    }
+
+    .nm {
+      font-size: 11px;
+    }
   }
 </style>

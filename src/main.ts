@@ -7,6 +7,8 @@ import '../vendor/ewo/elements/sheet.js';
 import '../vendor/ewo/elements/settings-button.js';
 import '../vendor/ewo/elements/segmented.js';
 import '../vendor/ewo/elements/switch.js';
+import '../vendor/ewo/elements/emblem.js';
+import '../vendor/ewo/elements/toaster.js';
 // Every tap answers on a phone (Folio's pressFeedback); a plan is a quiet thing, so: calm.
 import { pressFeedback } from '../vendor/ewo/elements/press.js';
 

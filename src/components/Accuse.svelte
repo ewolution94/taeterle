@@ -1,9 +1,11 @@
 <!--
-  Naming the killer. A line-up of everyone but the victim; one tap is the accusation. The verdict
+  Naming the killer. A police line-up of everyone but the victim; one tap is the accusation. The verdict
   says *why*, because the room the victim was alone in is the whole answer.
 -->
 <script lang="ts">
-  import { accuse, game, gotIt, revealSolution, rightNameWrongPlan, theCase, theScene } from '../lib/game.svelte';
+  import Face from './Face.svelte';
+  import { accuse, game, gotIt, rightNameWrongPlan, theCase, theScene } from '../lib/game.svelte';
+  import { goHome } from '../lib/leave.svelte';
   import { t, type Lang } from '../lib/i18n';
 
   let { lang, onClose }: { lang: Lang; onClose: () => void } = $props();
@@ -17,11 +19,6 @@
     const room = scene.rooms[scene.room[kase.solution[kase.victim]]];
     return lang === 'de' ? room.de : room.en;
   });
-
-  const initials = (name: string) => {
-    const parts = name.split(' ').filter(Boolean);
-    return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase();
-  };
 </script>
 
 {#if kase && scene}
@@ -35,11 +32,9 @@
             {#if who !== kase.victim}
               <li>
                 <button class="plain person" onclick={() => accuse(who)}>
-                  <span class="av lettered">{initials(person.name)}</span>
-                  <span class="who">
-                    <b>{person.name}</b>
-                    <small>{lang === 'de' ? person.roleDe : person.roleEn}</small>
-                  </span>
+                  <Face face={person.face} size={66} />
+                  <b class="lettered">{person.name}</b>
+                  <small>{lang === 'de' ? person.roleDe : person.roleEn}</small>
                 </button>
               </li>
             {/if}
@@ -51,20 +46,15 @@
         <p class={['stamp', 'lettered', { right: right || nearly, wrong: !right && !nearly }]}>
           {right ? t(lang, 'right') : nearly ? t(lang, 'nearly') : t(lang, 'wrong')}
         </p>
+        <div class="mug"><Face face={accused.face} size={104} happy={!right && !nearly} /></div>
         <h2 class="lettered">{accused.name}</h2>
         <p class="why">
           {right ? t(lang, 'because', { room: roomName }) : nearly ? t(lang, 'nearlyWhy') : t(lang, 'wrongWhy')}
         </p>
         <div class="acts">
           {#if right}
-            <button
-              class="ruled"
-              onclick={() => {
-                revealSolution();
-                onClose();
-              }}>{t(lang, 'revealPlan')}</button
-            >
-            <button class="ruled primary" onclick={onClose}>{t(lang, 'done')}</button>
+            <button class="ruled quiet" onclick={onClose}>{t(lang, 'seePlan')}</button>
+            <button class="ruled primary" onclick={goHome}>{t(lang, 'done')}</button>
           {:else}
             <button
               class="ruled primary"
@@ -119,49 +109,49 @@
     line-height: 1.4;
   }
 
+  /* The line-up, against the height lines on a station's wall. */
   .lineup {
     list-style: none;
-    margin: 0 0 12px;
-    padding: 0;
+    margin: 0 -16px 14px;
+    padding: 12px 10px 8px;
     display: grid;
-    gap: 1px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 4px;
+    border-block: 1.4px solid var(--ink);
+    background: repeating-linear-gradient(0deg, var(--line) 0 1px, transparent 1px 21px), var(--paper);
   }
 
   .person {
     width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 4px;
-    border-bottom: 0.5px solid var(--line);
-    text-align: left;
-  }
-
-  .av {
-    flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
     display: grid;
-    place-items: center;
-    border-radius: 3px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: 11px;
-    font-variation-settings: 'wdth' 86;
+    justify-items: center;
+    gap: 1px;
+    padding: 3px 2px 4px;
+    text-align: center;
   }
 
-  .who {
-    display: grid;
+  .person b {
+    margin-top: 6px;
+    padding: 0 3px;
+    font-size: 10.5px;
+    font-variation-settings: 'wdth' 78;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    background: var(--paper);
   }
 
-  .who b {
-    font-size: 14px;
-    font-weight: 600;
+  .person small {
+    padding: 0 3px;
+    font-size: 10.5px;
+    line-height: 1.2;
+    color: var(--ink-2);
+    background: var(--paper);
   }
 
-  .who small {
-    font-size: 11.5px;
-    color: var(--ink-3);
+  .mug {
+    float: right;
+    margin: 2px 2px 8px 14px;
+    line-height: 0;
   }
 
   .stamp {
@@ -184,6 +174,7 @@
   }
 
   .acts {
+    clear: both;
     display: flex;
     gap: 8px;
   }

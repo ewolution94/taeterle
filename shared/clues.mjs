@@ -145,5 +145,35 @@ export function clueText(clue, { scene, cast, lang }) {
   }
 }
 
+/**
+ * The same clue without its subject, for a card that already shows whose it is: "in the Kitchen",
+ * "2 rows above Ivo". First names only; they're unique within a scene.
+ */
+export function clueShort(clue, { scene, cast, lang }) {
+  const de = lang === 'de';
+  const other = clue.other === undefined ? '' : cast[clue.other].name.split(' ')[0];
+  const n = Math.abs(clue.d ?? 0);
+  switch (clue.kind) {
+    case 'room': return de ? scene.rooms[clue.room].inDe : scene.rooms[clue.room].inEn;
+    case 'notroom': return de ? `nicht ${scene.rooms[clue.room].inDe}` : `not ${scene.rooms[clue.room].inEn}`;
+    case 'col': return de ? `in Spalte ${COLS[clue.col]}` : `in column ${COLS[clue.col]}`;
+    case 'row': return de ? `in Reihe ${clue.row + 1}` : `in row ${clue.row + 1}`;
+    case 'beside': return de ? scene.objects[clue.obj].nebenDe : scene.objects[clue.obj].besideEn;
+    case 'count':
+      if (clue.n === 0) return de ? 'allein im Raum' : 'alone in the room';
+      if (clue.n === 1) return de ? 'zu zweit im Raum' : 'one other in the room';
+      return de ? `mit ${clue.n} anderen im Raum` : `${clue.n} others in the room`;
+    case 'same': return de ? `im selben Raum wie ${other}` : `in the same room as ${other}`;
+    case 'apart': return de ? `nicht im selben Raum wie ${other}` : `not in the same room as ${other}`;
+    case 'ns': return de
+      ? `${plural('de', n, 'Reihe', 'Reihen')} ${clue.d < 0 ? 'über' : 'unter'} ${other}`
+      : `${plural('en', n, 'row', 'rows')} ${clue.d < 0 ? 'above' : 'below'} ${other}`;
+    case 'ew': return de
+      ? `${plural('de', n, 'Spalte', 'Spalten')} ${clue.d < 0 ? 'links' : 'rechts'} von ${other}`
+      : `${plural('en', n, 'column', 'columns')} ${clue.d < 0 ? 'left' : 'right'} of ${other}`;
+    default: throw new Error(`unknown clue kind: ${clue.kind}`);
+  }
+}
+
 /** Every kind there is, so a test can prove both languages cover all of them. */
 export const KINDS = ['room', 'notroom', 'col', 'row', 'beside', 'count', 'same', 'apart', 'ns', 'ew'];

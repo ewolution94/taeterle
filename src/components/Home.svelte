@@ -3,7 +3,8 @@
   The title block is drawn the way a drawing's is — a ruled box in the corner of the sheet.
 -->
 <script lang="ts">
-  import { game, inProgress, isSolved, openCase, solvedCount, todaysCase } from '../lib/game.svelte';
+  import { game, inProgress, isSolved, openCases, solvedCount, todaysCase } from '../lib/game.svelte';
+  import { enter } from '../lib/leave.svelte';
   import { ORDER } from '../../shared/shelf.mjs';
   import { scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
@@ -12,6 +13,7 @@
 
   const today = $derived(todaysCase());
   const todayScene = $derived(today ? scenes.find((s: { id: string }) => s.id === today.scene) : null);
+  const left = $derived(openCases().slice(0, 4));
   const total = $derived(game.shelf?.cases.length ?? 0);
 
   /** The cases of one scene, by difficulty, in the order they are shelved. */
@@ -36,7 +38,7 @@
   {#if today && todayScene}
     <section class="daily">
       <h2 class="lettered">{t(lang, 'caseOfTheDay')}</h2>
-      <button class="plain card" onclick={() => openCase(today.id)}>
+      <button class="plain card" onclick={() => enter(today.id)}>
         <span class="name lettered">{todayScene.name}</span>
         <span class="when mono">{lang === 'de' ? todayScene.whenDe : todayScene.whenEn}</span>
         <span class="row">
@@ -47,6 +49,20 @@
           </span>
         </span>
       </button>
+    </section>
+  {/if}
+
+  {#if left.length}
+    <section class="left">
+      <h2 class="lettered">{t(lang, 'openCases')}</h2>
+      {#each left as { kase, placed, total: people } (kase.id)}
+        <button class="plain drawer" onclick={() => enter(kase.id)}>
+          <span class="dname lettered">{scenes.find((s: { id: string }) => s.id === kase.scene)?.name}</span>
+          <span class="dcount">{difficultyName(lang, kase.difficulty)}</span>
+          <span class="dcount mono">{placed}/{people}</span>
+          <span class="chev" aria-hidden="true">→</span>
+        </button>
+      {/each}
     </section>
   {/if}
 
@@ -81,7 +97,7 @@
                       {#each group as kase, i (kase.id)}
                         <button
                           class={['plain', 'chip', 'mono', { done: isSolved(kase.id), started: inProgress(kase.id) }]}
-                          onclick={() => openCase(kase.id)}
+                          onclick={() => enter(kase.id)}
                           aria-label={`${scene.name}, ${difficultyName(lang, difficulty)} ${i + 1}`}
                         >
                           {i + 1}
@@ -194,6 +210,10 @@
     font-size: 11px;
     letter-spacing: 0.1em;
     color: var(--red);
+  }
+
+  .left {
+    margin-top: 22px;
   }
 
   .archive {

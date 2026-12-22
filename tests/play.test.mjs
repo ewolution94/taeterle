@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { sceneById, scenes } from '../shared/scenes.mjs';
+import { KINDS, clueShort } from '../shared/clues.mjs';
+import { canStandAt, clueState, samePlan, squaresFor, untouched } from '../shared/play.mjs';
+import { emblemRanges } from '../vendor/ewo/elements/emblem-core.js';
+
+const { cases } = JSON.parse(await readFile(new URL('../public/cases.json', import.meta.url), 'utf8'));
+
+test('the lit squares never hide the right one, however far along the plan is', () => {
+  for (const kase of cases) {
+    const scene = sceneById(kase.scene);
+    const at = kase.solution.map((c, p) => (p === kase.victim ? c : -1));
+    for (let who = 0; who < at.length; who++) {
+      if (who === kase.victim) continue;
+      assert.ok(squaresFor(scene, kase.clues, at, who).has(kase.solution[who]), `${kase.id}: ${who}`);
+      at[who] = kase.solution[who];
+    }
+    for (const clue of kase.clues) assert.equal(clueState(clue, scene, at), 'holds', kase.id);
+  }
+});
+
+test('nobody stands on furniture or shares a row or a column', () => {
+  const scene = sceneById('mirabeau');
+  const at = [0, -1, -1, -1, -1, -1, -1];
+  assert.equal(canStandAt(scene, at, 1, 3), false, 'same row');
+  assert.equal(canStandAt(scene, at, 1, 14), false, 'same column');
+  assert.equal(canStandAt(scene, at, 1, 8), false, 'the piano');
+  assert.equal(canStandAt(scene, at, 1, 9), true);
+  assert.equal(canStandAt(scene, at, 0, 1), true, 'somebody never blocks themself');
+});
+
+test('a statement about somebody not placed yet is open, not broken', () => {
+  const scene = sceneById('mirabeau');
+  const clue = { kind: 'ns', who: 0, other: 1, d: -2 };
+  const at = [0, -1, -1, -1, -1, -1, -1];
+  assert.equal(clueState(clue, scene, at), 'open');
+  assert.equal(clueState(clue, scene, [0, 15, -1, -1, -1, -1, -1]), 'holds');
+  assert.equal(clueState(clue, scene, [0, 9, -1, -1, -1, -1, -1]), 'broken');
+});
+
+test('two plans are the same when the squares and the marks are', () => {
+  const a = { at: [1, -1], marks: { 3: 'out' } };
+  assert.ok(samePlan(a, { at: [1, -1], marks: { 3: 'out' } }));
+  assert.ok(!samePlan(a, { at: [1, 2], marks: { 3: 'out' } }));
+  assert.ok(!samePlan(a, { at: [1, -1], marks: { 3: 'maybe' } }));
+  assert.ok(!samePlan(a, { at: [1, -1], marks: {} }));
+  assert.ok(untouched({ at: [-1, 9], marks: {} }, 1));
+  assert.ok(!untouched({ at: [4, 9], marks: {} }, 1));
+  assert.ok(!untouched(a, 0));
+});
+
+test('every kind of statement has a short form in both languages, and it names the other person', () => {
+  const scene = sceneById('mirabeau');
+  for (const kind of KINDS) {
+    const clue = { kind, who: 0, other: 1, room: 0, col: 1, row: 2, obj: 0, d: -2, n: 2 };
+    for (const lang of ['de', 'en']) {
+      const text = clueShort(clue, { scene, cast: scene.cast, lang });
+      assert.ok(text && !/undefined|NaN/.test(text), `${kind}/${lang}: ${text}`);
+      if (['same', 'apart', 'ns', 'ew'].includes(kind)) assert.match(text, /Pierre/);
+      assert.doesNotMatch(text, /Delphine/);
+    }
+  }
+});
+
+test('everybody has a face the emblem can draw, and nobody in a scene looks like anybody else', () => {
+  const ranges = emblemRanges('agent');
+  for (const scene of scenes) {
+    for (const p of scene.cast) {
+      assert.equal(p.face.length, ranges.length, p.name);
+      p.face.forEach((v, i) => assert.ok(Number.isInteger(v) && v >= 0 && v < ranges[i], `${p.name}: part ${i}`));
+    }
+    // Hat, hair and face are what tells people apart at 34 px; the collar and skin don't count.
+    const looks = scene.cast.map((p) => p.face.slice(0, 3).join());
+    assert.equal(new Set(looks).size, looks.length, `${scene.id}: two people look alike`);
+  }
+});
