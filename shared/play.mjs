@@ -76,3 +76,43 @@ export const planFits = (plan, kase) => (plan.rev ?? 0) === (kase.rev ?? 0);
 /** Nothing on it yet but the victim, who is there from the start. */
 export const untouched = (plan, victim) =>
   plan.at.every((c, p) => p === victim || c < 0) && Object.keys(plan.marks).length === 0 && !names(plan);
+
+/**
+ * The squares a stroke of the pencil covers: a straight line from where it started, along the row or
+ * the column the finger has gone further in. A finger never keeps to one row on its own.
+ */
+export function strokeCells(n, from, to) {
+  const [r0, c0] = [Math.floor(from / n), from % n];
+  const [r1, c1] = [Math.floor(to / n), to % n];
+  const across = Math.abs(c1 - c0) >= Math.abs(r1 - r0);
+  const [a, b] = across ? [c0, c1] : [r0, r1];
+  const out = [];
+  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.push(across ? r0 * n + i : i * n + c0);
+  return out;
+}
+
+/**
+ * The notes after a stroke over `cells`: crossed off, or with `person` noted on each. `rub` takes the
+ * same thing away instead. Returns new objects; the ones passed in stay as they are.
+ * @param {{marks: Record<number, any>, who: Record<number, number[]>}} plan
+ * @param {number[]} cells
+ * @param {{person?: number|null, rub?: boolean}} [how]
+ */
+export function drawOver({ marks, who }, cells, { person = null, rub = false } = {}) {
+  const next = { marks: { ...marks }, who: { ...who } };
+  for (const cell of cells) {
+    const names = next.who[cell] ?? [];
+    if (person === null) {
+      if (rub) delete next.marks[cell];
+      else {
+        next.marks[cell] = 'out';
+        delete next.who[cell];
+      }
+    } else if (rub) next.who[cell] = names.filter((p) => p !== person);
+    else {
+      if (!names.includes(person)) next.who[cell] = [...names, person];
+      delete next.marks[cell];
+    }
+  }
+  return next;
+}

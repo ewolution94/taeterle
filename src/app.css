@@ -171,12 +171,6 @@ button.plain {
     box-shadow: inset 0 0 0 1.4px var(--ink);
   }
 
-  button.plain.tool.on:not(:disabled):hover {
-    background: #234a64;
-    color: #fff;
-    box-shadow: none;
-  }
-
   button.ruled:not(:disabled, .primary, .case):hover {
     background: var(--lit);
     border-color: var(--ink);
@@ -194,13 +188,13 @@ button.plain {
 }
 
 @media (hover: hover) {
-  button.plain:is(.tool, .help):not(:disabled, .on):active {
+  button.plain:is(.tool, .help):not(:disabled):active {
     background: #ffe48f;
   }
 }
 
-/* Under a finger: a round spot of the same light, there at once and gone slowly. The pencil keeps its
-   spot, in blue, for as long as it's out. `data-pressed` is Folio's pressFeedback. */
+/* Under a finger: a round spot of the same light, there at once and gone slowly.
+   `data-pressed` is Folio's pressFeedback. */
 @media (hover: none) {
   button.plain:is(.tool, .help) {
     position: relative;
@@ -236,15 +230,6 @@ button.plain {
     transition-duration: 90ms;
   }
 
-  button.plain.tool.on {
-    background: none;
-  }
-
-  button.plain.tool.on::before {
-    opacity: 1;
-    scale: 1;
-    background: var(--blue);
-  }
 }
 
 /* What just happened is said under the header, beside the button that did it, not over the cards. */

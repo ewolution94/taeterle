@@ -2,9 +2,44 @@
   "app": "taeterle",
   "version": 1,
   "settings": {
-    "lang": { "family": true }
+    "lang": {
+      "family": true
+    }
   },
   "notices": [
+    {
+      "note": "The pencil now sits beside the cards and turns the plan's rim blue while it's on; drag it along a row or column to cross it off in one stroke.",
+      "title": {
+        "en": "Cross off a whole row at once",
+        "de": "Ganze Zeilen auf einmal streichen"
+      },
+      "body": {
+        "de": "Der Stift liegt jetzt unten bei den Karten. Solange er an ist, ist der Rand blau. Zieh mit dem Finger über eine Zeile oder Spalte, und sie ist gestrichen."
+      },
+      "href": "/"
+    },
+    {
+      "note": "Cases now open one by one: solving a case opens the next of its difficulty in that building.",
+      "title": {
+        "en": "One case opens the next",
+        "de": "Ein Fall öffnet den nächsten"
+      },
+      "body": {
+        "de": "In jedem Gebäude spielst du Leicht, Mittel und Schwer jetzt der Reihe nach. Ein gelöster Fall öffnet den nächsten."
+      },
+      "href": "/"
+    },
+    {
+      "note": "The case of the day is gone; the button on the map leads to your open case, or to the next one.",
+      "title": {
+        "en": "Straight to your next case",
+        "de": "Direkt zum nächsten Fall"
+      },
+      "body": {
+        "de": "Den Fall des Tages gibt es nicht mehr. Der Knopf unten auf dem Lageplan führt jetzt zu deinem offenen Fall oder zum nächsten."
+      },
+      "href": "/"
+    },
     {
       "note": "Tap an empty square to note who could have stood there.",
       "title": {

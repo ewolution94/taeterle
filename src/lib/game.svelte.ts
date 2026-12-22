@@ -8,8 +8,8 @@
 import { sceneById } from '../../shared/scenes.mjs';
 import { holds } from '../../shared/clues.mjs';
 import { killerOf } from '../../shared/solve.mjs';
-import { canStandAt, clashes, clueState, planFits, samePlan, squaresFor, untouched } from '../../shared/play.mjs';
-import { caseOfTheDay } from '../../shared/shelf.mjs';
+import { canStandAt, clashes, clueState, drawOver, planFits, samePlan, squaresFor, strokeCells, untouched } from '../../shared/play.mjs';
+import { isUnlocked, nextAfter } from '../../shared/shelf.mjs';
 import { helpFor, type Help } from './defaults';
 
 export type Mark = 'out' | 'maybe';
@@ -160,6 +160,10 @@ export const solvedIds = () => saved.solved;
 /** A case somebody started and left: worth offering to carry on with. */
 export const inProgress = (id: string) => id in saved.progress;
 
+/** Solving a case opens the next one of its difficulty in the building. */
+export const unlocked = (kase: Case) =>
+  !!game.shelf && isUnlocked(game.shelf, kase, saved.solved);
+
 /** The cases left open, the latest first, with how many people are on the plan. */
 export function openCases(): { kase: Case; placed: number; total: number }[] {
   return Object.entries(saved.progress)
@@ -170,8 +174,11 @@ export function openCases(): { kase: Case; placed: number; total: number }[] {
     });
 }
 
-export function todaysCase(): Case | null {
-  return game.shelf ? (caseOfTheDay(game.shelf) as Case | null) : null;
+/** What comes after the case solved last; for somebody new, the first there is. */
+export function nextCase(): Case | null {
+  if (!game.shelf) return null;
+  const last = game.shelf.cases.find((k) => k.id === saved.solved.at(-1));
+  return last ? (nextAfter(game.shelf, last, saved.solved) as Case | null) : game.shelf.cases[0];
 }
 
 function emptyPlan(kase: Case): Progress {
@@ -361,6 +368,41 @@ export function crossOut(cell: number) {
     game.marks[cell] = 'out';
     delete game.who[cell];
   }
+  save();
+}
+
+/** A stroke of the pencil under way: where it began, and the notes as they were before it. */
+let line: { from: number; to: number; person: number | null; rub: boolean; before: Progress } | null = null;
+
+/**
+ * The pencil comes down on a square. The first square decides the whole stroke: on a bare one it
+ * writes, on one that has the mark already it rubs out.
+ */
+export function startStroke(cell: number) {
+  if (!game.notes || !canNote(cell)) return false;
+  const person = game.picked;
+  const rub = person === null ? game.marks[cell] === 'out' : (game.who[cell] ?? []).includes(person);
+  line = { from: cell, to: -1, person, rub, before: current() };
+  strokeTo(cell);
+  return true;
+}
+
+/** Drawn again from the start each time, so going back shortens the line. */
+export function strokeTo(cell: number) {
+  const scene = theScene();
+  if (!line || !scene || cell === line.to) return;
+  line.to = cell;
+  const cells = strokeCells(scene.n, line.from, cell).filter(canNote);
+  const next = drawOver({ marks: line.before.marks, who: line.before.who ?? {} }, cells, line);
+  game.marks = next.marks;
+  game.who = next.who;
+}
+
+/** The pencil is lifted: one stroke is one step for Undo. */
+export function endStroke() {
+  if (!line) return;
+  past = [...past.slice(-199), line.before];
+  line = null;
   save();
 }
 

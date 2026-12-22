@@ -118,7 +118,7 @@ export function clueText(clue, { scene, cast, lang }) {
     case 'col':
       return de ? `${who} ist in Spalte ${COLS[clue.col]}.` : `${who} is in column ${COLS[clue.col]}.`;
     case 'row':
-      return de ? `${who} ist in Reihe ${clue.row + 1}.` : `${who} is in row ${clue.row + 1}.`;
+      return de ? `${who} ist in Zeile ${clue.row + 1}.` : `${who} is in row ${clue.row + 1}.`;
     case 'beside':
       return de ? `${who} steht ${scene.objects[clue.obj].nebenDe}.` : `${who} is standing ${scene.objects[clue.obj].besideEn}.`;
     case 'count':
@@ -132,7 +132,7 @@ export function clueText(clue, { scene, cast, lang }) {
       return de ? `${who} ist nicht im selben Raum wie ${other}.` : `${who} is not in the same room as ${other}.`;
     case 'ns': {
       const n = Math.abs(clue.d);
-      if (de) return `${who} ist ${plural('de', n, 'Reihe', 'Reihen')} ${clue.d < 0 ? 'über' : 'unter'} ${other}.`;
+      if (de) return `${who} ist ${plural('de', n, 'Zeile', 'Zeilen')} ${clue.d < 0 ? 'über' : 'unter'} ${other}.`;
       return `${who} is ${plural('en', n, 'row', 'rows')} ${clue.d < 0 ? 'above' : 'below'} ${other}.`;
     }
     case 'ew': {
@@ -157,7 +157,7 @@ export function clueShort(clue, { scene, cast, lang }) {
     case 'room': return de ? scene.rooms[clue.room].inDe : scene.rooms[clue.room].inEn;
     case 'notroom': return de ? `nicht ${scene.rooms[clue.room].inDe}` : `not ${scene.rooms[clue.room].inEn}`;
     case 'col': return de ? `in Spalte ${COLS[clue.col]}` : `in column ${COLS[clue.col]}`;
-    case 'row': return de ? `in Reihe ${clue.row + 1}` : `in row ${clue.row + 1}`;
+    case 'row': return de ? `in Zeile ${clue.row + 1}` : `in row ${clue.row + 1}`;
     case 'beside': return de ? scene.objects[clue.obj].nebenDe : scene.objects[clue.obj].besideEn;
     case 'count':
       if (clue.n === 0) return de ? 'allein im Raum' : 'alone in the room';
@@ -166,7 +166,7 @@ export function clueShort(clue, { scene, cast, lang }) {
     case 'same': return de ? `im selben Raum wie ${other}` : `in the same room as ${other}`;
     case 'apart': return de ? `nicht im selben Raum wie ${other}` : `not in the same room as ${other}`;
     case 'ns': return de
-      ? `${plural('de', n, 'Reihe', 'Reihen')} ${clue.d < 0 ? 'über' : 'unter'} ${other}`
+      ? `${plural('de', n, 'Zeile', 'Zeilen')} ${clue.d < 0 ? 'über' : 'unter'} ${other}`
       : `${plural('en', n, 'row', 'rows')} ${clue.d < 0 ? 'above' : 'below'} ${other}`;
     case 'ew': return de
       ? `${plural('de', n, 'Spalte', 'Spalten')} ${clue.d < 0 ? 'links' : 'rechts'} von ${other}`

@@ -4,7 +4,8 @@
   in a slot a few lines high; a case never has more than nine people or three statements on one of
   them, so together they fit under the plan on a phone and nothing scrolls inside anything.
 
-  The last field is the case's own: how far along the plan is, and then the accusation.
+  The last field is the case's own: what to do next with the pencil beside it, in reach of the thumb
+  that plays, and at the end the accusation.
 -->
 <script lang="ts">
   import Face from './Face.svelte';
@@ -14,7 +15,7 @@
   import { COLS, clueShort, clueText } from '../../shared/clues.mjs';
   import { t, type Lang } from '../lib/i18n';
 
-  let { lang, onAccuse, onName, onAgain }: { lang: Lang; onAccuse: () => void; onName: (who: number) => void; onAgain: () => void } = $props();
+  let { lang, onAccuse, onPencil, onName, onAgain }: { lang: Lang; onAccuse: () => void; onPencil: () => void; onName: (who: number) => void; onAgain: () => void } = $props();
 
   const scene = $derived(theScene());
   const kase = $derived(theCase());
@@ -65,8 +66,8 @@
 
   /** What to do next, in the field at the end. */
   const hint = $derived.by(() => {
-    if (game.picked !== null && scene) return t(lang, 'tapSquare', { name: first(scene.cast[game.picked].name) });
-    return t(lang, 'pickSomeone');
+    if (game.picked !== null && scene) return t(lang, game.notes ? 'pencilFor' : 'tapSquare', { name: first(scene.cast[game.picked].name) });
+    return t(lang, game.notes ? 'pencilHint' : 'pickSomeone');
   });
 </script>
 
@@ -80,6 +81,7 @@
             'card',
             {
               picked: game.picked === card.who,
+              noting: game.notes,
               placed: !!card.where && !game.naming,
               suspect: game.naming && !card.victim,
               victim: card.victim,
@@ -122,18 +124,16 @@
       {:else if everybodyPlaced() && !game.notes && game.picked === null}
         <button class="ruled case" onclick={onAccuse}>{t(lang, 'accuse')}</button>
       {:else}
-        <p class={['status', { drawing: game.notes }]} aria-live="polite">
-          {#if game.notes}
-            <span class="pencil"><Icon name="pencil" /></span>
-            <span class="legend">
-              {#if game.picked !== null}{t(lang, 'pencilFor', { name: first(scene.cast[game.picked].name) })}
-              {:else}{t(lang, 'pencilHint')}{/if}
-            </span>
-          {:else}
-            <b class="mono">{placedCount()}/{game.at.length}</b>
+        <div class={['bench', { drawing: game.notes }]}>
+          <p aria-live="polite">
+            {#if !game.notes}<b class="mono">{placedCount()}/{game.at.length}</b>{/if}
             <span>{hint}</span>
-          {/if}
-        </p>
+          </p>
+          <button class="plain" onclick={onPencil} aria-pressed={game.notes}>
+            <Icon name="pencil" size={24} />
+            <span class="lettered">{t(lang, 'notes')}</span>
+          </button>
+        </div>
       {/if}
     </li>
   </ul>
@@ -202,6 +202,13 @@
     border-color: var(--ink);
     background: #ffe48f;
     box-shadow: 0 0 0 1.5px var(--ink);
+  }
+
+  /* With the pencil out, whoever is picked is being noted, not placed. */
+  .card.picked.noting {
+    background: #cfe0eb;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 1.5px var(--blue);
   }
 
   .card.killer {
@@ -390,31 +397,94 @@
     color: var(--ink-2);
   }
 
-  .status b {
+  /* What to do next, and the pencil: one field, which turns blue as a whole while the pencil is out. */
+  .bench {
+    display: flex;
+    align-items: stretch;
+    border: 1.3px solid var(--blue);
+    border-radius: 5px;
+    background: #f7f4ec;
+    container-type: size;
+    overflow: hidden;
+  }
+
+  .bench p {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--text) * 0.7);
+    margin: 0;
+    padding: 0 calc(var(--text) * 0.55);
+    font-size: calc(var(--text) * 0.92);
+    line-height: 1.22;
+    color: var(--ink-2);
+  }
+
+  .bench b {
     font-size: calc(var(--text) * 1.15);
     font-weight: 500;
     color: var(--ink);
   }
 
-  /* The pencil is out: what its two marks mean, where the next step usually stands. */
-  .status.drawing {
-    border: 1.3px solid var(--blue);
-    color: var(--ink);
-  }
-
-  .pencil {
-    line-height: 0;
-    color: var(--blue);
-  }
-
-  .legend {
+  .bench button {
+    flex: none;
+    width: clamp(62px, var(--row) * 1.15, 108px);
     display: grid;
-    line-height: 1.3;
+    place-content: center;
+    justify-items: center;
+    gap: 2px;
+    background: color-mix(in srgb, var(--blue) 14%, var(--sheet));
+    border-left: 1.3px solid var(--blue);
+    color: var(--blue);
+    font-size: clamp(10px, var(--text) * 0.78, 13px);
+    line-height: 1.1;
+  }
+
+  .bench button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+  }
+
+  .bench.drawing,
+  .bench.drawing button {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .bench.drawing p {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Pressed in, for as long as it's out. */
+  .bench.drawing button {
+    border-left-color: rgb(255 255 255 / 0.4);
+    background: #1f4159;
+  }
+
+  .bench button:global([data-pressed]) {
+    background: #a9c6d8;
+  }
+
+  .bench.drawing button:global([data-pressed]) {
+    background: #18354a;
+  }
+
+  /* Half a phone wide: the cards show who is placed. */
+  @container (max-width: 240px) {
+    .bench b {
+      display: none;
+    }
   }
 
   @media (hover: hover) {
     .card:not(:disabled, .picked):hover {
       background: var(--lit);
+    }
+
+    .bench:not(.drawing) button:hover {
+      background: #c3d8e5;
     }
   }
 

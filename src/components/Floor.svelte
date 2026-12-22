@@ -61,10 +61,10 @@
   .squares {
     fill: none;
     stroke: var(--ink);
-    stroke-width: 1.8;
-    stroke-dasharray: 2 6;
+    stroke-width: 3;
+    stroke-dasharray: 2.5 7.5;
     stroke-linecap: round;
-    opacity: 0.5;
+    opacity: 0.62;
   }
 
   .shade {

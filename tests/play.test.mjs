@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { sceneById, scenes } from '../shared/scenes.mjs';
 import { KINDS, clueShort } from '../shared/clues.mjs';
-import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched, clashes } from '../shared/play.mjs';
+import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched, clashes, drawOver, strokeCells } from '../shared/play.mjs';
 import { emblemRanges } from '../vendor/ewo/elements/emblem-core.js';
 
 const { cases } = JSON.parse(await readFile(new URL('../public/cases.json', import.meta.url), 'utf8'));
@@ -100,4 +100,22 @@ test('without help two people can share a row or a column, and the check names b
   assert.deepEqual([...clashes(scene, [0, n * 2, -1, n + 1])].sort(), [0, 1], 'the same column');
   assert.equal(clashes(scene, [0, n + 1, -1, 2 * n + 2]).size, 0);
   for (const kase of cases.slice(0, 20)) assert.equal(clashes(sceneById(kase.scene), kase.solution).size, 0);
+});
+
+test('a stroke of the pencil is a straight line, whichever way the finger went further', () => {
+  assert.deepEqual(strokeCells(7, 8, 8), [8]);
+  assert.deepEqual(strokeCells(7, 7, 13), [7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(strokeCells(7, 13, 7 + 7), [7, 8, 9, 10, 11, 12, 13], 'backwards, and a row too low at the end');
+  assert.deepEqual(strokeCells(7, 2, 24), [2, 9, 16, 23], 'down the column, one column off at the end');
+});
+
+test('a stroke crosses off, notes somebody, and rubs out again', () => {
+  const plan = { marks: { 1: 'out' }, who: { 2: [4], 3: [] } };
+  const crossed = drawOver(plan, [1, 2, 3]);
+  assert.deepEqual(crossed, { marks: { 1: 'out', 2: 'out', 3: 'out' }, who: {} });
+  assert.deepEqual(plan, { marks: { 1: 'out' }, who: { 2: [4], 3: [] } }, 'the plan before it is untouched');
+  assert.deepEqual(drawOver(crossed, [1, 2], { rub: true }).marks, { 3: 'out' });
+  const noted = drawOver(plan, [1, 2], { person: 5 });
+  assert.deepEqual(noted, { marks: {}, who: { 1: [5], 2: [4, 5], 3: [] } });
+  assert.deepEqual(drawOver(noted, [1, 2], { person: 5, rub: true }).who, { 1: [], 2: [4], 3: [] });
 });

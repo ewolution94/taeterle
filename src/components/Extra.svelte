@@ -6,7 +6,7 @@
 <script lang="ts">
   import Face from './Face.svelte';
   import Icon from './Icon.svelte';
-  import { game, isSolved, solvedCount, solvedIds, theCase, theScene, todaysCase, type Case } from '../lib/game.svelte';
+  import { game, isSolved, solvedCount, solvedIds, theCase, theScene, type Case } from '../lib/game.svelte';
   import { goHome, swap } from '../lib/leave.svelte';
   import { nextAfter } from '../../shared/shelf.mjs';
   import { lockScroll } from '../../vendor/ewo/elements/scroll-lock.js';
@@ -17,11 +17,9 @@
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
-  const today = $derived(todaysCase());
-  const daily = $derived(!!kase && kase.id === today?.id);
   const here = $derived((game.shelf?.cases ?? []).filter((k) => k.scene === kase?.scene));
   const hereDone = $derived(here.filter((k) => isSolved(k.id)).length);
-  const next = $derived(kase && game.shelf ? (nextAfter(game.shelf, kase, solvedIds(), today) as Case | null) : null);
+  const next = $derived(kase && game.shelf ? (nextAfter(game.shelf, kase, solvedIds()) as Case | null) : null);
 
   const first = (name: string) => name.split(' ')[0];
   const story = $derived.by(() => {
@@ -97,7 +95,7 @@
           </figure>
           <div class="column">
             <p class="kicker lettered">
-              {hereDone === here.length ? t(lang, 'extraAll', { n: here.length }) : daily ? t(lang, 'todaySolved') : `${sceneName(scene, lang)} · ${difficultyName(lang, kase.difficulty)}`}
+              {hereDone === here.length ? t(lang, 'extraAll', { n: here.length }) : `${sceneName(scene, lang)} · ${difficultyName(lang, kase.difficulty)}`}
             </p>
             <p id="extra-story">{story}</p>
           </div>
@@ -119,8 +117,8 @@
         </footer>
       </article>
       <div class="acts">
-        <button class={['ruled', next && next.id === today?.id ? 'case' : 'primary', 'on']} bind:this={go} onclick={onward}>
-          <span>{next ? t(lang, next.id === today?.id ? 'extraToday' : 'extraNext') : t(lang, 'done')}</span>
+        <button class="ruled primary on" bind:this={go} onclick={onward}>
+          <span>{next ? t(lang, 'extraNext') : t(lang, 'done')}</span>
           {#if next}<small>{sceneName(sceneById(next.scene), lang)} · {difficultyName(lang, next.difficulty)}</small>{/if}
         </button>
         <button class="ruled quiet" onclick={onClose}>{t(lang, 'seePlan')}</button>

@@ -1,6 +1,6 @@
 <!--
   The front of the file: the town, drawn as an architect's site plan. The title block sits in the
-  corner of the sheet, today's case and the last one left open wait at the thumb, and a building
+  corner of the sheet, one case waits at the thumb (the last one left open, else the next), and a building
   opens its thirty cases (SceneSheet).
 -->
 <script lang="ts">
@@ -8,21 +8,18 @@
   import Icon from './Icon.svelte';
   import SceneSheet from './SceneSheet.svelte';
   import Town from './Town.svelte';
-  import { game, isSolved, openCases, solvedCount, todaysCase, type Case } from '../lib/game.svelte';
+  import { game, isSolved, nextCase, openCases, solvedCount, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
   import { sceneById, sceneName, scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { lang, still = false, onSettings, onHelp }: { lang: Lang; still?: boolean; onSettings: () => void; onHelp: () => void } = $props();
 
-  const today = $derived(todaysCase());
-  const todayDone = $derived(!!today && isSolved(today.id));
   const left = $derived(openCases());
-  const todayLeft = $derived(left.find((o) => o.kase.id === today?.id));
-  /** The latest case left open, today's aside: that one has its own button. */
-  const other = $derived(left.find((o) => o.kase.id !== today?.id));
+  /** The one to play now: the latest left open, else the next. */
+  const now = $derived(left[0]?.kase ?? nextCase());
   const total = $derived(game.shelf?.cases.length ?? 0);
-  const openIn = $derived(new Set(left.filter((o) => o.kase.id !== today?.id).map((o) => o.kase.scene)));
+  const openIn = $derived(new Set(left.slice(1).map((o) => o.kase.scene)));
   const counts = $derived(
     Object.fromEntries(
       scenes.map((scene: { id: string }) => {
@@ -35,18 +32,10 @@
   let picked = $state<string | null>(null);
   let sheet = $state(false);
 
+  const numberOf = (kase: Case) =>
+    (game.shelf?.cases ?? []).filter((k) => k.scene === kase.scene && k.difficulty === kase.difficulty).indexOf(kase) + 1;
   const victimOf = (kase: Case) => sceneById(kase.scene).cast[kase.victim];
 </script>
-
-{#snippet file(kase: Case, over: string, under: string)}
-  <span class="mug"><Face face={victimOf(kase).face} size={42} victim /></span>
-  <span class="words">
-    <small>{over}</small>
-    <b class="lettered">{sceneName(sceneById(kase.scene), lang)}</b>
-    <small>{under}</small>
-  </span>
-  <span class="arrow" aria-hidden="true">→</span>
-{/snippet}
 
 <div class="home">
   <div class="top" aria-hidden="true"></div>
@@ -62,8 +51,7 @@
   <main>
     <Town
       {lang}
-      {today}
-      {todayDone}
+      next={now}
       {counts}
       {openIn}
       still={still || sheet}
@@ -74,31 +62,17 @@
     />
   </main>
 
-  <div class="dock">
-    {#if other}
-      <button
-        class="plain left"
-        onclick={() => enter(other.kase.id)}
-        aria-label={`${sceneName(sceneById(other.kase.scene), lang)}, ${t(lang, 'leftOpen', { n: other.placed, total: other.total })}`}
-      >
-        {@render file(other.kase, t(lang, 'leftOpen', { n: other.placed, total: other.total }), difficultyName(lang, other.kase.difficulty))}
-        <span class="short mono" aria-hidden="true">{other.placed}/{other.total}</span>
-      </button>
-    {/if}
-    {#if today}
-      <button class={['plain', 'daily', { done: todayDone }]} onclick={() => enter(today.id)}>
-        {@render file(
-          today,
-          todayDone ? t(lang, 'todaySolved') : `${t(lang, 'caseOfTheDay')} · ${difficultyName(lang, today.difficulty)}`,
-          todayDone
-            ? t(lang, 'tomorrow')
-            : todayLeft
-              ? t(lang, 'placed', { n: todayLeft.placed, total: todayLeft.total })
-              : t(lang, 'whoWith', { name: victimOf(today).name.split(' ')[0] }),
-        )}
-      </button>
-    {/if}
-  </div>
+  {#if now}
+    <button class={['plain', 'dock', { open: left.length }]} onclick={() => enter(now.id)}>
+      <span class="mug"><Face face={victimOf(now).face} size={42} victim /></span>
+      <span class="words">
+        <small>{left.length ? t(lang, 'leftOpen', { n: left[0].placed, total: left[0].total }) : t(lang, solvedCount() ? 'extraNext' : 'firstCase')}</small>
+        <b class="lettered">{sceneName(sceneById(now.scene), lang)}</b>
+        <small>{difficultyName(lang, now.difficulty)} {numberOf(now)} · {t(lang, 'whoWith', { name: victimOf(now).name.split(' ')[0] })}</small>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+  {/if}
 </div>
 
 <SceneSheet bind:open={sheet} id={picked} {lang} />
@@ -191,28 +165,27 @@
     bottom: calc(10px + env(safe-area-inset-bottom));
     translate: -50%;
     display: flex;
+    align-items: center;
+    gap: 12px;
     width: min(100% - 20px, 440px);
+    min-height: 66px;
+    padding: 8px 14px 8px 12px;
     border: 1.6px solid var(--ink);
     border-radius: 6px;
-    overflow: hidden;
-    background: var(--sheet);
+    background: var(--red);
+    color: #fff;
+    text-align: left;
     box-shadow: 0 8px 22px -8px rgb(25 29 34 / 0.45);
   }
 
-  .dock button {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex: 1;
-    min-width: 0;
-    min-height: 64px;
-    padding: 8px 14px 8px 12px;
-    text-align: left;
+  /* Left open: the blue of its flag on the map. */
+  .dock.open {
+    background: var(--blue);
   }
 
-  .dock button:focus-visible {
-    outline: 2.5px solid var(--blue);
-    outline-offset: -3px;
+  .dock:focus-visible {
+    outline: 2.5px solid var(--ink);
+    outline-offset: 2px;
   }
 
   .mug {
@@ -229,6 +202,8 @@
 
   .words small {
     font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -245,51 +220,12 @@
     font-size: 19px;
   }
 
-  .daily {
-    background: var(--red);
-    color: #fff;
-  }
-
-  .daily:not(.done) .mug :global(ewo-emblem) {
+  .mug :global(ewo-emblem) {
     box-shadow: 0 0 0 2px #fff;
   }
 
-  .daily.done {
-    background: none;
-    color: inherit;
-  }
-
-  /* A phone has room for the face and how far it got; the rest is on the map, under the flag. */
-  .dock .left {
-    flex: none;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    padding: 5px 11px 4px;
-    border-right: 1.6px solid var(--ink);
-  }
-
-  .left :is(.words, .arrow) {
-    display: none;
-  }
-
-  .left .mug {
-    zoom: 0.86;
-  }
-
-  .short {
-    font-size: 12px;
-    line-height: 1.2;
-    color: var(--blue);
-  }
-
-  .left .arrow,
-  .left small:first-child {
-    color: var(--blue);
-  }
-
   @media (max-width: 380px) {
-    .dock .daily {
+    .dock {
       gap: 9px;
       padding-inline: 10px;
     }
@@ -304,31 +240,6 @@
     /* On an ultra-wide screen the title and the settings end where the map does; its ground goes on. */
     header {
       padding-inline: max(14px, (100% - 1760px) / 2) max(12px, (100% - 1760px) / 2);
-    }
-
-    .dock {
-      width: auto;
-    }
-
-    .dock :is(.left, .daily) {
-      flex: none;
-      flex-direction: row;
-      justify-content: flex-start;
-      width: 372px;
-      gap: 12px;
-      padding: 8px 14px 8px 12px;
-    }
-
-    .left .mug {
-      zoom: 1;
-    }
-
-    .left :is(.words, .arrow) {
-      display: grid;
-    }
-
-    .short {
-      display: none;
     }
 
     main {

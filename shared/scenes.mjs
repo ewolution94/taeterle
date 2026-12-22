@@ -1,5 +1,5 @@
 // The crime scenes: ten floor plans, drawn by hand. Two of them, the grand hotel and the station, are
-// 9×9 with nine people: the large cases, picked on purpose and never the case of the day.
+// 9×9 with nine people: the large cases.
 //
 // A scene is the only part of a case that isn't generated. `map` is one letter per square,
 // read left to right and top to bottom; the letters are the rooms in `rooms`, in order. An

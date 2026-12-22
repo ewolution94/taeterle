@@ -7,7 +7,7 @@
   import Face from './Face.svelte';
   import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
-  import { askNotes, canNote, canStand, clashingNow, crossOut, game, litCells, placeAt, liftFrom, theCase, theScene, toggleNote } from '../lib/game.svelte';
+  import { askNotes, canNote, canStand, clashingNow, crossOut, endStroke, game, litCells, placeAt, liftFrom, startStroke, strokeTo, theCase, theScene, toggleNote } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
   import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import type { Lang } from '../lib/i18n.svelte';
@@ -65,6 +65,42 @@
     else askNotes(cell);
   }
 
+  let board = $state<HTMLElement>();
+  let drawing = false;
+  let lifted = 0;
+
+  /** The square under a finger; off the edge, the nearest one. */
+  function squareAt(e: PointerEvent) {
+    if (!board) return 0;
+    const box = board.getBoundingClientRect();
+    const line = (at: number, size: number) => Math.max(0, Math.min(n - 1, Math.floor((at / size) * n)));
+    return line(e.clientY - box.top, box.height) * n + line(e.clientX - box.left, box.width);
+  }
+
+  /** With the pencil out, a finger draws: one square, or a line of them. */
+  function down(e: PointerEvent) {
+    if (!game.notes || !e.isPrimary || e.button !== 0) return;
+    drawing = startStroke(squareAt(e));
+    if (drawing) board?.setPointerCapture(e.pointerId);
+  }
+
+  function move(e: PointerEvent) {
+    if (drawing && e.isPrimary) strokeTo(squareAt(e));
+  }
+
+  function up(e: PointerEvent) {
+    if (!drawing || !e.isPrimary) return;
+    drawing = false;
+    lifted = e.timeStamp;
+    endStroke();
+  }
+
+  /** The click at the end of a stroke has been drawn already; one from the keyboard hasn't. */
+  function click(e: MouseEvent, cell: number) {
+    if (e.detail > 0 && e.timeStamp - lifted < 400) return;
+    tap(cell);
+  }
+
   /** Does a tap on this square do anything right now? The pointer says so. */
   function acts(cell: number): boolean {
     if (game.closed || objectAt.has(cell)) return false;
@@ -95,7 +131,17 @@
     <div class="rows mono" aria-hidden="true">
       {#each { length: n } as _, r (r)}<span>{r + 1}</span>{/each}
     </div>
-    <div class="board" role="grid" aria-label={sceneName(scene, lang)}>
+    <!-- svelte-ignore a11y_interactive_supports_focus -- the squares take the focus; this only follows a finger across them -->
+    <div
+      class="board"
+      role="grid"
+      aria-label={sceneName(scene, lang)}
+      bind:this={board}
+      onpointerdown={down}
+      onpointermove={move}
+      onpointerup={up}
+      onpointercancel={up}
+    >
       <Floor {scene} />
       {#each { length: n * n } as _, cell (cell)}
         {@const object = objectAt.get(cell)}
@@ -117,7 +163,7 @@
           ]}
           role="gridcell"
           aria-label={label(cell)}
-          onclick={() => tap(cell)}
+          onclick={(e) => click(e, cell)}
         >
           {#if roomLabelAt.has(cell)}
             <span class="room lettered">{roomLabelAt.get(cell)}</span>
@@ -170,12 +216,31 @@
     box-shadow: 0 0 0 max(2.5px, calc(var(--c) * 0.05)) var(--red);
   }
 
-  /* The pencil is out: taps draw now, they don't place. */
+  /* The pencil is out: taps draw now, they don't place. The whole rim says so, and the field with the
+     pencil and the picked card (People.svelte) are the same blue. */
   .wrap.drawing {
+    background: var(--blue);
     border-color: var(--blue);
     box-shadow:
       0 0 0 2px var(--blue),
       0 5px 14px -5px rgb(25 29 34 / 0.4);
+  }
+
+  .drawing :is(.cols, .rows) {
+    color: #fff;
+  }
+
+  /* A stroke is the pencil's, not the page's. */
+  .drawing .board {
+    touch-action: none;
+  }
+
+  .drawing .cell {
+    touch-action: none;
+  }
+
+  .drawing .cell.acts {
+    cursor: crosshair;
   }
 
   .cols,
@@ -452,6 +517,7 @@
     font-weight: 600;
     line-height: 1;
     pointer-events: none;
+    animation: lamp 120ms ease-out backwards;
   }
 
   .mark.out {

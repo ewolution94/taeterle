@@ -22,13 +22,13 @@
   type Spot = { at: [number, number, number, number]; label: [number, number] };
   type Scene = (typeof scenes)[number];
 
-  let { lang, today, todayDone, counts, openIn, still, onpick }: {
+  let { lang, next, counts, openIn, still, onpick }: {
     lang: Lang;
-    today: Case | null;
-    todayDone: boolean;
+    /** The case the dock offers: the pin stands on it. */
+    next: Case | null;
     /** Solved and shelved, per scene. */
     counts: Record<string, { done: number; total: number }>;
-    /** Scenes with a case left open, today's aside: they fly a flag. */
+    /** Scenes with a case left open, the pin's aside: they fly a flag. */
     openIn: Set<string>;
     /** Something lies over the map: hold everything still. */
     still: boolean;
@@ -48,23 +48,23 @@
     size: town.tall.spots[scene.id as keyof typeof town.tall.spots].at[2] as number,
   }));
 
-  // Today's victim lies on a known square, so the pin's tip and the red room give nothing away.
+  // The victim lies on a known square, so the pin's tip and the red room give nothing away.
   const pin = $derived.by(() => {
-    const scene = today && scenes.find((s: Scene) => s.id === today.scene);
-    if (!today || !scene) return null;
-    const cell = today.solution[today.victim];
+    const scene = next && scenes.find((s: Scene) => s.id === next.scene);
+    if (!next || !scene) return null;
+    const cell = next.solution[next.victim];
     const spot = spotOf(scene.id);
     const [x, y, size] = spot.at;
     return {
       ...squareOnSheet(spot.at, scene.n, cell),
       scene: scene.id,
-      face: scene.cast[today.victim].face,
+      face: scene.cast[next.victim].face,
       room: scene.room[cell],
       ring: { x: x + size / 2, y: y + size / 2, r: size * 0.74 },
     };
   });
 
-  const redRoom = (id: string) => (pin && pin.scene === id && !todayDone ? pin.room : null);
+  const redRoom = (id: string) => (pin && pin.scene === id ? pin.room : null);
 
   /** The building a pointer is over, or the keyboard is on: it's picked up off the sheet, its rooms in colour. */
   let hot = $state<string | null>(null);
@@ -306,14 +306,12 @@
     {/each}
 
     {#if pin}
-      {#if !todayDone}
-        {#each [0, 1] as i (i)}
-          <i class="ring" style:left={`${pin.ring.x - pin.ring.r}px`} style:top={`${pin.ring.y - pin.ring.r}px`} style:width={`${pin.ring.r * 2}px`} style:height={`${pin.ring.r * 2}px`} style:animation-delay={`${-i * 1.5}s`}></i>
-        {/each}
-      {/if}
-      <div class={['pin', { done: todayDone }]} style:left={`${pin.x - 26}px`} style:top={`${pin.y - 64}px`}>
+      {#each [0, 1] as i (i)}
+        <i class="ring" style:left={`${pin.ring.x - pin.ring.r}px`} style:top={`${pin.ring.y - pin.ring.r}px`} style:width={`${pin.ring.r * 2}px`} style:height={`${pin.ring.r * 2}px`} style:animation-delay={`${-i * 1.5}s`}></i>
+      {/each}
+      <div class="pin" style:left={`${pin.x - 26}px`} style:top={`${pin.y - 64}px`}>
         <svg width="52" height="66" viewBox="0 0 52 66"><path d="M26 66L16 46H36Z" /><circle cx="26" cy="26" r="26" /></svg>
-        <span><Face face={pin.face} size={44} victim={!todayDone} /></span>
+        <span><Face face={pin.face} size={44} victim /></span>
       </div>
     {/if}
   </div>
@@ -327,7 +325,7 @@
       style:top={`${(box.y / sheet.h) * 100}%`}
       style:width={`${(box.w / sheet.w) * 100}%`}
       style:height={`${(box.h / sheet.h) * 100}%`}
-      aria-label={`${sceneName(scene, lang)}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
+      aria-label={`${sceneName(scene, lang)}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${next?.scene === scene.id ? `, ${t(lang, 'goOnHere')}` : ''}`}
       onclick={() => pick(scene.id)}
       onpointerdown={(event) => (finger = event.pointerType === 'touch')}
       onpointerenter={(event) => event.pointerType !== 'touch' && (hot = scene.id)}
@@ -802,9 +800,6 @@
     fill: var(--red);
   }
 
-  .pin.done > svg {
-    fill: var(--ink);
-  }
 
   .pin span {
     position: absolute;

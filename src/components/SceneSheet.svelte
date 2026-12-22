@@ -5,7 +5,8 @@
   import { FLOORS } from '../lib/floors';
   import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
-  import { game, inProgress, isSolved, openCases, todaysCase, type Case } from '../lib/game.svelte';
+  import Icon from './Icon.svelte';
+  import { game, inProgress, isSolved, openCases, unlocked, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
   import { ORDER } from '../../shared/shelf.mjs';
   import { isLarge, sceneById, sceneName } from '../../shared/scenes.mjs';
@@ -15,7 +16,6 @@
 
   const SIZE = 126;
   const scene = $derived(id ? sceneById(id) : null);
-  const today = $derived(todaysCase());
   const list = $derived((game.shelf?.cases ?? []).filter((k) => k.scene === id));
   const groups = $derived(ORDER.map((d: string) => ({ d, cases: list.filter((k) => k.difficulty === d) })));
   const done = $derived(list.filter((k) => isSolved(k.id)).length);
@@ -30,15 +30,14 @@
     return { face: here.cast[kase.killer].face, floor: (FLOORS[room.floor] ?? FLOORS.wood).base };
   };
 
-  type State = 'today' | 'open' | 'done' | 'new';
+  type State = 'open' | 'done' | 'new' | 'locked';
   const stateOf = (kase: Case): State =>
-    inProgress(kase.id) ? 'open' : isSolved(kase.id) ? 'done' : kase.id === today?.id ? 'today' : 'new';
+    inProgress(kase.id) ? 'open' : isSolved(kase.id) ? 'done' : unlocked(kase) ? 'new' : 'locked';
   const spoken = (kase: Case) =>
-    `${nameOf(kase)}${{ today: `, ${t(lang, 'today')}`, open: `, ${t(lang, 'carryOnShort')}`, done: `, ${t(lang, 'solved')}`, new: '' }[stateOf(kase)]}`;
+    `${nameOf(kase)}${{ open: `, ${t(lang, 'carryOnShort')}`, done: `, ${t(lang, 'solved')}`, new: '', locked: `, ${t(lang, 'locked')}` }[stateOf(kase)]}`;
 
-  /** The one to play next here: today's, else one left open (the latest), else the easiest unsolved. */
+  /** The one to play next here: one left open (the latest), else the easiest unsolved. */
   const next = $derived.by(() => {
-    if (today && today.scene === id && !isSolved(today.id)) return { kase: today, text: t(lang, 'dailyHere') };
     const left = openCases().find((o) => o.kase.scene === id);
     if (left) return { kase: left.kase, text: t(lang, 'carryOn', { name: nameOf(left.kase) }) };
     const fresh = groups.flatMap((g) => g.cases).find((k) => !isSolved(k.id));
@@ -80,17 +79,19 @@
             {#each cases as kase, i (kase.id)}
               {@const state = stateOf(kase)}
               {@const who = state === 'done' ? caught(kase) : null}
-              <button class={['plain', 'case', 'mono', state]} style:--floor={who?.floor} aria-label={spoken(kase)} onclick={() => play(kase)}>
+              <button class={['plain', 'case', 'mono', state]} style:--floor={who?.floor} aria-label={spoken(kase)} disabled={state === 'locked'} onclick={() => play(kase)}>
                 {#if who}<span class="mug"><Face face={who.face} /></span>{/if}
-                <span>{i + 1}</span>
+                {#if state === 'locked'}<Icon name="lock" size={13} />{:else}<span>{i + 1}</span>{/if}
               </button>
             {/each}
           </div>
         </div>
       {/each}
 
+      {#if list.some((k) => stateOf(k) === 'locked')}<p class="order">{t(lang, 'oneByOne')}</p>{/if}
+
       {#if next}
-        <button class={['ruled', next.kase.id === today?.id ? 'case' : 'primary', 'go']} onclick={() => play(next.kase)}>
+        <button class="ruled primary go" onclick={() => play(next.kase)}>
           <span>{next.text}</span><span aria-hidden="true">→</span>
         </button>
       {/if}
@@ -173,6 +174,29 @@
     color: var(--ink-2);
   }
 
+  /* The next one of each difficulty stands out from those that wait for it. */
+  .case.new {
+    border-color: var(--ink);
+    background: var(--sheet);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .case.locked {
+    display: grid;
+    place-items: center;
+    border-color: transparent;
+    background: rgb(25 29 34 / 0.045);
+    color: var(--ink-3);
+    cursor: default;
+  }
+
+  .order {
+    margin: -3px 0 0;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
   /* A solved case shows who did it: the rows fill up with the people who were caught. */
   .case.done {
     display: grid;
@@ -193,7 +217,7 @@
   }
 
   @media (hover: hover) {
-    .case:hover {
+    .case:not(.locked):hover {
       border-color: var(--ink);
       box-shadow: 0 0 0 1px var(--ink);
     }
@@ -213,12 +237,6 @@
     background: color-mix(in srgb, var(--blue) 12%, transparent);
     color: var(--blue);
     font-weight: 600;
-  }
-
-  .case.today {
-    background: var(--red);
-    border-color: var(--red);
-    color: #fff;
   }
 
   .go {

@@ -4,7 +4,7 @@
 // Home is one history entry and a case the next, so the browser's back and the iPhone's swipe leave a case.
 
 import { tick } from 'svelte';
-import { closeCase, game, openCase } from './game.svelte';
+import { closeCase, game, inProgress, isSolved, openCase, unlocked } from './game.svelte';
 
 /** Where the map was scrolled to when a case was opened, to come back to the same street. */
 let mapAt = 0;
@@ -22,12 +22,14 @@ export function enter(id: string) {
   scrollTo(0, 0);
 }
 
-/** The address the page was opened with: a case from a link gets the home page underneath it. */
+/** The address the page was opened with: a case from a link gets the home page underneath it, and one
+ * that isn't open yet stays shut. */
 export function arrive() {
   const id = hashCase();
   if (!id) return;
   history.replaceState(null, '', location.pathname + location.search);
-  enter(id);
+  const kase = game.shelf?.cases.find((k) => k.id === id);
+  if (kase && (unlocked(kase) || isSolved(id) || inProgress(id))) enter(id);
 }
 
 /** From a solved case straight into another: it takes the case's place, so back is still the map. */

@@ -8,7 +8,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sceneById } from '../shared/scenes.mjs';
 import { checkCase } from '../shared/generate.mjs';
-import { caseOfTheDay } from '../shared/shelf.mjs';
 
 const file = path.resolve(fileURLToPath(new URL('../public/cases.json', import.meta.url)));
 const shelf = JSON.parse(await readFile(file, 'utf8'));
@@ -28,20 +27,6 @@ for (const kase of shelf.cases) {
   }
 }
 
-// The shelf has to be able to answer "what is today's case?" for a good while yet.
-const seen = new Set();
-for (let d = 0; d < 365; d++) {
-  const date = new Date();
-  date.setDate(date.getDate() + d);
-  const kase = caseOfTheDay(shelf, date);
-  if (!kase) {
-    console.error(`no case of the day in ${d} days`);
-    bad++;
-    break;
-  }
-  seen.add(kase.id);
-}
-
 const ids = new Set(shelf.cases.map((k) => k.id));
 if (ids.size !== shelf.cases.length) {
   console.error('two cases share an id');
@@ -54,5 +39,5 @@ if (bad) {
 }
 console.log(
   `${shelf.cases.length} cases, every one with exactly one answer ` +
-    `(${seen.size} different ones over the next year, ${((Date.now() - started) / 1000).toFixed(1)} s).`,
+    `(${((Date.now() - started) / 1000).toFixed(1)} s).`,
 );

@@ -10,6 +10,7 @@
     settings: 'M14 17H5M19 7h-9M20 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0M10 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
     help: 'M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.2.7-1.8 1.4-1.8 2.7M12 18.4h.01',
     close: 'M6 6l12 12M18 6L6 18',
+    lock: 'M6.5 11h11v8.5h-11zM8.8 11V8.2a3.2 3.2 0 0 1 6.4 0V11',
     check: 'M5 12.5l4.5 4.5L19 7.5',
   };
   let { name, size = 21 }: { name: keyof typeof PATHS; size?: number } = $props();

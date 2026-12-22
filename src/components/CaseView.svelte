@@ -64,13 +64,6 @@
       {#if !game.closed}
         <button class="plain tool" onclick={undo} disabled={!canUndo()} title={t(lang, 'undo')} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
         <button class="plain tool" onclick={() => (resetting = true)} disabled={!canClear() && !canRestore()} title={t(lang, 'reset')} aria-label={t(lang, 'reset')}><Icon name="restart" /></button>
-        <button
-          class={['plain', 'tool', { on: game.notes }]}
-          onclick={pencil}
-          aria-pressed={game.notes}
-          title={t(lang, 'notes')}
-          aria-label={t(lang, 'notes')}><Icon name="pencil" /></button
-        >
         <button class="plain tool" onclick={save} disabled={!canSave()} title={t(lang, 'save')} aria-label={t(lang, 'save')}><Icon name="save" /></button>
       {/if}
       <button class="plain tool asks" onclick={onHelp} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
@@ -79,7 +72,7 @@
 
     <div class="table">
       <div class="slot" bind:this={board}><div class="plan"><Plan {lang} onName={name} /></div></div>
-      <People {lang} onAccuse={startNaming} onName={name} onAgain={playAgain} />
+      <People {lang} onAccuse={startNaming} onPencil={pencil} onName={name} onAgain={playAgain} />
     </div>
   </div>
 
@@ -144,12 +137,6 @@
   .tool:disabled {
     opacity: 0.28;
     cursor: default;
-  }
-
-  .tool.on {
-    height: 34px;
-    background: var(--blue);
-    color: #fff;
   }
 
   /* On a phone the title needs the room; the settings lead to the rules there. */

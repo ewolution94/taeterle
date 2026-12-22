@@ -40,10 +40,11 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
   case still has one answer. `harden` then swaps a statement that can be read on its own ("Thea is
   in column C") for ones that can't ("Thea is two rows above Ivo") — same puzzle, more chaining,
   which is what a hard case is.
-- **`shared/shelf.mjs`** — which case is today's: the same one for everybody, a new one each day.
+- **`shared/shelf.mjs`** — which cases are open (in every building, each difficulty one after the other:
+  `isUnlocked`) and which one comes next (`nextAfter`).
 
 Most buildings are 7×7 or 6×6. The grand hotel and the station are large, 9×9 with nine people
-(`isLarge`): marked on the map, never the case of the day (`daily: false`), and on a small phone the
+(`isLarge`): marked on the map, and on a small phone the
 plan shows faces without names and the page may scroll a little, so a square stays big enough to hit.
 
 A case also has to keep its secret: the victim is on the plan from the start, so `givesAway` turns down
@@ -67,6 +68,9 @@ field never asks its row for height, and the plan is sized from the screen (`--s
 `CaseView.svelte`) and the cards' own words alone.
 Notes are names on a square (`who` in a plan) or a ✕ for nobody: a tap on an empty square with nobody
 picked asks (`NoteMenu.svelte`), and the pencil marks many squares, for the person picked or with a ✕.
+The pencil is in the last field of the cards, in reach of the thumb. While it's out the plan's rim, that field
+and the picked card are blue, and a finger draws a line along a row or a column (`strokeCells`, `drawOver` in
+`shared/play.mjs`); a stroke that starts on a mark rubs out, and one stroke is one step for Undo.
 The help has three levels (`helpFor` in `src/lib/defaults.ts`): `full` lights the squares the statements
 allow, `rules` keeps rows and columns to one person, `none` lets anybody stand anywhere, so the check
 also looks for people who share one (`clashes` in `shared/play.mjs`). The killer is named on the plan or
