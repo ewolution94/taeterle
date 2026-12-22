@@ -47,7 +47,10 @@ interface Progress {
   accused: number | null;
 }
 
-const KEY = 'taeterle:v1';
+// v2 (2026-12-22): the shelf was generated again with the victim's square as a given, so every
+// case changed under its old name; plans and ticks from v1 belong to puzzles that are gone.
+const KEY = 'taeterle:v2';
+const OLD_KEYS = ['taeterle:v1'];
 const ASSIST_KEY = 'taeterle:assist';
 
 interface Saved {
@@ -57,6 +60,7 @@ interface Saved {
 
 function load(): Saved {
   try {
+    for (const old of OLD_KEYS) localStorage.removeItem(old);
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Saved>;

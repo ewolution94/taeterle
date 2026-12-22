@@ -83,3 +83,12 @@ for (const raw of SCENES) {
     for (const p of raw.cast) for (const key of ['name', 'roleDe', 'roleEn']) assert.ok(p[key], `${p.name}.${key}`);
   });
 }
+
+test('every piece of furniture names itself in its own phrase, so a statement can show its symbol', () => {
+  for (const scene of scenes) {
+    for (const o of scene.objects) {
+      assert.ok(o.nebenDe.includes(o.de), `${scene.id}: "${o.nebenDe}" doesn't contain "${o.de}"`);
+      assert.ok(o.besideEn.includes(o.en), `${scene.id}: "${o.besideEn}" doesn't contain "${o.en}"`);
+    }
+  }
+});

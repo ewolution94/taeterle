@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scenes } from '../shared/scenes.mjs';
-import { checkCase, makeCase } from '../shared/generate.mjs';
+import { asPlayed, checkCase, makeCase } from '../shared/generate.mjs';
 import { clueText } from '../shared/clues.mjs';
 import { difficultyOf } from '../shared/solve.mjs';
 
@@ -46,7 +46,7 @@ test('what we ship never needs a guess', { timeout: 600000 }, () => {
         const kase = makeCase(scene, { seed: seed * 17, difficulty, attempts: 30 });
         if (!kase) continue;
         found++;
-        assert.equal(difficultyOf(scene, scene.cast.length, kase.clues), difficulty);
+        assert.equal(difficultyOf(scene, scene.cast.length, asPlayed(scene, kase)), difficulty);
       }
       assert.ok(found > 0, `${scene.id}: no ${difficulty} case at all`);
     }

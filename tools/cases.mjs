@@ -46,7 +46,7 @@ for (const scene of scenes) {
 }
 
 const file = path.resolve(fileURLToPath(new URL('../public/cases.json', import.meta.url)));
-const shelf = { version: 1, cases: out };
+const shelf = { version: 2, cases: out };
 await writeFile(file, `${JSON.stringify(shelf)}\n`);
 const bytes = JSON.stringify(shelf).length;
 console.log(

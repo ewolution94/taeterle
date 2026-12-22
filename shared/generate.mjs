@@ -5,6 +5,10 @@
 // one at a time for as long as the case still has exactly one solution. What survives is the
 // case — the fewest statements that still pin everything down.
 //
+// The victim is drawn on the plan from the start, so the victim's square is a given, not a
+// statement: the generator and both solvers are handed it (`givens`) and nothing is spent on
+// telling the player what they can already see.
+//
 // Random, but never surprising: the generator takes a seed, so the same seed always makes the
 // same case and `tools/cases.mjs` can be run again without the whole shelf changing.
 
@@ -43,6 +47,20 @@ const pinsAlone = (c) => c.kind === 'beside' || c.kind === 'room' || c.kind === 
 /** A statement that only means something next to another person's square. */
 const RELATIONAL = new Set(['ns', 'ew', 'same', 'apart', 'count']);
 
+/** The victim's row and column: on the plan from the start, so every solver is told them. */
+export function givens(scene, victim, solution) {
+  return [
+    { kind: 'row', who: victim, row: rowOf(scene, solution[victim]) },
+    { kind: 'col', who: victim, col: colOf(scene, solution[victim]) },
+  ];
+}
+
+/** The statements of a case as the player has them: the givens plus what is written down. */
+export const asPlayed = (scene, kase) => givens(scene, kase.victim, kase.solution).concat(kase.clues);
+
+/** Statements that only say where somebody stands; about the victim they'd say the obvious. */
+const PLACE = new Set(['room', 'notroom', 'col', 'row', 'beside']);
+
 /** A legal placement: one person per row and per column, nobody standing on an object. */
 export function randomPlacement(scene, castSize, rnd, tries = 20000) {
   const blocked = new Set(scene.objects.map((o) => o.cell));
@@ -57,9 +75,12 @@ export function randomPlacement(scene, castSize, rnd, tries = 20000) {
 }
 
 /** Every true statement about this placement. The case is cut from these. */
-export function everyClue(scene, castSize, pos) {
+export function everyClue(scene, castSize, pos, victim = -1) {
   const out = [];
-  const add = (clue) => out.push(clue);
+  const add = (clue) => {
+    if (clue.who === victim && PLACE.has(clue.kind)) return;
+    out.push(clue);
+  };
   for (let p = 0; p < castSize; p++) {
     const myRoom = roomOf(scene, pos[p]);
     add({ kind: 'room', who: p, room: myRoom });
@@ -83,11 +104,11 @@ export function everyClue(scene, castSize, pos) {
 }
 
 /** Throw statements away, cheapest first, for as long as the case still has one answer. */
-export function thin(scene, castSize, clues, rnd) {
+export function thin(scene, castSize, clues, rnd, given = []) {
   let kept = shuffled(clues, rnd).sort((a, b) => KEEP[b.kind] - KEEP[a.kind]);
   for (let i = kept.length - 1; i >= 0; i--) {
     const without = kept.slice(0, i).concat(kept.slice(i + 1));
-    const found = countSolutions(scene, castSize, without, 2);
+    const found = countSolutions(scene, castSize, given.concat(without), 2);
     // Out of budget means we can't say it's still fair, so the statement stays.
     if (found.exhausted && found.count === 1) kept = without;
   }
@@ -106,7 +127,7 @@ export function thin(scene, castSize, clues, rnd) {
  * the solver stays quick — thinning relational-first instead leaves the board wide open and the
  * search runs for minutes.
  */
-export function harden(scene, castSize, kept, all, rnd, swaps = 2) {
+export function harden(scene, castSize, kept, all, rnd, swaps = 2, given = []) {
   const pool = all.filter((c) => RELATIONAL.has(c.kind));
   let set = kept.slice();
   for (let s = 0; s < swaps; s++) {
@@ -117,7 +138,7 @@ export function harden(scene, castSize, kept, all, rnd, swaps = 2) {
       const about = shuffled(pool.filter((c) => c.who === victim.who || c.other === victim.who), rnd);
       let trial = set.filter((c) => c !== victim);
       for (let step = 0; step <= 3; step++) {
-        const found = countSolutions(scene, castSize, trial, 2);
+        const found = countSolutions(scene, castSize, given.concat(trial), 2);
         if (!found.exhausted) break;
         if (found.count === 1) { set = trial; moved = true; break; }
         const next = about.find((c) => !trial.includes(c));
@@ -131,14 +152,14 @@ export function harden(scene, castSize, kept, all, rnd, swaps = 2) {
   // The swap can leave something that was only needed before, so thin once more.
   for (let i = set.length - 1; i >= 0; i--) {
     const without = set.slice(0, i).concat(set.slice(i + 1));
-    const found = countSolutions(scene, castSize, without, 2);
+    const found = countSolutions(scene, castSize, given.concat(without), 2);
     if (found.exhausted && found.count === 1) set = without;
   }
   return set;
 }
 
 /** A case nobody would enjoy: all one kind of statement, or one with nothing about the place. */
-function readsWell(clues, castSize) {
+function readsWell(clues, castSize, victim) {
   const kinds = {};
   for (const c of clues) kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
   if (Object.keys(kinds).length < 4) return false;
@@ -149,7 +170,9 @@ function readsWell(clues, castSize) {
     named.add(c.who);
     if (c.other !== undefined) named.add(c.other);
   }
-  return named.size === castSize;
+  // Everybody but the victim, who is already on the plan, has to come up at least once.
+  for (let p = 0; p < castSize; p++) if (p !== victim && !named.has(p)) return false;
+  return true;
 }
 
 /** Everyone in one room is no scene; so is a scene with most of its rooms empty. */
@@ -180,17 +203,18 @@ export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps
     const victim = Math.floor(rnd() * castSize);
     const killer = killerOf(scene, pos, victim);
     if (killer < 0) continue;
-    const all = everyClue(scene, castSize, pos);
-    const whole = countSolutions(scene, castSize, all, 2);
+    const given = givens(scene, victim, pos);
+    const all = everyClue(scene, castSize, pos, victim);
+    const whole = countSolutions(scene, castSize, given.concat(all), 2);
     if (!whole.exhausted || whole.count !== 1) continue;
-    let clues = thin(scene, castSize, all, rnd);
-    if (wantSwaps > 0) clues = harden(scene, castSize, clues, all, rnd, wantSwaps);
-    if (clues.length < Math.max(6, castSize) || clues.length > castSize + 3) continue;
-    if (!readsWell(clues, castSize)) continue;
+    let clues = thin(scene, castSize, all, rnd, given);
+    if (wantSwaps > 0) clues = harden(scene, castSize, clues, all, rnd, wantSwaps, given);
+    if (clues.length < Math.max(5, castSize - 1) || clues.length > castSize + 3) continue;
+    if (!readsWell(clues, castSize, victim)) continue;
     // A case we can't check quickly is a case we don't ship: CI verifies every one of them.
-    const final = countSolutions(scene, castSize, clues, 2);
+    const final = countSolutions(scene, castSize, given.concat(clues), 2);
     if (!final.exhausted || final.count !== 1) continue;
-    const level = difficultyOf(scene, castSize, clues);
+    const level = difficultyOf(scene, castSize, given.concat(clues));
     if (difficulty && level !== difficulty) continue;
     return {
       scene: scene.id,
@@ -200,7 +224,7 @@ export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps
       solution: pos,
       clues,
       difficulty: level,
-      rounds: deduce(scene, castSize, clues).rounds,
+      rounds: deduce(scene, castSize, given.concat(clues)).rounds,
     };
   }
   return null;
@@ -216,10 +240,12 @@ export function checkCase(scene, kase) {
   if (new Set(kase.solution.map((c) => colOf(scene, c))).size !== castSize) problems.push('two people share a column');
   if (!kase.solution.every((c) => open.has(c))) problems.push('somebody stands on an object');
   if (killerOf(scene, kase.solution, kase.victim) !== kase.killer) problems.push('the killer is not the one alone with the victim');
-  const found = countSolutions(scene, castSize, kase.clues, 2);
+  if (kase.clues.some((c) => c.who === kase.victim && PLACE.has(c.kind))) problems.push('a statement says where the victim is, which the plan already shows');
+  const played = asPlayed(scene, kase);
+  const found = countSolutions(scene, castSize, played, 2);
   if (found.count !== 1) problems.push(found.count === 0 ? 'the statements contradict each other' : 'more than one answer fits');
   if (found.first && found.first.some((c, p) => c !== kase.solution[p])) problems.push('the one answer is not the solution we stored');
-  if (difficultyOf(scene, castSize, kase.clues) !== kase.difficulty) problems.push('the difficulty is not what it was generated as');
+  if (difficultyOf(scene, castSize, played) !== kase.difficulty) problems.push('the difficulty is not what it was generated as');
   return problems;
 }
 

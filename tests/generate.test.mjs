@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sceneById, scenes } from '../shared/scenes.mjs';
-import { checkCase, everyClue, harden, makeCase, mulberry32, randomPlacement, thin } from '../shared/generate.mjs';
+import { asPlayed, checkCase, everyClue, harden, makeCase, mulberry32, randomPlacement, thin } from '../shared/generate.mjs';
 import { countSolutions, difficultyOf, killerOf } from '../shared/solve.mjs';
 
 test('the same seed makes the same case, every time', () => {
@@ -33,10 +33,10 @@ test('a case has exactly one answer, and dropping any statement would break that
   const scene = sceneById('abendrot');
   const kase = makeCase(scene, { seed: 77 });
   const castSize = scene.cast.length;
-  assert.equal(countSolutions(scene, castSize, kase.clues, 3).count, 1);
+  assert.equal(countSolutions(scene, castSize, asPlayed(scene, kase), 3).count, 1);
   for (let i = 0; i < kase.clues.length; i++) {
     const without = kase.clues.slice(0, i).concat(kase.clues.slice(i + 1));
-    const found = countSolutions(scene, castSize, without, 2);
+    const found = countSolutions(scene, castSize, asPlayed(scene, { ...kase, clues: without }), 2);
     assert.ok(
       !found.exhausted || found.count !== 1,
       `statement ${i} (${kase.clues[i].kind}) is not needed — the case would still have one answer`,
@@ -68,6 +68,7 @@ test('a case reads like a case: several kinds, nobody left out, something about 
       const where = `${scene.id}/${seed}`;
       assert.ok(Object.keys(kinds).length >= 4, `${where}: only ${Object.keys(kinds).length} kinds`);
       assert.ok(Math.max(...Object.values(kinds)) <= 3, `${where}: too many of one kind`);
+      named.add(kase.victim); // on the plan from the start, so a statement about them is optional
       assert.equal(named.size, scene.cast.length, `${where}: somebody is never mentioned`);
       assert.ok(kase.clues.some((c) => c.kind === 'room' || c.kind === 'beside'), `${where}: nothing about the place`);
     }
@@ -102,7 +103,7 @@ test('hardening keeps the same answer and leaves something about the place', () 
 test('a case is never harder than the hardest we ship', () => {
   const scene = sceneById('wendelstein');
   const kase = makeCase(scene, { seed: 2026, difficulty: 'hard' }) ?? makeCase(scene, { seed: 2026 });
-  assert.notEqual(difficultyOf(scene, scene.cast.length, kase.clues), 'expert', 'a shipped case needs no guessing');
+  assert.notEqual(difficultyOf(scene, scene.cast.length, asPlayed(scene, kase)), 'expert', 'a shipped case needs no guessing');
 });
 
 test('checkCase catches a case somebody has broken', () => {
@@ -115,4 +116,17 @@ test('checkCase catches a case somebody has broken', () => {
   assert.ok(checkCase(scene, oneStatementShort).length > 0, 'a case with two answers slipped through');
   const onAnObject = { ...kase, solution: [scene.objects[0].cell, ...kase.solution.slice(1)] };
   assert.ok(checkCase(scene, onAnObject).length > 0, 'somebody standing on the furniture slipped through');
+});
+
+test('no statement says where the victim is: the plan already shows it', () => {
+  for (const scene of scenes) {
+    const kase = makeCase(scene, { seed: 61 });
+    if (!kase) continue;
+    for (const c of kase.clues) {
+      assert.ok(
+        !(c.who === kase.victim && ['room', 'notroom', 'col', 'row', 'beside'].includes(c.kind)),
+        `${scene.id}: "${c.kind}" about the victim`,
+      );
+    }
+  }
 });
