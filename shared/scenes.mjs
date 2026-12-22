@@ -13,19 +13,24 @@
 // connected piece of at least three squares, objects sit on real squares and no two share one,
 // the cast is as long as the grid is wide, and a legal placement exists at all.
 
+// A room's `floor` is what it's laid with (src/components/Floor.svelte), never the same as the room
+// next door; `outside` rooms have no windows. The scene's `ground` is what the building stands on
+// (src/components/Ground.svelte).
+
 // A person's `face` is Folio's agent emblem (CDNMS's avatars): hat, hair, face, collar, skin.
 // tests/scenes.test.mjs holds them to the emblem's ranges and tells everybody in a scene apart.
 
-/** @typedef {{key:string, de:string, en:string, inDe:string, inEn:string}} Room */
+/** @typedef {{key:string, floor:string, outside?:boolean, de:string, en:string, inDe:string, inEn:string}} Room */
 /** @typedef {{at:[number,number], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
-/** @type {{id:string,name:string,whenDe:string,whenEn:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
+/** @type {{id:string,name:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
 export const SCENES = [
   {
     id: 'mirabeau',
     name: 'Hôtel Mirabeau',
     whenDe: 'Erdgeschoss · 1.40 Uhr',
     whenEn: 'ground floor · 1.40 a.m.',
+    ground: 'paving',
     n: 7,
     map: [
       'LLLLBBB',
@@ -37,11 +42,11 @@ export const SCENES = [
       'KKKTTTT',
     ],
     rooms: [
-      { key: 'L', de: 'Lobby', en: 'Lobby', inDe: 'in der Lobby', inEn: 'in the Lobby' },
-      { key: 'B', de: 'Bar', en: 'Bar', inDe: 'in der Bar', inEn: 'in the Bar' },
-      { key: 'K', de: 'Küche', en: 'Kitchen', inDe: 'in der Küche', inEn: 'in the Kitchen' },
-      { key: 'I', de: 'Bibliothek', en: 'Library', inDe: 'in der Bibliothek', inEn: 'in the Library' },
-      { key: 'T', de: 'Terrasse', en: 'Terrace', inDe: 'auf der Terrasse', inEn: 'on the Terrace' },
+      { key: 'L', floor: 'checker', de: 'Lobby', en: 'Lobby', inDe: 'in der Lobby', inEn: 'in the Lobby' },
+      { key: 'B', floor: 'red', de: 'Bar', en: 'Bar', inDe: 'in der Bar', inEn: 'in the Bar' },
+      { key: 'K', floor: 'tile', de: 'Küche', en: 'Kitchen', inDe: 'in der Küche', inEn: 'in the Kitchen' },
+      { key: 'I', floor: 'parquet', de: 'Bibliothek', en: 'Library', inDe: 'in der Bibliothek', inEn: 'in the Library' },
+      { key: 'T', floor: 'stone', outside: true, de: 'Terrasse', en: 'Terrace', inDe: 'auf der Terrasse', inEn: 'on the Terrace' },
     ],
     objects: [
       { at: [1, 1], icon: 'piano', de: 'Klavier', en: 'piano', nebenDe: 'neben dem Klavier', besideEn: 'beside the piano' },
@@ -67,6 +72,7 @@ export const SCENES = [
     name: 'Villa Abendrot',
     whenDe: 'Hauptgeschoss · kurz nach Mitternacht',
     whenEn: 'main floor · just after midnight',
+    ground: 'lawn',
     n: 7,
     map: [
       'SSSSEEE',
@@ -78,11 +84,11 @@ export const SCENES = [
       'KKKKAAA',
     ],
     rooms: [
-      { key: 'S', de: 'Salon', en: 'Drawing room', inDe: 'im Salon', inEn: 'in the Drawing room' },
-      { key: 'E', de: 'Esszimmer', en: 'Dining room', inDe: 'im Esszimmer', inEn: 'in the Dining room' },
-      { key: 'W', de: 'Wintergarten', en: 'Conservatory', inDe: 'im Wintergarten', inEn: 'in the Conservatory' },
-      { key: 'A', de: 'Arbeitszimmer', en: 'Study', inDe: 'im Arbeitszimmer', inEn: 'in the Study' },
-      { key: 'K', de: 'Küche', en: 'Kitchen', inDe: 'in der Küche', inEn: 'in the Kitchen' },
+      { key: 'S', floor: 'parquet', de: 'Salon', en: 'Drawing room', inDe: 'im Salon', inEn: 'in the Drawing room' },
+      { key: 'E', floor: 'red', de: 'Esszimmer', en: 'Dining room', inDe: 'im Esszimmer', inEn: 'in the Dining room' },
+      { key: 'W', floor: 'stone', de: 'Wintergarten', en: 'Conservatory', inDe: 'im Wintergarten', inEn: 'in the Conservatory' },
+      { key: 'A', floor: 'green', de: 'Arbeitszimmer', en: 'Study', inDe: 'im Arbeitszimmer', inEn: 'in the Study' },
+      { key: 'K', floor: 'tile', de: 'Küche', en: 'Kitchen', inDe: 'in der Küche', inEn: 'in the Kitchen' },
     ],
     objects: [
       { at: [1, 1], icon: 'fireplace', de: 'Kamin', en: 'fireplace', nebenDe: 'neben dem Kamin', besideEn: 'beside the fireplace' },
@@ -108,6 +114,7 @@ export const SCENES = [
     name: 'Theater Kolibri',
     whenDe: 'nach der Vorstellung',
     whenEn: 'after the curtain',
+    ground: 'plaza',
     n: 7,
     map: [
       'GGGBBBB',
@@ -119,11 +126,11 @@ export const SCENES = [
       'PPPPPOO',
     ],
     rooms: [
-      { key: 'G', de: 'Garderobe', en: 'Dressing room', inDe: 'in der Garderobe', inEn: 'in the Dressing room' },
-      { key: 'B', de: 'Bühne', en: 'Stage', inDe: 'auf der Bühne', inEn: 'on the Stage' },
-      { key: 'F', de: 'Foyer', en: 'Foyer', inDe: 'im Foyer', inEn: 'in the Foyer' },
-      { key: 'O', de: 'Orchestergraben', en: 'Orchestra pit', inDe: 'im Orchestergraben', inEn: 'in the Orchestra pit' },
-      { key: 'P', de: 'Fundus', en: 'Prop store', inDe: 'im Fundus', inEn: 'in the Prop store' },
+      { key: 'G', floor: 'plum', de: 'Garderobe', en: 'Dressing room', inDe: 'in der Garderobe', inEn: 'in the Dressing room' },
+      { key: 'B', floor: 'wood', de: 'Bühne', en: 'Stage', inDe: 'auf der Bühne', inEn: 'on the Stage' },
+      { key: 'F', floor: 'red', de: 'Foyer', en: 'Foyer', inDe: 'im Foyer', inEn: 'in the Foyer' },
+      { key: 'O', floor: 'blue', de: 'Orchestergraben', en: 'Orchestra pit', inDe: 'im Orchestergraben', inEn: 'in the Orchestra pit' },
+      { key: 'P', floor: 'concrete', de: 'Fundus', en: 'Prop store', inDe: 'im Fundus', inEn: 'in the Prop store' },
     ],
     objects: [
       { at: [0, 1], icon: 'mirror', de: 'Schminkspiegel', en: 'dressing mirror', nebenDe: 'neben dem Schminkspiegel', besideEn: 'beside the dressing mirror' },
@@ -150,6 +157,7 @@ export const SCENES = [
     name: 'Museum Steinhaus',
     whenDe: 'nach Schließung',
     whenEn: 'after closing',
+    ground: 'gravel',
     n: 7,
     map: [
       'AAAAGGG',
@@ -161,11 +169,11 @@ export const SCENES = [
       'KKKRRRH',
     ],
     rooms: [
-      { key: 'A', de: 'Antikensaal', en: 'Antiquities', inDe: 'im Antikensaal', inEn: 'in Antiquities' },
-      { key: 'G', de: 'Gemäldesaal', en: 'Paintings', inDe: 'im Gemäldesaal', inEn: 'in Paintings' },
-      { key: 'K', de: 'Kasse', en: 'Front desk', inDe: 'an der Kasse', inEn: 'at the Front desk' },
-      { key: 'R', de: 'Archiv', en: 'Archive', inDe: 'im Archiv', inEn: 'in the Archive' },
-      { key: 'H', de: 'Innenhof', en: 'Courtyard', inDe: 'im Innenhof', inEn: 'in the Courtyard' },
+      { key: 'A', floor: 'stone', de: 'Antikensaal', en: 'Antiquities', inDe: 'im Antikensaal', inEn: 'in Antiquities' },
+      { key: 'G', floor: 'parquet', de: 'Gemäldesaal', en: 'Paintings', inDe: 'im Gemäldesaal', inEn: 'in Paintings' },
+      { key: 'K', floor: 'checker', de: 'Kasse', en: 'Front desk', inDe: 'an der Kasse', inEn: 'at the Front desk' },
+      { key: 'R', floor: 'concrete', de: 'Archiv', en: 'Archive', inDe: 'im Archiv', inEn: 'in the Archive' },
+      { key: 'H', floor: 'grass', outside: true, de: 'Innenhof', en: 'Courtyard', inDe: 'im Innenhof', inEn: 'in the Courtyard' },
     ],
     objects: [
       { at: [1, 1], icon: 'statue', de: 'Standbild', en: 'statue', nebenDe: 'neben dem Standbild', besideEn: 'beside the statue' },
@@ -191,6 +199,7 @@ export const SCENES = [
     name: 'Seebad Kranich',
     whenDe: 'nach dem letzten Gast',
     whenEn: 'after the last swimmer',
+    ground: 'sand',
     n: 7,
     map: [
       'UUUUBBB',
@@ -202,10 +211,10 @@ export const SCENES = [
       'SSSCCCC',
     ],
     rooms: [
-      { key: 'U', de: 'Umkleide', en: 'Changing room', inDe: 'in der Umkleide', inEn: 'in the Changing room' },
-      { key: 'B', de: 'Schwimmhalle', en: 'Pool hall', inDe: 'in der Schwimmhalle', inEn: 'in the Pool hall' },
-      { key: 'S', de: 'Sauna', en: 'Sauna', inDe: 'in der Sauna', inEn: 'in the Sauna' },
-      { key: 'C', de: 'Café', en: 'Café', inDe: 'im Café', inEn: 'in the Café' },
+      { key: 'U', floor: 'tile', de: 'Umkleide', en: 'Changing room', inDe: 'in der Umkleide', inEn: 'in the Changing room' },
+      { key: 'B', floor: 'pool', de: 'Schwimmhalle', en: 'Pool hall', inDe: 'in der Schwimmhalle', inEn: 'in the Pool hall' },
+      { key: 'S', floor: 'wood', de: 'Sauna', en: 'Sauna', inDe: 'in der Sauna', inEn: 'in the Sauna' },
+      { key: 'C', floor: 'checker', de: 'Café', en: 'Café', inDe: 'im Café', inEn: 'in the Café' },
     ],
     objects: [
       { at: [0, 1], icon: 'locker', de: 'Spind', en: 'locker', nebenDe: 'neben dem Spind', besideEn: 'beside the locker' },
@@ -231,6 +240,7 @@ export const SCENES = [
     name: 'Frachter Nordwind',
     whenDe: 'Hauptdeck · vierte Nacht auf See',
     whenEn: 'main deck · the fourth night at sea',
+    ground: 'sea',
     n: 7,
     map: [
       'MMMBBBB',
@@ -242,10 +252,10 @@ export const SCENES = [
       'KKKLLLL',
     ],
     rooms: [
-      { key: 'M', de: 'Messe', en: 'Mess', inDe: 'in der Messe', inEn: 'in the Mess' },
-      { key: 'B', de: 'Brücke', en: 'Bridge', inDe: 'auf der Brücke', inEn: 'on the Bridge' },
-      { key: 'K', de: 'Kombüse', en: 'Galley', inDe: 'in der Kombüse', inEn: 'in the Galley' },
-      { key: 'L', de: 'Laderaum', en: 'Hold', inDe: 'im Laderaum', inEn: 'in the Hold' },
+      { key: 'M', floor: 'wood', de: 'Messe', en: 'Mess', inDe: 'in der Messe', inEn: 'in the Mess' },
+      { key: 'B', floor: 'blue', de: 'Brücke', en: 'Bridge', inDe: 'auf der Brücke', inEn: 'on the Bridge' },
+      { key: 'K', floor: 'tile', de: 'Kombüse', en: 'Galley', inDe: 'in der Kombüse', inEn: 'in the Galley' },
+      { key: 'L', floor: 'concrete', de: 'Laderaum', en: 'Hold', inDe: 'im Laderaum', inEn: 'in the Hold' },
     ],
     objects: [
       { at: [1, 1], icon: 'table', de: 'Messetisch', en: 'mess table', nebenDe: 'neben dem Messetisch', besideEn: 'beside the mess table' },
@@ -271,6 +281,7 @@ export const SCENES = [
     name: 'Berghütte Wendelstein',
     whenDe: 'im Schneesturm',
     whenEn: 'in the blizzard',
+    ground: 'snow',
     n: 6,
     map: [
       'SSSTTT',
@@ -281,10 +292,10 @@ export const SCENES = [
       'KKKLLL',
     ],
     rooms: [
-      { key: 'S', de: 'Stube', en: 'Parlour', inDe: 'in der Stube', inEn: 'in the Parlour' },
-      { key: 'T', de: 'Schlafsaal', en: 'Dormitory', inDe: 'im Schlafsaal', inEn: 'in the Dormitory' },
-      { key: 'K', de: 'Küche', en: 'Kitchen', inDe: 'in der Küche', inEn: 'in the Kitchen' },
-      { key: 'L', de: 'Trockenraum', en: 'Drying room', inDe: 'im Trockenraum', inEn: 'in the Drying room' },
+      { key: 'S', floor: 'wood', de: 'Stube', en: 'Parlour', inDe: 'in der Stube', inEn: 'in the Parlour' },
+      { key: 'T', floor: 'green', de: 'Schlafsaal', en: 'Dormitory', inDe: 'im Schlafsaal', inEn: 'in the Dormitory' },
+      { key: 'K', floor: 'tile', de: 'Küche', en: 'Kitchen', inDe: 'in der Küche', inEn: 'in the Kitchen' },
+      { key: 'L', floor: 'stone', de: 'Trockenraum', en: 'Drying room', inDe: 'im Trockenraum', inEn: 'in the Drying room' },
     ],
     objects: [
       { at: [1, 1], icon: 'fireplace', de: 'Kachelofen', en: 'tiled stove', nebenDe: 'neben dem Kachelofen', besideEn: 'beside the tiled stove' },
@@ -308,6 +319,7 @@ export const SCENES = [
     name: 'Sternwarte Hohenbruch',
     whenDe: 'Neumond · 3.15 Uhr',
     whenEn: 'new moon · 3.15 a.m.',
+    ground: 'hill',
     n: 6,
     map: [
       'KKKWWW',
@@ -318,10 +330,10 @@ export const SCENES = [
       'RRRAAA',
     ],
     rooms: [
-      { key: 'K', de: 'Kuppel', en: 'Dome', inDe: 'in der Kuppel', inEn: 'in the Dome' },
-      { key: 'W', de: 'Werkstatt', en: 'Workshop', inDe: 'in der Werkstatt', inEn: 'in the Workshop' },
-      { key: 'R', de: 'Rechenraum', en: 'Computing room', inDe: 'im Rechenraum', inEn: 'in the Computing room' },
-      { key: 'A', de: 'Archiv', en: 'Plate archive', inDe: 'im Archiv', inEn: 'in the Plate archive' },
+      { key: 'K', floor: 'blue', de: 'Kuppel', en: 'Dome', inDe: 'in der Kuppel', inEn: 'in the Dome' },
+      { key: 'W', floor: 'concrete', de: 'Werkstatt', en: 'Workshop', inDe: 'in der Werkstatt', inEn: 'in the Workshop' },
+      { key: 'R', floor: 'parquet', de: 'Rechenraum', en: 'Computing room', inDe: 'im Rechenraum', inEn: 'in the Computing room' },
+      { key: 'A', floor: 'green', de: 'Archiv', en: 'Plate archive', inDe: 'im Archiv', inEn: 'in the Plate archive' },
     ],
     objects: [
       { at: [0, 1], icon: 'telescope', de: 'Fernrohr', en: 'telescope', nebenDe: 'neben dem Fernrohr', besideEn: 'beside the telescope' },

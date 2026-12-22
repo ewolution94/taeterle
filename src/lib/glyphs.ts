@@ -1,52 +1,73 @@
-// The furniture, drawn as a floor plan draws it: from above, in line, no perspective.
+// The furniture, drawn as a floor plan draws it: from above, in ink over a flat colour.
 //
-// Each glyph is a list of shapes in a 24 × 24 box, stroked in the plan's ink. They are read at
-// about 30 px on a phone, so there is no room for detail — what has to come across is the
-// *footprint*: a stove is a square with four rings, a bench is a slatted bar, a piano is a lid
-// with a straight keyboard edge. Anything finer disappears.
+// Each glyph is a list of shapes in a 24 × 24 box. The same drawing stands on the plan at about
+// 40 px on a phone and in a statement at about 17, so what has to come across is the *footprint*
+// and the colour: a stove is a square with four rings, a bench is a slatted bar, a piano is a black
+// lid with a white keyboard. Anything finer disappears.
 
-export type Shape =
-  | { r: [number, number, number, number]; rx?: number }
-  | { c: [number, number, number] }
-  | { l: [number, number, number, number] }
-  | { p: string };
+/** What a thing is made of; `f` on a shape fills it, and a shape without one is only ink. */
+export const PAINT = {
+  wood: '#d2a469',
+  dark: '#93643f',
+  pale: '#f3e7cd',
+  white: '#fdfbf5',
+  steel: '#c5ced3',
+  stone: '#d3cec1',
+  black: '#363b42',
+  red: '#bb4632',
+  brass: '#e3bb55',
+  green: '#86a366',
+  blue: '#6fa0bd',
+  ice: '#cfe6ec',
+  fire: '#ec8f45',
+  plum: '#96536c',
+} as const;
+
+type Paint = { f?: keyof typeof PAINT };
+export type Shape = Paint &
+  (
+    | { r: [number, number, number, number]; rx?: number }
+    | { c: [number, number, number] }
+    | { l: [number, number, number, number] }
+    | { p: string }
+  );
 
 /** Every icon a scene may name (shared/scenes.mjs); tests/glyphs.test.mjs checks none is missing. */
 export const GLYPHS: Record<string, Shape[]> = {
-  // A grand piano: the lid's curve, the straight keyboard edge.
-  piano: [{ p: 'M4 19 V8 q0-4 5-4 h4 q7 0 7 7 q0 8-7 8 h-4 q-5 0-5-4 Z' }, { l: [4, 15, 11, 15] }],
-  // A bar counter: a long run with a raised rail along the serving side.
-  bar: [{ r: [2, 8, 20, 8], rx: 1 }, { l: [2, 13, 22, 13] }],
-  ice: [{ p: 'M8 7 h8 l-1.5 10 h-5 Z' }, { l: [8, 10, 16, 10] }],
-  stove: [{ r: [4, 4, 16, 16], rx: 1 }, { c: [9, 9, 2.2] }, { c: [15, 9, 2.2] }, { c: [9, 15, 2.2] }, { c: [15, 15, 2.2] }],
-  books: [{ r: [3, 8, 18, 8], rx: 0.5 }, { l: [8, 8, 8, 16] }, { l: [13, 8, 13, 16] }, { l: [18, 8, 18, 16] }],
-  fountain: [{ c: [12, 12, 8.5] }, { c: [12, 12, 4.5] }, { c: [12, 12, 1.2] }],
-  fridge: [{ r: [5, 3, 14, 18], rx: 1 }, { l: [5, 10, 19, 10] }, { l: [16, 6, 16, 8] }, { l: [16, 13, 16, 15] }],
-  fireplace: [{ p: 'M3 18 V9 h18 v9' }, { r: [7, 12, 10, 6] }, { l: [7, 18, 17, 12] }, { l: [11, 18, 17, 15] }],
-  clock: [{ c: [12, 12, 8.5] }, { l: [12, 12, 12, 7] }, { l: [12, 12, 15.5, 13] }],
-  table: [{ r: [4, 7, 16, 10], rx: 1 }, { l: [9, 7, 9, 17] }, { l: [15, 7, 15, 17] }],
-  plant: [{ c: [12, 12, 7.5] }, { l: [12, 4.5, 12, 19.5] }, { l: [4.5, 12, 19.5, 12] }, { l: [7, 7, 17, 17] }, { l: [17, 7, 7, 17] }],
-  desk: [{ r: [3, 6, 18, 7], rx: 1 }, { p: 'M9 17 a3.5 3.5 0 0 1 7 0' }],
-  safe: [{ r: [5, 5, 14, 14], rx: 1 }, { c: [12, 12, 3.6] }, { l: [12, 12, 14.6, 12] }],
-  mirror: [{ r: [4, 9, 16, 5], rx: 2.5 }, { l: [7, 10, 9, 13] }, { l: [11, 10, 13, 13] }],
-  curtain: [{ l: [3, 6, 21, 6] }, { p: 'M4 6 q2 6 0 12 M8.7 6 q2 6 0 12 M13.3 6 q2 6 0 12 M18 6 q2 6 0 12' }],
-  lamp: [{ c: [12, 12, 4 ] }, { l: [12, 3, 12, 6] }, { l: [12, 18, 12, 21] }, { l: [3, 12, 6, 12] }, { l: [18, 12, 21, 12] }],
-  ticket: [{ r: [3, 8, 18, 9], rx: 1 }, { l: [3, 13, 21, 13] }, { l: [12, 13, 12, 17] }],
-  bench: [{ r: [3, 9, 18, 6], rx: 1 }, { l: [8, 9, 8, 15] }, { l: [12, 9, 12, 15] }, { l: [16, 9, 16, 15] }],
-  harp: [{ p: 'M7 19 L7 6 q8 1 10 13 Z' }, { l: [9, 17, 9, 8] }, { l: [11, 17.6, 11, 9.5] }, { l: [13, 18.2, 13, 12] }],
-  trunk: [{ r: [3, 7, 18, 11], rx: 1 }, { l: [3, 12, 21, 12] }, { l: [9, 10, 9, 14] }, { l: [15, 10, 15, 14] }],
-  rail: [{ l: [3, 7, 21, 7] }, { p: 'M6 7 v5 M10 7 v5 M14 7 v5 M18 7 v5' }, { l: [4, 16, 20, 16] }],
-  statue: [{ c: [12, 9, 3.4] }, { r: [6, 14, 12, 5], rx: 1 }],
-  column: [{ r: [5, 5, 14, 14] }, { c: [12, 12, 5.2] }],
-  painting: [{ l: [3, 5, 21, 5] }, { r: [6, 7, 12, 10], rx: 0.5 }, { l: [6, 7, 18, 17] }],
-  till: [{ r: [4, 6, 16, 12], rx: 1 }, { l: [4, 13, 20, 13] }, { l: [9, 16, 15, 16] }],
-  shelf: [{ r: [3, 9, 18, 6] }, { l: [7, 9, 7, 15] }, { l: [11, 9, 11, 15] }, { l: [15, 9, 15, 15] }, { l: [19, 9, 19, 15] }],
-  locker: [{ r: [5, 4, 14, 16], rx: 1 }, { l: [12, 4, 12, 20] }, { l: [10, 11, 10.8, 11] }, { l: [13.2, 11, 14, 11] }],
-  ladder: [{ l: [7, 3, 7, 21] }, { l: [17, 3, 17, 21] }, { l: [7, 7, 17, 7] }, { l: [7, 12, 17, 12] }, { l: [7, 17, 17, 17] }],
-  wheel: [{ c: [12, 12, 8] }, { c: [12, 12, 2.4] }, { l: [12, 4, 12, 20] }, { l: [4, 12, 20, 12] }, { l: [6.3, 6.3, 17.7, 17.7] }, { l: [17.7, 6.3, 6.3, 17.7] }],
-  crate: [{ r: [4, 4, 16, 16], rx: 1 }, { l: [4, 4, 20, 20] }, { l: [20, 4, 4, 20] }],
-  bed: [{ r: [5, 3, 14, 18], rx: 1.5 }, { l: [5, 9, 19, 9] }, { r: [7, 4.6, 10, 3], rx: 1 }],
-  telescope: [{ c: [12, 14, 6.5] }, { p: 'M9 10 L15 4' }, { l: [13.5, 2.5, 17, 6] }],
+  // A grand piano: the lid's curve, the straight keyboard edge, the stool.
+  piano: [{ p: 'M3 16 V7 q0-4.5 5-4.5 h5 q8 0 8 7.5 q0 6-6 6 Z', f: 'black' }, { r: [3, 13, 12.5, 4.4], f: 'white' }, { p: 'M6 13 v2.4 M9 13 v2.4 M12 13 v2.4' }, { r: [6, 19, 6.5, 3], rx: 1, f: 'red' }],
+  // A bar counter: the run of the top, three stools along it.
+  bar: [{ r: [1.5, 5, 21, 8], rx: 1.5, f: 'dark' }, { l: [1.5, 9.5, 22.5, 9.5] }, { c: [6, 17.6, 2.3], f: 'red' }, { c: [12, 17.6, 2.3], f: 'red' }, { c: [18, 17.6, 2.3], f: 'red' }],
+  ice: [{ c: [12, 12, 9], f: 'steel' }, { c: [12, 12, 6.8], f: 'ice' }, { r: [8, 8.4, 4, 4], rx: 0.6, f: 'white' }, { r: [12.4, 11.6, 4, 4], rx: 0.6, f: 'white' }],
+  stove: [{ r: [2.5, 2.5, 19, 19], rx: 1.5, f: 'white' }, { c: [8, 8, 3.2], f: 'black' }, { c: [16, 8, 3.2], f: 'fire' }, { c: [8, 16, 3.2], f: 'black' }, { c: [16, 16, 3.2], f: 'black' }],
+  books: [{ r: [1.5, 6.5, 21, 11], rx: 0.5, f: 'dark' }, { r: [3.4, 8.4, 3, 7.2], f: 'red' }, { r: [6.4, 8.4, 2.6, 7.2], f: 'pale' }, { r: [9, 8.4, 3.4, 7.2], f: 'green' }, { r: [12.4, 8.4, 2.6, 7.2], f: 'brass' }, { r: [15, 8.4, 3, 7.2], f: 'blue' }, { r: [18, 8.4, 2.6, 7.2], f: 'pale' }],
+  fountain: [{ c: [12, 12, 10], f: 'stone' }, { c: [12, 12, 7.6], f: 'blue' }, { c: [12, 12, 4], f: 'ice' }, { c: [12, 12, 1.4], f: 'white' }],
+  fridge: [{ r: [3, 2, 18, 20], rx: 1.5, f: 'steel' }, { l: [3, 9, 21, 9] }, { l: [17.5, 4.5, 17.5, 6.8] }, { l: [17.5, 11.4, 17.5, 15] }, { p: 'M7 13 v5 M4.9 14.2 l4.2 2.6 M9.1 14.2 l-4.2 2.6' }],
+  fireplace: [{ r: [2, 3.5, 20, 15], rx: 1, f: 'red' }, { r: [5.5, 7, 13, 11.5], f: 'black' }, { p: 'M8 18 q-1-4 2-6 q0 2 1.5 2 q-0.5-3 2-5 q0 3 2 4.5 q1.5 2 0.5 4.5 Z', f: 'fire' }, { r: [1.5, 18.5, 21, 2.6], f: 'stone' }],
+  clock: [{ c: [12, 12, 10], f: 'dark' }, { c: [12, 12, 7.4], f: 'white' }, { l: [12, 12, 12, 7] }, { l: [12, 12, 15.5, 13.6] }],
+  table: [{ r: [2.4, 2.6, 4.6, 3.8], rx: 1.2, f: 'red' }, { r: [9.7, 2.6, 4.6, 3.8], rx: 1.2, f: 'red' }, { r: [17, 2.6, 4.6, 3.8], rx: 1.2, f: 'red' }, { r: [2.4, 17.6, 4.6, 3.8], rx: 1.2, f: 'red' }, { r: [9.7, 17.6, 4.6, 3.8], rx: 1.2, f: 'red' }, { r: [17, 17.6, 4.6, 3.8], rx: 1.2, f: 'red' }, { r: [1.5, 6, 21, 12], rx: 1.5, f: 'wood' }, { c: [12, 12, 2.4], f: 'white' }],
+  plant: [{ c: [12, 12, 4.8], f: 'red' }, { p: 'M12 12 q-4.6-4 -1.6-10.4 q4.6 3.6 1.6 10.4 Z M12 12 q-0.4-6 6.6-8 q1.2 6 -6.6 8 Z M12 12 q4.4-3.8 10.4-0.6 q-3.8 4.8 -10.4 0.6 Z M12 12 q6 0.6 7.4 7.4 q-6 1 -7.4 -7.4 Z M12 12 q3.4 5 0 10.4 q-4.4-4 0 -10.4 Z M12 12 q-1 6 -7.8 7.2 q-0.6-6 7.8 -7.2 Z M12 12 q-4.6 3.6 -10.4 0.2 q4-4.6 10.4 -0.2 Z M12 12 q-6-0.8 -7.2 -7.4 q6-0.8 7.2 7.4 Z', f: 'green' }],
+  desk: [{ r: [1.5, 3.5, 21, 10.5], rx: 1, f: 'wood' }, { r: [5, 5.6, 6, 5.6], f: 'white' }, { l: [6.4, 7.6, 9.6, 7.6] }, { l: [6.4, 9.4, 9.6, 9.4] }, { c: [18, 7.6, 2], f: 'brass' }, { r: [8, 16, 8, 5.6], rx: 2.4, f: 'green' }],
+  safe: [{ r: [2.5, 2.5, 19, 19], rx: 1.5, f: 'black' }, { r: [5, 5, 14, 14], rx: 1, f: 'steel' }, { c: [12, 12, 4], f: 'brass' }, { p: 'M12 6.8 V17.2 M6.8 12 H17.2' }],
+  mirror: [{ r: [1.5, 11, 21, 8], rx: 1, f: 'plum' }, { r: [3.5, 4, 17, 7], rx: 3.4, f: 'ice' }, { p: 'M8 5.6 l-2 3.8 M12 5.6 l-2 3.8' }, { c: [7, 15, 1.4], f: 'brass' }, { r: [13, 13.4, 5, 3], f: 'white' }],
+  curtain: [{ p: 'M2 5 h20 v12 q-2 4 -4 0 q-2 4 -4 0 q-2 4 -4 0 q-2 4 -4 0 q-2 4 -4 0 Z', f: 'red' }, { p: 'M6 6 v11 M10 6 v11 M14 6 v11 M18 6 v11' }, { r: [1.2, 3, 21.6, 3], rx: 1.4, f: 'brass' }],
+  lamp: [{ p: 'M12 0.8 V4 M12 20 v3.2 M0.8 12 H4 M20 12 h3.2 M4.1 4.1 l2.2 2.2 M17.7 17.7 l2.2 2.2 M19.9 4.1 l-2.2 2.2 M6.3 17.7 l-2.2 2.2' }, { c: [12, 12, 6.6], f: 'brass' }, { c: [12, 12, 3], f: 'white' }],
+  ticket: [{ r: [1.5, 5, 21, 14], rx: 1, f: 'red' }, { r: [4.5, 8, 15, 5], f: 'ice' }, { r: [8, 15, 8, 2.6], f: 'white' }, { l: [12, 8, 12, 13] }],
+  bench: [{ r: [1.5, 6.5, 21, 3], rx: 0.8, f: 'wood' }, { r: [1.5, 10.5, 21, 3], rx: 0.8, f: 'wood' }, { r: [1.5, 14.5, 21, 3], rx: 0.8, f: 'wood' }, { l: [5.4, 5.2, 5.4, 18.8] }, { l: [18.6, 5.2, 18.6, 18.8] }],
+  harp: [{ p: 'M5 21 L5 4 q4.5-3 8 1 q3 3.6 7.4 2.4 L9 21 Z', f: 'brass' }, { p: 'M7.6 18 L8 7.2 q3-1 5 1.4 q1.6 1.8 3.6 1.4 Z', f: 'white' }, { p: 'M10 15 V7.6 M12.6 12.6 V9' }, { r: [3.4, 19.6, 8, 2.8], rx: 1, f: 'dark' }],
+  trunk: [{ r: [1.8, 5, 20.4, 14], rx: 1.4, f: 'dark' }, { r: [5.4, 5, 2.6, 14], f: 'brass' }, { r: [16, 5, 2.6, 14], f: 'brass' }, { l: [1.8, 12, 22.2, 12] }, { r: [10.4, 10.4, 3.2, 3.4], f: 'steel' }],
+  rail: [{ r: [3, 5.5, 3.2, 13], rx: 1.4, f: 'red' }, { r: [6.9, 5.5, 3.2, 13], rx: 1.4, f: 'blue' }, { r: [10.8, 5.5, 3.2, 13], rx: 1.4, f: 'brass' }, { r: [14.7, 5.5, 3.2, 13], rx: 1.4, f: 'plum' }, { r: [18.2, 5.5, 3, 13], rx: 1.4, f: 'green' }, { l: [1, 12, 23, 12] }],
+  statue: [{ r: [3, 3, 18, 18], rx: 1, f: 'stone' }, { p: 'M5.6 17 q0-6 6.4-6 t6.4 6 Z', f: 'white' }, { c: [12, 9, 3.8], f: 'white' }],
+  column: [{ r: [2.8, 2.8, 18.4, 18.4], f: 'stone' }, { c: [12, 12, 7.4], f: 'white' }, { c: [12, 12, 4.8] }],
+  painting: [{ r: [2, 3.6, 20, 16.8], f: 'brass' }, { r: [4.6, 6.2, 14.8, 11.6], f: 'ice' }, { p: 'M4.6 17.8 l4.6-6 l3.4 3.8 l2.8-3 l4 5.2 Z', f: 'green' }, { c: [15.8, 9.2, 1.5], f: 'red' }],
+  till: [{ r: [1.5, 8.5, 21, 11], rx: 1, f: 'wood' }, { r: [6, 3.5, 12, 11], rx: 1, f: 'steel' }, { r: [8, 5.2, 8, 3], f: 'green' }, { p: 'M8.6 10.4 h1 M11.5 10.4 h1 M14.4 10.4 h1 M8.6 12.4 h1 M11.5 12.4 h1 M14.4 12.4 h1' }],
+  shelf: [{ r: [1.5, 5.5, 21, 13], f: 'steel' }, { r: [3.4, 7.4, 4.2, 9.2], f: 'pale' }, { r: [7.6, 7.4, 4.2, 9.2], f: 'wood' }, { r: [11.8, 7.4, 4.2, 9.2], f: 'pale' }, { r: [16, 7.4, 4.4, 9.2], f: 'wood' }, { p: 'M4.6 10 h1.8 M8.8 10 h1.8 M13 10 h1.8 M17.3 10 h1.8' }],
+  locker: [{ r: [2.5, 2.5, 19, 19], rx: 1, f: 'blue' }, { p: 'M8.8 2.5 v19 M15.2 2.5 v19' }, { p: 'M4.4 5.4 h2.4 M4.4 7.2 h2.4 M10.8 5.4 h2.4 M10.8 7.2 h2.4 M17.2 5.4 h2.4 M17.2 7.2 h2.4' }, { p: 'M7.2 12 v2 M13.6 12 v2 M20 12 v2' }],
+  ladder: [{ r: [5, 1.8, 2.8, 20.4], rx: 1.2, f: 'steel' }, { r: [16.2, 1.8, 2.8, 20.4], rx: 1.2, f: 'steel' }, { r: [7.8, 4.4, 8.4, 2.4], f: 'white' }, { r: [7.8, 8.8, 8.4, 2.4], f: 'white' }, { r: [7.8, 13.2, 8.4, 2.4], f: 'white' }, { r: [7.8, 17.6, 8.4, 2.4], f: 'white' }],
+  wheel: [{ p: 'M12 1 V23 M1 12 H23 M4.2 4.2 L19.8 19.8 M19.8 4.2 L4.2 19.8' }, { c: [12, 12, 8], f: 'wood' }, { c: [12, 12, 5.4], f: 'pale' }, { p: 'M12 6.6 V17.4 M6.6 12 H17.4 M8.2 8.2 l7.6 7.6 M15.8 8.2 l-7.6 7.6' }, { c: [12, 12, 2.2], f: 'brass' }],
+  crate: [{ r: [2.5, 2.5, 19, 19], rx: 1, f: 'wood' }, { p: 'M5.5 5.5 L18.5 18.5 M18.5 5.5 L5.5 18.5' }, { r: [5.5, 5.5, 13, 13] }],
+  bed: [{ r: [3.5, 1.8, 17, 20.4], rx: 1.6, f: 'dark' }, { r: [5, 3.2, 14, 17.6], rx: 1, f: 'white' }, { r: [6.8, 4.4, 10.4, 4], rx: 1.6, f: 'ice' }, { r: [5, 10, 14, 10.8], rx: 1, f: 'red' }, { l: [5, 12.6, 19, 12.6] }],
+  telescope: [{ c: [10.5, 14, 8], f: 'black' }, { c: [10.5, 14, 5.6], f: 'steel' }, { p: 'M8 13.4 L17.6 2.2 L22 6 L12.4 17.2 Z', f: 'white' }, { p: 'M16.2 3.8 l4.4 3.8' }, { c: [10.4, 15, 1.6], f: 'brass' }],
 };
 
 /** The icons the scenes actually use, for a test to compare against. */

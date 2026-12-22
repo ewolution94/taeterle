@@ -2,12 +2,12 @@
 <script lang="ts">
   import Face from './Face.svelte';
   import { GLYPHS } from '../lib/glyphs';
+  import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
   import { game, inProgress, isSolved, openCases, todaysCase, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
   import { ORDER } from '../../shared/shelf.mjs';
   import { sceneById } from '../../shared/scenes.mjs';
-  import { walls } from '../../shared/town.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { open = $bindable(false), id, lang }: { open?: boolean; id: string | null; lang: Lang } = $props();
@@ -50,10 +50,10 @@
     <div class="body">
       <div class="top">
         <div class="plan" style:width={`${SIZE}px`} style:height={`${SIZE}px`}>
-          <svg width={SIZE} height={SIZE} aria-hidden="true"><path d={walls(scene, SIZE)} /></svg>
+          <Floor {scene} />
           {#each scene.objects as object (object.cell)}
             <span style:left={`${(object.cell % scene.n) * u}px`} style:top={`${Math.floor(object.cell / scene.n) * u}px`} style:width={`${u}px`} style:height={`${u}px`}>
-              {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={14} />{/if}
+              {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={15} line={1.3} />{/if}
             </span>
           {/each}
         </div>
@@ -100,26 +100,13 @@
   .plan {
     position: relative;
     flex: none;
-    background: var(--sheet);
-    outline: 1.8px solid var(--ink);
-  }
-
-  .plan svg {
-    display: block;
-  }
-
-  .plan path {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 1.3;
-    stroke-linecap: square;
+    margin: 2px;
   }
 
   .plan span {
     position: absolute;
     display: grid;
     place-items: center;
-    color: var(--ink-2);
   }
 
   .about {

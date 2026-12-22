@@ -1,10 +1,11 @@
 <!--
-  The floor plan. One square per cell, walls where the room changes and a dotted hairline where it
-  doesn't — the way a plan is drawn. The column letters and row numbers sit outside the frame, so
+  The floor plan. Floor.svelte draws the rooms and the walls; on top of it is one button per square.
+  Everything on a square is sized by the square (`--c`), so the plan reads the same at any size. The column letters and row numbers sit outside the frame, so
   a statement like "in column C" can be read straight off it.
 -->
 <script lang="ts">
   import Face from './Face.svelte';
+  import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
   import { canStand, cycleMark, game, litCells, placeAt, liftFrom, theCase, theScene } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
@@ -47,12 +48,6 @@
     return map;
   });
 
-  // A wall inside the plan only; the frame around it draws the outside edge.
-  const wallRight = (cell: number) =>
-    !!scene && cell % n !== n - 1 && scene.room[cell] !== scene.room[cell + 1];
-  const wallBottom = (cell: number) =>
-    !!scene && cell < n * (n - 1) && scene.room[cell] !== scene.room[cell + n];
-
   function tap(cell: number) {
     if (game.notes) {
       cycleMark(cell);
@@ -87,6 +82,7 @@
       {#each { length: n } as _, r (r)}<span>{r + 1}</span>{/each}
     </div>
     <div class="board" role="grid" aria-label={scene.name}>
+      <Floor {scene} />
       {#each { length: n * n } as _, cell (cell)}
         {@const object = objectAt.get(cell)}
         {@const who = personAt.get(cell)}
@@ -96,15 +92,12 @@
           class={[
             'cell',
             {
-              'wall-r': wallRight(cell),
-              'wall-b': wallBottom(cell),
-              'edge-r': cell % n === n - 1,
-              'edge-b': cell >= n * (n - 1),
               lit: lit.has(cell) && !object,
               // With the help on, the lit squares say it; the ticks are for playing without.
               free: free && !game.notes && !game.assist,
               mine: game.picked !== null && game.at[game.picked] === cell,
               furniture: !!object,
+              found: who === kase.victim,
             },
           ]}
           role="gridcell"
@@ -124,7 +117,7 @@
           {:else if mark === 'out'}
             <span class="mark out" aria-hidden="true">✕</span>
           {:else if mark === 'maybe'}
-            <span class="mark maybe" aria-hidden="true">•</span>
+            <span class="mark maybe" aria-hidden="true"></span>
           {/if}
         </button>
       {/each}
@@ -133,122 +126,140 @@
 {/if}
 
 <style>
+  /* The building's own edge (terrace, deck, porch), wide enough to carry the letters and numbers. */
   .wrap {
+    --rim: clamp(19px, 4.6cqi, 42px);
     display: grid;
-    grid-template-columns: 15px 1fr;
-    grid-template-rows: 13px 1fr;
-    gap: 2px;
+    grid-template-columns: var(--rim) minmax(0, 1fr);
+    grid-template-rows: var(--rim) auto;
+    padding: 0 clamp(7px, 1.6cqi, 14px) clamp(7px, 1.6cqi, 14px) 0;
+    background: var(--paper);
+    border: 1.3px solid var(--ink);
+    border-radius: 3px;
+    box-shadow: 0 5px 14px -5px rgb(25 29 34 / 0.4);
   }
 
+  .cols,
+  .rows {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    font-size: clamp(10px, 2.2cqi, 16px);
+    line-height: 1;
+    color: var(--ink-2);
+  }
+
+  /* Clear of the outer wall, which stands half outside the squares. */
   .cols {
+    padding-bottom: calc(var(--rim) * 0.26);
     grid-column: 2;
     grid-row: 1;
-    display: grid;
     grid-template-columns: repeat(var(--n), 1fr);
-    font-size: 9.5px;
-    color: var(--ink-3);
-    text-align: center;
   }
 
   .rows {
+    padding-right: calc(var(--rim) * 0.26);
     grid-column: 1;
     grid-row: 2;
-    display: grid;
     grid-template-rows: repeat(var(--n), 1fr);
-    font-size: 9.5px;
-    color: var(--ink-3);
-    align-items: center;
-    justify-items: center;
   }
 
   .board {
     grid-column: 2;
     grid-row: 2;
+    container-type: inline-size;
+    position: relative;
     aspect-ratio: 1;
     display: grid;
     grid-template-columns: repeat(var(--n), 1fr);
     grid-template-rows: repeat(var(--n), 1fr);
-    border: 1.6px solid var(--ink);
-    background: var(--sheet);
-    /* A room's name may run past the square it starts in, but never past the frame. */
-    overflow: hidden;
   }
 
   .cell {
+    --c: calc(100cqi / var(--n));
     appearance: none;
     background: transparent;
     border: 0;
-    border-right: 0.5px dotted var(--line);
-    border-bottom: 0.5px dotted var(--line);
     padding: 0;
     position: relative;
     display: grid;
     place-items: center;
+    min-width: 0;
+    min-height: 0;
     color: inherit;
     font: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* The outer frame already draws the edge, so the last cell in a row or column adds none. */
-  .cell.edge-r {
-    border-right: 0;
+  /* A lamp switched on over the square: it has to show on wood as well as on tiles. */
+  .cell.lit::after {
+    content: '';
+    position: absolute;
+    inset: 7%;
+    border-radius: 3px;
+    background: rgb(255 215 72 / 0.72);
+    box-shadow: 0 0 0 1.5px rgb(166 112 0 / 0.75);
+    animation: lamp 180ms ease-out backwards;
   }
 
-  .cell.edge-b {
-    border-bottom: 0;
+  @keyframes lamp {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
   }
 
-  .cell.wall-r {
-    border-right: 1.6px solid var(--ink);
-  }
-
-  .cell.wall-b {
-    border-bottom: 1.6px solid var(--ink);
-  }
-
-  .cell.lit {
-    background: #f0dfae;
+  @media (hover: hover) {
+    .cell.lit:hover::after {
+      background: rgb(255 205 40 / 0.95);
+    }
   }
 
   /* No help: only what the rows, the columns and the furniture leave free, ticked in pencil. */
   .cell.free::after {
     content: '';
     position: absolute;
-    inset: 3px;
-    border: 1px dashed color-mix(in oklab, var(--blue) 34%, transparent);
-    border-radius: 2px;
+    inset: 9%;
+    border: 1.5px dashed color-mix(in oklab, var(--blue) 62%, transparent);
+    border-radius: 3px;
   }
 
   .cell.furniture {
     cursor: default;
   }
 
+  /* Where the body lay is taped off. */
+  .cell.found::before {
+    content: '';
+    position: absolute;
+    inset: 8.5%;
+    border: max(3px, calc(var(--c) * 0.055)) solid var(--red);
+    border-image: repeating-linear-gradient(45deg, var(--red) 0 6px, #fff 6px 12px) 4;
+  }
+
+  /* A name written on the floor, on a scrap of the paper it's drawn on. */
   .room {
     position: absolute;
-    top: 2px;
-    left: 3px;
-    font-size: 7.5px;
-    font-variation-settings: 'wdth' 78;
-    letter-spacing: 0.05em;
-    color: var(--ink-2);
-    text-align: left;
-    line-height: 1.1;
+    top: calc(var(--c) * 0.075);
+    left: calc(var(--c) * 0.075);
+    padding: 0 calc(var(--c) * 0.05);
+    font-size: clamp(6px, calc(var(--c) * 0.15), 14px);
+    font-variation-settings: 'wdth' 76;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    background: rgb(251 249 244 / 0.86);
+    border-radius: 1.5px;
+    line-height: 1.3;
     pointer-events: none;
     white-space: nowrap;
-    z-index: 1;
-    /* A halo in the sheet's colour, so a pencil tick under the name doesn't strike it through. */
-    text-shadow:
-      0 0 2px var(--sheet),
-      0 0 2px var(--sheet),
-      0 0 1px var(--sheet);
+    z-index: 2;
   }
 
   .obj {
-    color: var(--ink-2);
-    opacity: 0.75;
-    width: 54%;
+    width: 72%;
     display: grid;
+    filter: drop-shadow(1px 2px 1px rgb(25 29 34 / 0.28));
   }
 
   .obj :global(svg) {
@@ -260,41 +271,58 @@
   .tok {
     position: absolute;
     inset: 0;
+    z-index: 1;
     display: grid;
     justify-items: center;
-    align-content: end;
-    padding-bottom: 1px;
-    animation: land 200ms cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
+    align-content: center;
+    padding-top: calc(var(--c) * 0.05);
+    animation: land 220ms cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
   }
 
   .ph {
     width: 64%;
     aspect-ratio: 1;
+    border-radius: 50%;
+    filter: drop-shadow(1px 2px 2px rgb(25 29 34 / 0.35));
+  }
+
+  /* The room's name keeps its corner; whoever stands there moves down a little for it. */
+  .cell:has(.room) .tok {
+    align-content: end;
+    padding: 0 0 calc(var(--c) * 0.07);
+  }
+
+  .cell:has(.room) .ph {
+    width: 56%;
   }
 
   .nm {
-    max-width: 100%;
-    margin-top: 1px;
-    font-size: 8px;
-    line-height: 1.15;
+    max-width: 98%;
+    margin-top: calc(var(--c) * -0.035);
+    padding: 0 calc(var(--c) * 0.05);
+    font-size: clamp(7.2px, calc(var(--c) * 0.155), 15px);
+    line-height: 1.25;
     font-variation-settings: 'wdth' 74;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     overflow: hidden;
+    background: var(--sheet);
+    border-radius: 2px;
+    z-index: 1;
   }
 
   .tok.victim .nm,
   .tok.killer .nm {
-    color: var(--red);
+    background: var(--red);
+    color: #fff;
   }
 
   .tok.killer .ph {
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px var(--red);
+    box-shadow: 0 0 0 max(4px, calc(var(--c) * 0.07)) var(--red);
   }
 
   .cell.mine {
-    outline: 2px solid var(--ink);
-    outline-offset: -2px;
+    outline: 2.5px solid var(--ink);
+    outline-offset: -4px;
   }
 
   @keyframes land {
@@ -304,8 +332,16 @@
     }
   }
 
+  /* A pencil mark, in a ring of paper so no floor swallows it. */
   .mark {
-    font-size: 15px;
+    width: 46%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgb(251 249 244 / 0.8);
+    font-size: calc(var(--c) * 0.38);
+    font-weight: 600;
     line-height: 1;
     pointer-events: none;
   }
@@ -314,25 +350,11 @@
     color: var(--red);
   }
 
-  .mark.maybe {
-    color: var(--blue);
-    font-size: 19px;
-  }
-
-  @media (min-width: 860px) {
-    .cols,
-    .rows {
-      font-size: 12px;
-    }
-
-    .room {
-      font-size: 10px;
-      top: 4px;
-      left: 6px;
-    }
-
-    .nm {
-      font-size: 11px;
-    }
+  .mark.maybe::before {
+    content: '';
+    width: 38%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--blue);
   }
 </style>

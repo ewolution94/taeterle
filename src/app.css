@@ -69,6 +69,8 @@ body {
 
 #app {
   min-height: 100dvh;
+  /* A case's ground lies behind the page (z-index -1) but over the body's paper. */
+  isolation: isolate;
 }
 
 /* A label on the drawing: narrow, uppercase, letter-spaced — never body text. */

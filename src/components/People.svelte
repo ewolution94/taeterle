@@ -35,7 +35,9 @@
           return {
             icon: at >= 0 ? (object?.icon ?? null) : null,
             before: at >= 0 ? text.slice(0, at) : text,
-            after: at >= 0 ? text.slice(at) : '',
+            // Its first word stays with the symbol; the rest may wrap ("companion ladder").
+            noun: at >= 0 ? text.slice(at).split(' ')[0] : '',
+            after: at >= 0 ? text.slice(at).replace(/^\S+/, '') : '',
             full: clueText(clue, { scene, cast, lang }),
             state: stateOf(clue),
             // Somebody else's statement about the person who's picked: worth seeing at that moment.
@@ -89,7 +91,7 @@
           aria-label={[card.person.name, card.role, card.where, ...card.lines.map((l: { full: string }) => l.full)].filter(Boolean).join('. ')}
           onclick={() => pick(card.who)}
         >
-          <span class="face"><Face face={card.person.face} size={36} victim={card.victim} /></span>
+          <span class="face"><Face face={card.person.face} victim={card.victim} /></span>
           <span class="txt">
             <span class="top">
               <b class="lettered">{first(card.person.name)}</b>
@@ -99,8 +101,8 @@
             {#each card.lines as line, i (i)}
               <span class={['line', { done: line.state === 'holds', broken: line.state === 'broken' && game.assist, about: line.about }]}
                 >{line.before}{#if line.icon}<span class="thing"
-                    ><span class="glyph"><Glyph name={line.icon} size={14} /></span>{line.after}</span
-                  >{/if}{#if line.state === 'holds'}<span class="ok"><Icon name="check" size={11} /></span>{/if}</span
+                    ><span class="glyph"><Glyph name={line.icon} line={1.5} /></span>{line.noun}</span
+                  >{line.after}{/if}{#if line.state === 'holds'}<span class="ok"><Icon name="check" size={12} /></span>{/if}</span
               >
             {:else}
               <span class="line none">{card.victim ? t(lang, 'foundIn', { where: foundIn }) : t(lang, 'nothingSaid')}</span>
@@ -125,15 +127,22 @@
 {/if}
 
 <style>
+  /* Everything here is a share of `--row`, the height CaseView gives a card on this screen. */
   .people {
+    --text: clamp(13px, min(var(--row) * 0.19, 3.35vw), 20px);
+    --mug: clamp(36px, min(var(--row) * 0.68, 9.8vw), 82px);
     list-style: none;
-    margin: 8px 0 0;
+    width: 100%;
+    margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* A tall screen makes taller cards; on a short one 46 px is still a finger's width. */
-    grid-auto-rows: minmax(clamp(46px, calc((100svh - 100vw - 90px) / 4), 60px), auto);
-    gap: 5px;
+    /* The rows share the height there is; one with more to say takes its share from the others. */
+    grid-auto-rows: minmax(var(--low), auto);
+    align-content: stretch;
+    flex: 1 0 auto;
+    max-height: calc(var(--rows) * (112px + var(--gap)));
+    gap: var(--gap);
   }
 
   /* Six people leave the last field a row to itself. */
@@ -148,45 +157,51 @@
 
   .card {
     display: flex;
-    gap: 6px;
+    gap: calc(var(--text) * 0.5);
     align-items: center;
     width: 100%;
     min-width: 0;
-    padding: 3px 4px 3px 4px;
+    padding: 2px calc(var(--text) * 0.35) 2px calc(var(--text) * 0.4);
     text-align: left;
     background: var(--sheet);
-    border: 1.2px solid var(--line);
-    border-radius: 4px;
+    border: 1.3px solid var(--ink);
+    border-radius: 5px;
+    box-shadow: 0 2px 5px -2px rgb(25 29 34 / 0.35);
   }
 
   .card:disabled {
     cursor: default;
   }
 
+  /* On the plan already: the card lies flat, a shade darker than the ones still to do. */
   .card.placed {
-    background: transparent;
+    background: #ebe7dc;
+    border-color: rgb(25 29 34 / 0.38);
+    box-shadow: none;
   }
 
   .card.picked {
     border-color: var(--ink);
-    background: var(--lit);
-    box-shadow: 0 0 0 1px var(--ink);
+    background: #ffe48f;
+    box-shadow: 0 0 0 1.5px var(--ink);
   }
 
   .card.killer {
     border-color: var(--red);
-    box-shadow: 0 0 0 1px var(--red);
+    background: var(--sheet);
+    box-shadow: 0 0 0 1.5px var(--red);
   }
 
   .face {
     flex: 0 0 auto;
-    padding: 1.5px;
+    width: var(--mug);
+    height: var(--mug);
     line-height: 0;
     transition: scale 160ms ease-out;
   }
 
   .card.picked .face {
-    scale: 1.1;
+    scale: 1.08;
   }
 
   .txt {
@@ -205,15 +220,15 @@
 
   .top b {
     flex: 0 0 auto;
-    font-size: 10.5px;
-    letter-spacing: 0.04em;
+    font-size: calc(var(--text) * 0.83);
+    letter-spacing: 0.03em;
     line-height: 1.35;
   }
 
   .top small {
     flex: 1 1 0;
     min-width: 0;
-    font-size: 10px;
+    font-size: calc(var(--text) * 0.8);
     line-height: 1.35;
     font-family: 'Archivo', var(--ewo-sans);
     font-variation-settings: 'wdth' 80;
@@ -225,7 +240,7 @@
 
   .where {
     flex: 0 0 auto;
-    font-size: 10px;
+    font-size: calc(var(--text) * 0.8);
     color: var(--blue);
   }
 
@@ -238,19 +253,25 @@
   .line {
     font-family: 'Archivo', var(--ewo-sans);
     font-variation-settings: 'wdth' 82;
-    font-weight: 480;
-    font-size: 13px;
-    line-height: 1.2;
+    font-weight: 500;
+    font-size: var(--text);
+    line-height: 1.22;
     text-wrap: pretty;
   }
 
+  /* A wrapped statement shouldn't read on into the next one. */
+  .line + .line {
+    margin-top: 1.5px;
+  }
+
   .line.done {
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 
   .line.none {
-    color: var(--ink-3);
-    font-size: 11.5px;
+    color: var(--ink-2);
+    font-weight: 420;
+    font-size: calc(var(--text) * 0.9);
   }
 
   .line.broken {
@@ -261,8 +282,8 @@
 
   .line.about {
     color: var(--ink);
-    background: var(--lit);
-    box-shadow: 0 0 0 2px var(--lit);
+    background: #ffe48f;
+    box-shadow: 0 0 0 2px #ffe48f;
   }
 
   /* The symbol never stays behind at a line's end. */
@@ -272,38 +293,62 @@
 
   .glyph {
     display: inline-block;
-    vertical-align: -2.5px;
-    margin-right: 2px;
-    color: var(--ink-2);
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.28em;
+    margin: -0.1em 0.15em -0.1em 0;
+  }
+
+  .glyph :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .ok {
     display: inline-block;
     vertical-align: -1px;
-    margin-left: 3px;
+    margin-left: 4px;
     color: var(--blue);
   }
 
   .last :global(button.ruled) {
     min-height: 46px;
     padding: 0 8px;
+    font-size: clamp(12px, var(--text) * 0.95, 17px);
+  }
+
+  .last :global(button.ruled.quiet) {
+    background: var(--sheet);
+    border-color: var(--ink);
+  }
+
+  .last :global(button.ruled.case) {
+    animation: ready 420ms cubic-bezier(0.2, 1.5, 0.5, 1) backwards;
+  }
+
+  @keyframes ready {
+    from {
+      transform: scale(0.9);
+    }
   }
 
   .status {
     margin: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 7px;
-    border: 1.2px dashed var(--line);
-    border-radius: 4px;
-    font-size: 11.5px;
+    gap: calc(var(--text) * 0.7);
+    padding: 4px calc(var(--text) * 0.7);
+    border: 1.3px dashed rgb(25 29 34 / 0.45);
+    border-radius: 5px;
+    background: #f7f4ec;
+    font-size: calc(var(--text) * 0.92);
     line-height: 1.25;
     color: var(--ink-2);
   }
 
   .status b {
-    font-size: 13px;
+    font-size: calc(var(--text) * 1.15);
     font-weight: 500;
     color: var(--ink);
   }
@@ -313,49 +358,27 @@
     border-color: var(--red);
   }
 
-  /* Beside the plan there's room: one column, larger. */
-  @media (min-width: 860px) {
+  @media (hover: hover) {
+    .card:not(:disabled, .picked):hover {
+      background: #fff6d3;
+    }
+  }
+
+  /* Beside the plan: as tall as the plan, and one column where there's the height for it. */
+  @media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+    .people {
+      min-height: min(var(--plan), calc(var(--rows) * (124px + var(--gap))));
+      max-height: none;
+    }
+  }
+
+  @media (min-width: 640px) and (min-aspect-ratio: 1/1) and (min-height: 560.02px) {
     .people {
       grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: minmax(58px, auto);
-      gap: 7px;
-      margin-top: 0;
     }
 
     .last {
       grid-column: auto;
-    }
-
-    .card {
-      gap: 12px;
-      padding: 7px 12px 7px 9px;
-    }
-
-    .card:not(:disabled):hover {
-      border-color: var(--ink-2);
-    }
-
-    .top b {
-      font-size: 12px;
-    }
-
-    .top small {
-      font-size: 11.5px;
-    }
-
-    .where {
-      font-size: 11.5px;
-    }
-
-    .line,
-    .line.none {
-      font-size: 14px;
-      line-height: 1.35;
-    }
-
-    .status {
-      font-size: 13.5px;
-      padding: 8px 12px;
     }
   }
 </style>

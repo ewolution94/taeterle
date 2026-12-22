@@ -1,9 +1,13 @@
 <!--
-  One case, start to finish. On a phone it's one screen that doesn't scroll: the plan as wide as the
-  page, and everybody with their statements under it (People.svelte). On a laptop they stand side by
-  side.
+  One case, start to finish, on one screen that doesn't scroll: the plan and everybody with their
+  statements (People.svelte), on the ground the building stands on. Upright screens stack them, wide
+  ones put them side by side. Two lengths are worked out here from the screen: `--plan`, as large as
+  it gets with cards of an ordinary size, and `--row`, one card's share of the rest, which sizes the
+  text and the faces. The wordiest cases need more than that: stacked, the plan gives way for them;
+  side by side, the short cards do.
 -->
 <script lang="ts">
+  import Ground from './Ground.svelte';
   import Plan from './Plan.svelte';
   import People from './People.svelte';
   import Accuse from './Accuse.svelte';
@@ -11,7 +15,7 @@
   import LeaveDialog from './LeaveDialog.svelte';
   import Icon from './Icon.svelte';
   import { canUndo, game, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
-  import { goHome } from '../lib/leave.svelte';
+  import { goHome, leave } from '../lib/leave.svelte';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
@@ -35,12 +39,13 @@
 </script>
 
 {#if kase && scene}
-  <div class="sheet case">
+  <Ground ground={scene.ground} still={menu || accusing || leave.asking} />
+  <div class="case" style:--count={scene.cast.length + 1}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
       <div class="ttl">
         <b class="lettered">{scene.name}</b>
-        <span>{game.closed ? t(lang, 'closed') : difficultyName(lang, kase.difficulty)}</span>
+        <span>{game.closed ? t(lang, 'closed') : difficultyName(lang, kase.difficulty)} · {(lang === 'de' ? scene.whenDe : scene.whenEn).split(' · ').at(-1)}</span>
       </div>
       {#if !game.closed}
         <button class="plain tool" onclick={undo} disabled={!canUndo()} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
@@ -56,7 +61,7 @@
     </header>
 
     <div class="table">
-      <div class="plan"><Plan {lang} /></div>
+      <div class="slot"><div class="plan"><Plan {lang} /></div></div>
       <People {lang} onAccuse={openLineup} onAgain={playAgain} />
     </div>
   </div>
@@ -70,8 +75,18 @@
 
 <style>
   .case {
-    padding-inline: 10px;
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    --head: calc(48px + env(safe-area-inset-top));
+    --edge: 8px;
+    --gap: 6px;
+    --rows: 4;
+    /* What a card needs at least; the plan gives way for it on a short screen. Under 290 px its
+       squares would be too small to hit, and the page scrolls instead. */
+    --low: 49px;
+    /* Everything above, between and below that isn't plan or card. */
+    --air: calc(25px + env(safe-area-inset-bottom));
+    --plan: min(100vw - 2 * var(--edge), max(290px, 100svh - var(--head) - var(--rows) * (var(--low) + var(--gap)) - var(--air)));
+    --row: clamp(var(--low), (100svh - var(--head) - var(--plan) - var(--air)) / var(--rows) - var(--gap), 112px);
+    min-height: 100svh;
   }
 
   .head {
@@ -80,13 +95,10 @@
     z-index: 6;
     display: flex;
     align-items: center;
-    margin: 0 -10px 5px;
-    padding: calc(2px + env(safe-area-inset-top)) 5px 2px;
+    height: var(--head);
+    padding: env(safe-area-inset-top) max(5px, env(safe-area-inset-right)) 0 max(5px, env(safe-area-inset-left));
     background: var(--paper);
     border-bottom: 1.5px solid var(--ink);
-    /* The bar runs edge to edge, the way the sheet's own frame would. */
-    box-shadow: 0 0 0 100vmax var(--paper);
-    clip-path: inset(0 -100vmax);
   }
 
   .tool {
@@ -121,43 +133,131 @@
     font-size: 14.5px;
     font-variation-settings: 'wdth' 82;
     letter-spacing: 0.01em;
+  }
+
+  .ttl :is(b, span) {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .ttl span {
-    font-size: 11px;
+    display: block;
+    font-size: 11.5px;
     color: var(--ink-2);
   }
 
-  /* The plan gives way on a short screen (the browser's bars, a small phone), so the people below it
-     stay in view; under 280 px its squares would be too small to hit, and the page scrolls instead. */
-  .plan {
-    width: min(100%, max(280px, calc(100svh - 288px)));
-    margin: 0 auto;
+  .table {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--head));
+    gap: 8px;
+    padding: 8px var(--edge) calc(8px + env(safe-area-inset-bottom));
   }
 
-  @media (min-width: 860px) {
+  /* Takes all the height the cards leave, up to the screen's width; the plan is the largest square in it. */
+  .slot {
+    flex: 1000 1 0;
+    min-height: 280px;
+    max-height: min(calc(100vw - 2 * var(--edge)), var(--plan));
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+
+  .plan {
+    container-type: inline-size;
+    width: min(100cqw, 100cqh);
+    animation: enter 340ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+
+  /* Stepping closer, from the building on the map to the plan of it. */
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plan {
+      animation: none;
+    }
+  }
+
+  /* A tablet held upright: larger cards, and the plan a little smaller for them. */
+  @media (min-width: 600px) {
     .case {
-      max-width: 1080px;
-      padding-inline: 24px;
+      --edge: 18px;
+      --gap: 9px;
+      --low: 74px;
+      --air: calc(38px + env(safe-area-inset-bottom));
     }
 
-    .head {
-      margin-bottom: 18px;
-      padding: 8px 5px;
+    .table {
+      gap: 14px;
+      padding-top: 14px;
+    }
+
+    .tool {
+      width: 48px;
+    }
+
+    .ttl b {
+      font-size: 17px;
+    }
+
+    .ttl span {
+      font-size: 13px;
+    }
+  }
+
+  @media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+    .case {
+      --head: calc(56px + env(safe-area-inset-top));
+      --rows: var(--count);
+      --low: 48px;
+      --plan: min(100svh - var(--head) - 28px - env(safe-area-inset-bottom), 100vw - 356px);
+      --row: clamp(var(--low), var(--plan) / var(--rows) - var(--gap), 124px);
+    }
+
+    .slot {
+      height: var(--plan);
+      max-height: none;
     }
 
     .table {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 380px;
-      gap: 28px;
-      align-items: start;
+      grid-template-columns: var(--plan) minmax(0, 640px);
+      justify-content: center;
+      align-items: center;
+      gap: clamp(14px, 2.4vw, 44px);
+      padding-block: 14px calc(14px + env(safe-area-inset-bottom));
+      padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right));
+    }
+  }
+
+  /* A phone on its side: no height to give away, so the cards stand two by two. */
+  @media (min-width: 640px) and (min-aspect-ratio: 1/1) and (max-height: 560px) {
+    .case {
+      --head: calc(44px + env(safe-area-inset-top));
+      --edge: 12px;
+      --gap: 6px;
+      --rows: 4;
+      --low: 46px;
+      --plan: min(100svh - var(--head) - 14px - env(safe-area-inset-bottom), 100vw - 356px);
     }
 
-    .plan {
-      width: min(100%, calc(100svh - 110px));
+    .table {
+      padding-block: 7px calc(7px + env(safe-area-inset-bottom));
+    }
+
+    .ttl b {
+      font-size: 14.5px;
+    }
+
+    .ttl span {
+      font-size: 11.5px;
     }
   }
 </style>

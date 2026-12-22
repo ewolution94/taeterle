@@ -19,6 +19,10 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
   the furniture with the square it stands on, and the people who were there. Rooms and objects
   carry their own prepositional phrase ("in der Küche", "neben dem Herd"), because German articles
   can't be assembled from a bare noun.
+- **`shared/floorplan.mjs`** — a scene's plan as paths: rooms, walls, windows, the lines between
+  squares. `src/components/Floor.svelte` lays each room's floor (`floor` in `shared/scenes.mjs`, never
+  the same next door), `Ground.svelte` what the building stands on (`ground`). `CaseView.svelte` works
+  out the layout from the screen: stacked upright, side by side on anything wide, always one screen.
 - **`shared/town.mjs`** — the site plan the home page is: where each scene's building stands, on a
   tall sheet for a phone and a wide one for a laptop, with roads, trees and the bay. Numbers and
   paths only; `src/components/Town.svelte` draws them, and what moves is its own layer of transforms.

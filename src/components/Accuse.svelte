@@ -186,4 +186,22 @@
   .wide {
     width: 100%;
   }
+
+  @media (min-width: 640px) {
+    .sheetwrap {
+      align-items: center;
+      align-content: center;
+    }
+  }
+
+  /* A phone on its side: everybody in one row, or the button falls off the screen. */
+  @media (min-width: 640px) and (max-height: 480px) {
+    .card {
+      max-width: 700px;
+    }
+
+    .lineup {
+      grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    }
+  }
 </style>
