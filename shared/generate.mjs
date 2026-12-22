@@ -12,7 +12,7 @@
 // Random, but never surprising: the generator takes a seed, so the same seed always makes the
 // same case and `tools/cases.mjs` can be run again without the whole shelf changing.
 
-import { COLS, beside, colOf, rowOf, roomOf } from './clues.mjs';
+import { COLS, allowsUnary, beside, colOf, isUnary, rowOf, roomOf } from './clues.mjs';
 import { countSolutions, deduce, difficultyOf, killerOf, openCells } from './solve.mjs';
 
 /** A small, fast, seeded generator. The same seed gives the same case, on any machine. */
@@ -175,6 +175,30 @@ function readsWell(clues, castSize, victim) {
   return true;
 }
 
+/**
+ * Does the case name its killer before anybody is placed? The victim is on the plan from the start,
+ * and only the killer is in that room. So nobody's own statements may leave them nowhere but the
+ * victim's room ("beside the bookcase", with the body in the library), no statement may put somebody
+ * in the same room as the victim, and at least two people have to be possible there: with one, the
+ * others' cards rule themselves out and the name is left over.
+ */
+export function givesAway(scene, kase) {
+  const castSize = scene.cast.length;
+  const body = kase.solution[kase.victim];
+  const room = roomOf(scene, body);
+  if (kase.clues.some((c) => c.kind === 'same' && (c.who === kase.victim || c.other === kase.victim))) return true;
+  const free = openCells(scene).filter((c) => rowOf(scene, c) !== rowOf(scene, body) && colOf(scene, c) !== colOf(scene, body));
+  let possible = 0;
+  for (let p = 0; p < castSize; p++) {
+    if (p === kase.victim) continue;
+    const mine = kase.clues.filter((c) => c.who === p && isUnary(c));
+    const cells = free.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)));
+    if (cells.every((cell) => roomOf(scene, cell) === room)) return true;
+    if (cells.some((cell) => roomOf(scene, cell) === room)) possible++;
+  }
+  return possible < 2;
+}
+
 /** Everyone in one room is no scene; so is a scene with most of its rooms empty. */
 function spreadOut(scene, castSize, pos) {
   const counts = scene.rooms.map((_, r) => {
@@ -216,6 +240,7 @@ export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps
     if (!final.exhausted || final.count !== 1) continue;
     const level = difficultyOf(scene, castSize, given.concat(clues));
     if (difficulty && level !== difficulty) continue;
+    if (givesAway(scene, { victim, solution: pos, clues })) continue;
     return {
       scene: scene.id,
       seed,
@@ -241,6 +266,7 @@ export function checkCase(scene, kase) {
   if (!kase.solution.every((c) => open.has(c))) problems.push('somebody stands on an object');
   if (killerOf(scene, kase.solution, kase.victim) !== kase.killer) problems.push('the killer is not the one alone with the victim');
   if (kase.clues.some((c) => c.who === kase.victim && PLACE.has(c.kind))) problems.push('a statement says where the victim is, which the plan already shows');
+  if (givesAway(scene, kase)) problems.push('the killer can be named before anybody is placed');
   const played = asPlayed(scene, kase);
   const found = countSolutions(scene, castSize, played, 2);
   if (found.count !== 1) problems.push(found.count === 0 ? 'the statements contradict each other' : 'more than one answer fits');

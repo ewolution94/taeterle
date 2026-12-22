@@ -42,8 +42,12 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
   which is what a hard case is.
 - **`shared/shelf.mjs`** — which case is today's: the same one for everybody, a new one each day.
 
+A case also has to keep its secret: the victim is on the plan from the start, so `givesAway` turns down
+any where the killer can be named before anybody is placed: at least two people have to be possible.
+
 The cases are generated once (`npm run cases`) and shipped as `public/cases.json`, so a phone never
-runs the generator. `tools/verify-cases.mjs` re-solves every one of them, and CI fails if any has no
+runs the generator. Running it again only mends: a sound case stays, one that fails `checkCase` is
+replaced under its id with a new `rev`, and the app drops plans left open on the case before it. `tools/verify-cases.mjs` re-solves every one of them, and CI fails if any has no
 answer or more than one — a case a person cannot solve is the one bug this app can't live with.
 
 ### The app
@@ -72,7 +76,7 @@ npm run build && npm start   # the production server, http://localhost:8211
 | `npm run check` | svelte-check |
 | `npm test` | the fast unit tests (what CI runs) |
 | `npm run test:sim` | the generator over hundreds of seeds; minutes, not seconds — run it before a push that touches the rules, the clues or the scenes |
-| `npm run cases` | rebuilds `public/cases.json` from the generator |
+| `npm run cases` | replaces the cases in `public/cases.json` that fail the checks, and fills gaps |
 
 ## Deploy
 

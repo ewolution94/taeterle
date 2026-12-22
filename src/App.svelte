@@ -3,7 +3,7 @@
   import Home from './components/Home.svelte';
   import CaseView from './components/CaseView.svelte';
   import Settings from './components/Settings.svelte';
-  import { game, type Shelf } from './lib/game.svelte';
+  import { game, openShelf, type Shelf } from './lib/game.svelte';
   import { arrive, onPopState } from './lib/leave.svelte';
   import { i18n } from './lib/i18n.svelte';
 
@@ -19,7 +19,7 @@
       try {
         const response = await fetch('/cases.json');
         if (!response.ok) throw new Error(String(response.status));
-        game.shelf = (await response.json()) as Shelf;
+        openShelf((await response.json()) as Shelf);
         // A case opened from a link, so one can be shared: /#mirabeau-e1
         arrive();
       } catch {

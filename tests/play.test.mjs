@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { sceneById, scenes } from '../shared/scenes.mjs';
 import { KINDS, clueShort } from '../shared/clues.mjs';
-import { canStandAt, clueState, samePlan, squaresFor, untouched } from '../shared/play.mjs';
+import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched } from '../shared/play.mjs';
 import { emblemRanges } from '../vendor/ewo/elements/emblem-core.js';
 
 const { cases } = JSON.parse(await readFile(new URL('../public/cases.json', import.meta.url), 'utf8'));
@@ -75,4 +75,11 @@ test('everybody has a face the emblem can draw, and nobody in a scene looks like
     const looks = scene.cast.map((p) => p.face.slice(0, 3).join());
     assert.equal(new Set(looks).size, looks.length, `${scene.id}: two people look alike`);
   }
+});
+
+test('a plan belongs to the case it was made on, not to one that took its place', () => {
+  assert.equal(planFits({ at: [], marks: {} }, { id: 'a' }), true, 'neither has been replaced');
+  assert.equal(planFits({ at: [], marks: {} }, { id: 'a', rev: 3 }), false, 'the case is a new one');
+  assert.equal(planFits({ at: [], marks: {}, rev: 3 }, { id: 'a', rev: 3 }), true);
+  assert.equal(planFits({ at: [], marks: {}, rev: 3 }, { id: 'a', rev: 4 }), false, 'replaced again');
 });

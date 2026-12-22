@@ -46,6 +46,13 @@ export function samePlan(a, b) {
   return keys.length === Object.keys(b.marks).length && keys.every((k) => a.marks[k] === b.marks[k]);
 }
 
+/**
+ * Is this plan about the case as it is now? A case can be replaced under its own id (tools/cases.mjs);
+ * its `rev` moves on then, and a plan somebody left open belongs to the puzzle before it. The first
+ * cases and their plans carry no `rev`.
+ */
+export const planFits = (plan, kase) => (plan.rev ?? 0) === (kase.rev ?? 0);
+
 /** Nothing on it yet but the victim, who is there from the start. */
 export const untouched = (plan, victim) =>
   plan.at.every((c, p) => p === victim || c < 0) && Object.keys(plan.marks).length === 0;

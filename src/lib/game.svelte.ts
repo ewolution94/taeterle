@@ -9,7 +9,7 @@
 import { sceneById } from '../../shared/scenes.mjs';
 import { holds } from '../../shared/clues.mjs';
 import { killerOf } from '../../shared/solve.mjs';
-import { canStandAt, clueState, samePlan, squaresFor, untouched } from '../../shared/play.mjs';
+import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched } from '../../shared/play.mjs';
 import { caseOfTheDay } from '../../shared/shelf.mjs';
 import { assistFor } from './defaults';
 
@@ -29,6 +29,8 @@ export interface Clue {
 
 export interface Case {
   id: string;
+  /** Set when the case was replaced under its id: the shelf's version then. */
+  rev?: number;
   scene: string;
   difficulty: 'easy' | 'medium' | 'hard';
   seed: number;
@@ -49,6 +51,8 @@ export interface Progress {
   marks: Record<number, Mark>;
   /** When it was last touched, for the order of the cases somebody left open. */
   when?: number;
+  /** The `rev` of the case it was made on. */
+  rev?: number;
 }
 
 // v2 (2026-12-22): the shelf was generated again with the victim's square as a given, so every
@@ -115,6 +119,21 @@ let base = $state.raw<Progress | null>(null);
 /** The plans before this one, for Undo. */
 let past = $state.raw<Progress[]>([]);
 
+/** The cases have arrived. A plan on a case that has been replaced since can't be finished any more. */
+export function openShelf(shelf: Shelf) {
+  let gone = false;
+  for (const kase of shelf.cases) {
+    for (const plans of [saved.progress, saved.saves]) {
+      const plan = plans[kase.id];
+      if (!plan || planFits(plan, kase)) continue;
+      delete plans[kase.id];
+      gone = true;
+    }
+  }
+  if (gone) keep();
+  game.shelf = shelf;
+}
+
 export const theCase = () => game.shelf?.cases.find((k) => k.id === game.caseId) ?? null;
 export const theScene = () => {
   const kase = theCase();
@@ -149,8 +168,8 @@ function emptyPlan(kase: Case): Progress {
   return { at, marks: {} };
 }
 
-const copy = (plan: Progress): Progress => ({ at: plan.at.slice(), marks: { ...plan.marks }, when: plan.when });
-const current = (): Progress => ({ at: game.at.slice(), marks: { ...game.marks }, when: Date.now() });
+const copy = (plan: Progress): Progress => ({ at: plan.at.slice(), marks: { ...plan.marks }, when: plan.when, rev: plan.rev });
+const current = (): Progress => ({ at: game.at.slice(), marks: { ...game.marks }, when: Date.now(), rev: theCase()?.rev });
 
 function show(plan: Progress) {
   game.at = plan.at.slice();
