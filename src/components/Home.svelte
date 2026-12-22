@@ -51,6 +51,7 @@
 {/snippet}
 
 <div class="home">
+  <div class="top" aria-hidden="true"></div>
   <header>
     <div class="block">
       <b class="lettered">Täterle</b>
@@ -111,6 +112,33 @@
     position: relative;
     min-height: 100dvh;
     overflow: clip;
+  }
+
+  /* Installed on an iPhone, iOS blurs whatever reaches the top edge, the title and the icons with it,
+     unless a bar of one solid colour spans that edge (learnings/ios-and-webkit.md). This is the bar, as
+     low as the header's own margin; under it the map fades out behind the title instead. */
+  .top {
+    display: none;
+  }
+
+  @media (hover: none) {
+    .top {
+      display: block;
+      position: fixed;
+      z-index: 2;
+      inset: 0 0 auto;
+      height: calc(12px + env(safe-area-inset-top));
+      background-color: var(--paper);
+    }
+
+    .top::after {
+      content: '';
+      position: absolute;
+      inset: 100% 0 auto;
+      height: 56px;
+      background: linear-gradient(var(--paper), transparent);
+      pointer-events: none;
+    }
   }
 
   header {

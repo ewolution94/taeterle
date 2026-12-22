@@ -66,9 +66,24 @@
     z-index: 40;
     display: grid;
     place-items: end center;
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .sheetwrap::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
     background: color-mix(in oklab, #191d22 34%, transparent);
     backdrop-filter: blur(2.5px);
-    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+    mask-image: var(--shade);
+    animation: dim 200ms ease-out backwards;
+  }
+
+  @keyframes dim {
+    from {
+      opacity: 0;
+    }
   }
 
   .card {

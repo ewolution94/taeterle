@@ -72,6 +72,24 @@
     if (hot === id) hot = null;
   };
 
+  /** A finger has no hover, and one that lands on a building may only want to scroll: it's picked up on
+      the tap itself, seen for a moment, and lies there in colour until its sheet is closed again. */
+  let finger = false;
+  let held = false;
+  function pick(id: string) {
+    if (!finger) return onpick(id);
+    hot = id;
+    setTimeout(() => {
+      held = true;
+      onpick(id);
+    }, 170);
+  }
+  $effect(() => {
+    if (still || !held) return;
+    held = false;
+    hot = null;
+  });
+
   const floorOf = (scene: Scene, room: number) => (FLOORS[scene.rooms[room].floor] ?? FLOORS.wood).base;
 
   /** Up off the sheet and back down again, from wherever it is at that moment. */
@@ -310,9 +328,10 @@
       style:width={`${(box.w / sheet.w) * 100}%`}
       style:height={`${(box.h / sheet.h) * 100}%`}
       aria-label={`${sceneName(scene, lang)}, ${isLarge(scene) ? `${t(lang, 'large')}, ` : ''}${total > 0 && done === total ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total })}${today?.scene === scene.id && !todayDone ? `, ${t(lang, 'today')}` : ''}`}
-      onclick={() => onpick(scene.id)}
-      onpointerenter={() => (hot = scene.id)}
-      onpointerleave={() => cool(scene.id)}
+      onclick={() => pick(scene.id)}
+      onpointerdown={(event) => (finger = event.pointerType === 'touch')}
+      onpointerenter={(event) => event.pointerType !== 'touch' && (hot = scene.id)}
+      onpointerleave={(event) => event.pointerType !== 'touch' && cool(scene.id)}
       onfocus={(event) => event.currentTarget.matches(':focus-visible') && (hot = scene.id)}
       onblur={() => cool(scene.id)}
     ></button>

@@ -50,6 +50,8 @@
 
   dialog::backdrop {
     background: color-mix(in oklab, #191d22 42%, transparent);
+    mask-image: var(--shade);
+    animation: dim 200ms ease-out backwards;
   }
 
   dialog[open] {
@@ -78,6 +80,12 @@
     font-size: 13.5px;
     line-height: 1.45;
     color: var(--ink-2);
+  }
+
+  @keyframes dim {
+    from {
+      opacity: 0;
+    }
   }
 
   @keyframes rise {

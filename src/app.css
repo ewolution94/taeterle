@@ -43,12 +43,31 @@
   /* Under the pointer: lamplight on the paper. The picked card's yellow, a shade paler. */
   --lit: #ffedb0;
 
+  /* The same light under a finger, a shade stronger: it's only there for a moment. */
+  --spot: #ffdf80;
+
+  /* What dims the page under a sheet or a question. On a phone it comes in from the top, so the strip
+     behind the clock stays paper: iOS colours that strip itself, from what it finds at the top edge,
+     and changes it a quarter of a second after the page. */
+  --shade: none;
+
   /* The lettering: narrow capitals, as on a drawing. */
   --plan-label: 600 'Archivo';
 }
 
 * {
   box-sizing: border-box;
+}
+
+@media (hover: none) and (max-width: 719px) {
+  :root {
+    --shade: linear-gradient(transparent, #000 14px);
+  }
+}
+
+/* iOS lays a grey box over whatever is tapped; every control here answers in its own way instead. */
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -171,8 +190,58 @@ button.plain {
   }
 }
 
-button.plain:is(.tool, .help):not(:disabled, .on):active {
-  background: #ffe48f;
+@media (hover: hover) {
+  button.plain:is(.tool, .help):not(:disabled, .on):active {
+    background: #ffe48f;
+  }
+}
+
+/* Under a finger: a round spot of the same light, there at once and gone slowly. The pencil keeps its
+   spot, in blue, for as long as it's out. `data-pressed` is Folio's pressFeedback. */
+@media (hover: none) {
+  button.plain:is(.tool, .help) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  button.plain:is(.tool, .help)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+    border-radius: 50%;
+    background: var(--spot);
+    opacity: 0;
+    scale: 0.55;
+    transition:
+      opacity 360ms ease-out,
+      scale 360ms ease-out,
+      background-color 160ms ease-out;
+  }
+
+  button.plain:is(.tool, .help)[data-pressed] {
+    opacity: 1;
+  }
+
+  button.plain:is(.tool, .help)[data-pressed]::before {
+    opacity: 1;
+    scale: 1;
+    transition-duration: 90ms;
+  }
+
+  button.plain.tool.on {
+    background: none;
+  }
+
+  button.plain.tool.on::before {
+    opacity: 1;
+    scale: 1;
+    background: var(--blue);
+  }
 }
 
 /* The page is one sheet, held to a readable width on a laptop and full bleed on a phone. */

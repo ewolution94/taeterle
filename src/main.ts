@@ -3,8 +3,8 @@
 import './fonts.css';
 import './app.css';
 // Folio's shared elements (vendor/ewo); each defines itself once.
-import '../vendor/ewo/elements/sheet.js';
-import '../vendor/ewo/elements/settings-button.js';
+import { EwoSheet } from '../vendor/ewo/elements/sheet.js';
+import { EwoSettingsButton } from '../vendor/ewo/elements/settings-button.js';
 import '../vendor/ewo/elements/segmented.js';
 import '../vendor/ewo/elements/switch.js';
 import '../vendor/ewo/elements/emblem.js';
@@ -17,6 +17,29 @@ import App from './App.svelte';
 import { loadCensus } from './lib/census';
 
 pressFeedback({ preset: 'calm' });
+
+// Two things app.css can't reach inside Folio's elements, added before the first one is made: the
+// sheets' shade comes in from the top (--shade), and under a finger the settings button gets the same
+// round spot of light as its neighbour, instead of a grey pill that stays.
+function extend(element: unknown, css: string) {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  (element as { styles: CSSStyleSheet[] }).styles.push(sheet);
+}
+extend(EwoSheet, 'dialog::backdrop { -webkit-mask-image: var(--shade); mask-image: var(--shade); }');
+extend(
+  EwoSettingsButton,
+  `@media (hover: none) {
+    button { position: relative; isolation: isolate; }
+    button, button:hover { background: none; color: var(--ewo-fg-2); }
+    button::before {
+      content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 38px; height: 38px;
+      margin: -19px 0 0 -19px; border-radius: 50%; background: var(--spot); opacity: 0; scale: 0.55;
+      transition: opacity 360ms ease-out, scale 360ms ease-out;
+    }
+    button[data-pressed]::before { opacity: 1; scale: 1; transition-duration: 90ms; }
+  }`,
+);
 
 function start() {
   mount(App, { target: document.getElementById('app')! });
