@@ -12,12 +12,14 @@ import { pressFeedback } from '../vendor/ewo/elements/press.js';
 
 import { mount } from 'svelte';
 import App from './App.svelte';
+import { loadCensus } from './lib/census';
 
 pressFeedback({ preset: 'calm' });
 
 function start() {
   mount(App, { target: document.getElementById('app')! });
   requestAnimationFrame(() => dispatchEvent(new Event('splash:ready')));
+  loadCensus();
 }
 
 // Installed, the app opens on the splash screen (index.html, switched on by public/boot.js; written
