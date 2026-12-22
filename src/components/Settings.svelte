@@ -1,16 +1,31 @@
 <!--
-  Settings, the family's way (plans/settings-alignment.md): Folio's ewo-sheet, opened from the
-  title block's ewo-settings-button. Täterle is light only — a floor plan is paper — so there is
-  no theme; the language, what the app keeps, and then the feedback button. How to play is Help.svelte.
+  Settings, the family's way (plans/settings-alignment.md): Folio's ewo-sheet, the same one from the map
+  and from a case, where what belongs to the case comes first. Täterle is light only — a floor plan is
+  paper — so there is no theme; the help, the language, what the app keeps, and then the feedback
+  button. How to play is Help.svelte.
 -->
 <script lang="ts">
   import LanguageRow from './LanguageRow.svelte';
   import { i18n } from '../lib/i18n.svelte';
+  import { checkPlan, game, setAssist } from '../lib/game.svelte';
   import { t } from '../lib/i18n';
+  import { toast } from '../../vendor/ewo/elements/toaster.js';
 
-  let { open = $bindable(false) }: { open?: boolean } = $props();
+  let { open = $bindable(false), onHelp }: { open?: boolean; onHelp: () => void } = $props();
 
   const lang = $derived(i18n.lang);
+
+  function check() {
+    open = false;
+    const { broken, complete } = checkPlan();
+    if (broken) toast(broken === 1 ? t(lang, 'brokenOne') : t(lang, 'brokenMany', { n: broken }), { tone: 'bad', duration: 3600 });
+    else toast(t(lang, complete ? 'planRight' : 'soFar'), { tone: 'ok', duration: 3600 });
+  }
+
+  function help() {
+    open = false;
+    onHelp();
+  }
 </script>
 
 <ewo-sheet
@@ -21,7 +36,25 @@
 >
   <span slot="heading">{t(lang, 'settings')}</span>
 
+  {#if game.caseId}
+    <section>
+      <h3 class="label">{t(lang, 'thisCase')}</h3>
+      <div class="acts">
+        {#if !game.closed}<button class="ruled" onclick={check}>{t(lang, 'checkPlan')}</button>{/if}
+        <button class="ruled" onclick={help}>{t(lang, 'howTo')}</button>
+      </div>
+    </section>
+    <div class="rule"></div>
+  {/if}
+
   <section>
+    <div class="row">
+      <span>
+        <b>{t(lang, 'assist')}</b>
+        <small>{t(lang, 'assistWhat')}</small>
+      </span>
+      <ewo-switch checked={game.assist} aria-label={t(lang, 'assist')} onchange={(event) => setAssist(event.detail.checked)}></ewo-switch>
+    </div>
     <LanguageRow />
   </section>
 
@@ -44,6 +77,36 @@
     flex-direction: column;
     gap: 14px;
     padding: 4px 0 8px;
+  }
+
+  .acts {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 8px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .row span {
+    display: grid;
+    gap: 2px;
+  }
+
+  .row b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .row small {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
   }
 
   .label {

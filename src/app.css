@@ -244,6 +244,11 @@ button.plain {
   }
 }
 
+/* What just happened is said under the header, beside the button that did it, not over the cards. */
+ewo-toaster {
+  inset: calc(env(safe-area-inset-top) + 54px) 0 auto;
+}
+
 /* The page is one sheet, held to a readable width on a laptop and full bleed on a phone. */
 .sheet {
   max-width: 460px;

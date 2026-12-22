@@ -64,7 +64,6 @@
 
   /** What to do next, in the field at the end. */
   const hint = $derived.by(() => {
-    if (game.said) return t(lang, game.said);
     if (game.picked !== null && scene) return t(lang, 'tapSquare', { name: first(scene.cast[game.picked].name) });
     return t(lang, 'pickSomeone');
   });
@@ -98,7 +97,7 @@
               {#if card.where}<span class="where mono">{card.where}</span>{/if}
             </span>
             {#each card.lines as line, i (i)}
-              <span class={['line', { done: line.state === 'holds', broken: line.state === 'broken' && game.assist, about: line.about }]}
+              <span class={['line', { done: line.state === 'holds', broken: line.state === 'broken' && (game.assist || game.checked), about: line.about }]}
                 >{line.before}{#if line.icon}<span class="thing"
                     ><span class="glyph"><Glyph name={line.icon} line={1.5} /></span>{line.noun}</span
                   >{line.after}{/if}{#if line.state === 'holds'}<span class="ok"><Icon name="check" size={11} /></span>{/if}</span
@@ -113,11 +112,11 @@
     <li class="last">
       {#if game.closed}
         <button class="ruled quiet" onclick={onAgain}>{t(lang, 'again')}</button>
-      {:else if everybodyPlaced() && !game.said && !game.notes && game.picked === null}
+      {:else if everybodyPlaced() && !game.notes && game.picked === null}
         <button class="ruled case" onclick={onAccuse}>{t(lang, 'accuse')}</button>
       {:else}
-        <p class={['status', { drawing: game.notes && !game.said, warn: game.said === 'wrongPlan' || game.said === 'notEverybody' }]} aria-live="polite">
-          {#if game.notes && !game.said}
+        <p class={['status', { drawing: game.notes }]} aria-live="polite">
+          {#if game.notes}
             <span class="pencil"><Icon name="pencil" /></span>
             <span class="legend">
               <span><i class="out">✕</i>{t(lang, 'legendOut')}</span>
@@ -400,11 +399,6 @@
 
   .legend .maybe {
     color: var(--blue);
-  }
-
-  .status.warn {
-    color: var(--red);
-    border-color: var(--red);
   }
 
   @media (hover: hover) {

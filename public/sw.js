@@ -27,6 +27,12 @@ const MINE = [SHELL, ASSETS];
 const SHELL_URL = '/';
 
 /**
+ * What the page fetches once it runs, so its HTML doesn't name it. Without the cases a device that had
+ * been online once opened the app offline and found nothing to play (2026-12-22).
+ */
+const DATA = ['/cases.json'];
+
+/**
  * The shell, plus the files it names, plus the fonts its stylesheet names. Reading them back
  * out of the HTML is what lets the *first* visit survive going offline: the page's own
  * requests on that visit happen before this worker controls it.
@@ -44,7 +50,7 @@ async function precacheShell() {
     .filter((href) => !href.startsWith('/splash/'));
   const assets = await caches.open(ASSETS);
   await Promise.all(
-    [...new Set(named)].map(async (href) => {
+    [...new Set([...DATA, ...named])].map(async (href) => {
       try {
         const file = await fetch(href, { cache: 'reload' });
         if (!storable(file)) return;

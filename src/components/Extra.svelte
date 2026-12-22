@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import Face from './Face.svelte';
+  import Icon from './Icon.svelte';
   import { game, isSolved, solvedCount, solvedIds, theCase, theScene, todaysCase, type Case } from '../lib/game.svelte';
   import { goHome, swap } from '../lib/leave.svelte';
   import { nextAfter } from '../../shared/shelf.mjs';
@@ -80,7 +81,9 @@
 >
   {#if kase && scene}
     {@const killer = scene.cast[kase.killer]}
-    <div class="room">
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -- a tap beside the paper; Esc and the ✕ do the same -->
+    <div class="room" onclick={(e) => e.target === e.currentTarget && onClose()}>
+      <button class="plain close" onclick={onClose} aria-label={t(lang, 'seePlan')} title={t(lang, 'seePlan')}><Icon name="close" size={18} /></button>
       <article>
         <header>
           <b class="lettered">{t(lang, 'extra')}</b>
@@ -177,6 +180,27 @@
     gap: 14px;
     padding: calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom))
       max(14px, env(safe-area-inset-left));
+  }
+
+  /* On the dark around the paper, in the corner where every sheet has its own. */
+  .close {
+    position: fixed;
+    z-index: 2;
+    top: calc(12px + env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sheet);
+    color: var(--ink);
+  }
+
+  @media (hover: hover) {
+    .close:hover {
+      background: var(--lit);
+    }
   }
 
   article {

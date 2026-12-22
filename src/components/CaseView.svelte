@@ -13,26 +13,22 @@
   import Plan from './Plan.svelte';
   import People from './People.svelte';
   import Accuse from './Accuse.svelte';
-  import CaseMenu from './CaseMenu.svelte';
-  import Help from './Help.svelte';
   import Extra from './Extra.svelte';
   import PencilSheet from './PencilSheet.svelte';
-  import Ask from './Ask.svelte';
   import LeaveDialog from './LeaveDialog.svelte';
+  import ResetDialog from './ResetDialog.svelte';
   import Icon from './Icon.svelte';
-  import { canClear, canUndo, clearPlan, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
+  import { canClear, canRestore, canUndo, game, gotIt, pencilIsNew, playAgain, saveGame, theCase, theScene, toggleNotes, undo, unsaved } from '../lib/game.svelte';
   import { goHome, leave } from '../lib/leave.svelte';
   import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
-  let { lang }: { lang: Lang } = $props();
+  let { lang, still, onSettings, onHelp }: { lang: Lang; still: boolean; onSettings: () => void; onHelp: () => void } = $props();
 
   let accusing = $state(false);
-  let menu = $state(false);
   let guide = $state(false);
-  let help = $state(false);
-  let clearing = $state(false);
+  let resetting = $state(false);
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
@@ -49,12 +45,12 @@
   }
 
   function save() {
-    toast(t(lang, saveGame() ? 'saved' : 'notSaved'), { tone: 'neutral', duration: 1800 });
+    toast(t(lang, saveGame() ? 'saved' : 'notSaved'), { tone: 'neutral', duration: 2800 });
   }
 </script>
 
 {#if kase && scene}
-  <Ground ground={scene.ground} still={menu || guide || help || accusing || clearing || leave.asking} />
+  <Ground ground={scene.ground} still={still || guide || accusing || resetting || leave.asking} />
   <div class={['case', { large: isLarge(scene) }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
@@ -64,7 +60,7 @@
       </div>
       {#if !game.closed}
         <button class="plain tool" onclick={undo} disabled={!canUndo()} title={t(lang, 'undo')} aria-label={t(lang, 'undo')}><Icon name="undo" /></button>
-        <button class="plain tool" onclick={() => (clearing = true)} disabled={!canClear()} title={t(lang, 'clear')} aria-label={t(lang, 'clear')}><Icon name="restart" /></button>
+        <button class="plain tool" onclick={() => (resetting = true)} disabled={!canClear() && !canRestore()} title={t(lang, 'reset')} aria-label={t(lang, 'reset')}><Icon name="restart" /></button>
         <button
           class={['plain', 'tool', { on: game.notes }]}
           onclick={pencil}
@@ -74,8 +70,8 @@
         >
         <button class="plain tool" onclick={save} disabled={!unsaved()} title={t(lang, 'save')} aria-label={t(lang, 'save')}><Icon name="save" /></button>
       {/if}
-      <button class="plain tool asks" onclick={() => (help = true)} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
-      <button class="plain tool" onclick={() => (menu = true)} title={t(lang, 'caseMenu')} aria-label={t(lang, 'caseMenu')}><Icon name="more" /></button>
+      <button class="plain tool asks" onclick={onHelp} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
+      <button class="plain tool" onclick={onSettings} title={t(lang, 'settings')} aria-label={t(lang, 'settings')}><Icon name="settings" /></button>
     </header>
 
     <div class="table">
@@ -86,24 +82,10 @@
 
   {#if accusing && gotIt()}
     <Extra {lang} onClose={() => (accusing = false)} />
-  {:else if accusing}
-    <Accuse {lang} onClose={() => (accusing = false)} />
   {/if}
-  <CaseMenu {lang} bind:open={menu} onHelp={() => (help = true)} />
-  <Help {lang} bind:open={help} />
+  <Accuse {lang} open={accusing && !gotIt()} onClose={() => (accusing = false)} />
   <PencilSheet {lang} bind:open={guide} />
-  {#if clearing}
-    <Ask title={t(lang, 'clearTitle')} body={t(lang, 'clearBody')} onstay={() => (clearing = false)}>
-      <button
-        class="ruled primary"
-        onclick={() => {
-          clearPlan();
-          clearing = false;
-        }}>{t(lang, 'clear')}</button
-      >
-      <button class="ruled quiet" onclick={() => (clearing = false)}>{t(lang, 'leaveStay')}</button>
-    </Ask>
-  {/if}
+  <ResetDialog {lang} bind:open={resetting} />
   <LeaveDialog {lang} />
 {/if}
 
@@ -164,7 +146,7 @@
     color: #fff;
   }
 
-  /* On a phone the title needs the room; the case menu leads to the rules there. */
+  /* On a phone the title needs the room; the settings lead to the rules there. */
   .asks {
     display: none;
   }

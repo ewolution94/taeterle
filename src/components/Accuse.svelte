@@ -4,91 +4,58 @@
 -->
 <script lang="ts">
   import Face from './Face.svelte';
-  import { accuse, game, rightNameWrongPlan, theCase, theScene } from '../lib/game.svelte';
+  import { accuse, checkPlan, game, gotIt, rightNameWrongPlan, theCase, theScene } from '../lib/game.svelte';
   import { t, type Lang } from '../lib/i18n';
 
-  let { lang, onClose }: { lang: Lang; onClose: () => void } = $props();
+  let { open, lang, onClose }: { open: boolean; lang: Lang; onClose: () => void } = $props();
 
   const kase = $derived(theCase());
   const scene = $derived(theScene());
   const nearly = $derived(rightNameWrongPlan());
+  /** Right, and the extra is out: the line-up stays as it was while its sheet goes down underneath. */
+  const accused = $derived(scene && game.accused !== null && !gotIt() ? scene.cast[game.accused] : null);
+  const title = $derived(t(lang, !accused ? 'whoWasIt' : nearly ? 'nearly' : 'wrong'));
+
+  function onward() {
+    if (nearly) {
+      checkPlan();
+      onClose();
+    } else game.accused = null;
+  }
 </script>
 
 {#if kase && scene}
-  <div class="sheetwrap">
-    <div class="card" role="dialog" aria-modal="true" aria-label={t(lang, 'accuse')}>
-      {#if game.accused === null}
-        <h2 class="lettered">{t(lang, 'whoWasIt')}</h2>
-        <p class="hint">{t(lang, 'accuseHint')}</p>
-        <ul class={['lineup', { many: scene.cast.length > 7 }]} style:--across={scene.cast.length > 7 ? 4 : 3}>
-          {#each scene.cast as person, who (person.name)}
-            {#if who !== kase.victim}
-              <li>
-                <button class="plain person" onclick={() => accuse(who)}>
-                  <span class="shot"><Face face={person.face} /></span>
-                  <b class="lettered">{person.name}</b>
-                  <small>{lang === 'de' ? person.roleDe : person.roleEn}</small>
-                </button>
-              </li>
-            {/if}
-          {/each}
-        </ul>
-        <button class="ruled quiet wide" onclick={onClose}>{t(lang, 'back')}</button>
-      {:else}
-        {@const accused = scene.cast[game.accused]}
-        <p class={['stamp', 'lettered', { right: nearly, wrong: !nearly }]}>
-          {nearly ? t(lang, 'nearly') : t(lang, 'wrong')}
-        </p>
+  <ewo-sheet {open} wide label={t(lang, 'accuse')} oncancel={onClose}>
+    <span slot="heading">{title}</span>
+    {#if !accused}
+      <p class="hint">{t(lang, 'accuseHint')}</p>
+      <ul class={['lineup', { many: scene.cast.length > 7 }]} style:--across={scene.cast.length > 7 ? 4 : 3}>
+        {#each scene.cast as person, who (person.name)}
+          {#if who !== kase.victim}
+            <li>
+              <button class="plain person" onclick={() => accuse(who)}>
+                <span class="shot"><Face face={person.face} /></span>
+                <b class="lettered">{person.name}</b>
+                <small>{lang === 'de' ? person.roleDe : person.roleEn}</small>
+              </button>
+            </li>
+          {/if}
+        {/each}
+      </ul>
+    {:else}
+      <div class="verdict">
         <div class="mug"><Face face={accused.face} happy={!nearly} /></div>
-        <h2 class="lettered">{accused.name}</h2>
-        <p class="why">
-          {nearly ? t(lang, 'nearlyWhy') : t(lang, 'wrongWhy')}
-        </p>
-        <div class="acts">
-          <button
-            class="ruled primary"
-            onclick={() => {
-              game.accused = null;
-              if (nearly) onClose();
-            }}>{nearly ? t(lang, 'checkPlan') : t(lang, 'again')}</button
-          >
-          <button class="ruled quiet" onclick={onClose}>{t(lang, 'back')}</button>
+        <div>
+          <h2 class="lettered">{accused.name}</h2>
+          <p class="why">{t(lang, nearly ? 'nearlyWhy' : 'wrongWhy')}</p>
         </div>
-      {/if}
-    </div>
-  </div>
+      </div>
+      <button class="ruled primary wide" onclick={onward}>{t(lang, nearly ? 'checkPlan' : 'again')}</button>
+    {/if}
+  </ewo-sheet>
 {/if}
 
 <style>
-  .sheetwrap {
-    position: fixed;
-    inset: var(--edge) 0 0;
-    z-index: 40;
-    display: grid;
-    place-items: end center;
-    background: color-mix(in oklab, #191d22 34%, transparent);
-    backdrop-filter: blur(2.5px);
-    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
-  }
-
-  .card {
-    width: 100%;
-    max-width: 460px;
-    background: var(--sheet);
-    border: 1.6px solid var(--ink);
-    border-radius: 5px;
-    padding: 16px 16px 14px;
-    max-height: calc(100dvh - 40px);
-    overflow: auto;
-  }
-
-  h2 {
-    margin: 0 0 4px;
-    font-size: 23px;
-    font-variation-settings: 'wdth' 88;
-    letter-spacing: 0.02em;
-  }
-
   .hint,
   .why {
     margin: 0 0 12px;
@@ -97,10 +64,30 @@
     line-height: 1.4;
   }
 
+  .why {
+    margin: 0;
+  }
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-variation-settings: 'wdth' 84;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+  }
+
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 4px 0 16px;
+  }
+
   /* The line-up, against the height lines on a station's wall. */
   .lineup {
     list-style: none;
-    margin: 0 -16px 14px;
+    /* Out to the sheet's own edges. */
+    margin: 0 calc(-1 * var(--ewo-space-5));
     padding: 12px 10px 8px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -149,39 +136,10 @@
   }
 
   .mug {
-    float: right;
-    width: clamp(104px, 32vw, 150px);
-    margin: 2px 2px 8px 14px;
+    flex: none;
+    width: clamp(96px, 29vw, 140px);
+    aspect-ratio: 1;
     line-height: 0;
-  }
-
-  .stamp {
-    display: inline-block;
-    margin: 0 0 8px;
-    padding: 3px 9px;
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
-    border: 1.4px solid currentColor;
-    border-radius: 3px;
-    transform: rotate(-1.6deg);
-  }
-
-  .stamp.right {
-    color: var(--blue);
-  }
-
-  .stamp.wrong {
-    color: var(--red);
-  }
-
-  .acts {
-    clear: both;
-    display: flex;
-    gap: 8px;
-  }
-
-  .acts :global(button) {
-    flex: 1;
   }
 
   .wide {
@@ -189,20 +147,6 @@
   }
 
   @media (min-width: 640px) {
-    .sheetwrap {
-      align-items: center;
-      align-content: center;
-    }
-
-    .card {
-      max-width: 680px;
-      padding: 24px 26px 22px;
-    }
-
-    h2 {
-      font-size: 28px;
-    }
-
     .hint,
     .why {
       font-size: 16px;
@@ -210,7 +154,6 @@
 
     .lineup {
       grid-template-columns: repeat(var(--across), minmax(0, 1fr));
-      margin-inline: -26px;
       padding: 18px 18px 14px;
       gap: 16px 6px;
     }
@@ -224,17 +167,8 @@
     }
   }
 
-  /* A phone on its side: everybody in one row, or the button falls off the screen. */
+  /* A phone on its side: everybody in one row. */
   @media (min-width: 640px) and (max-height: 480px) {
-    .card {
-      max-width: 820px;
-      padding: 12px 18px;
-    }
-
-    h2 {
-      font-size: 20px;
-    }
-
     .hint {
       margin-bottom: 8px;
       font-size: 13.5px;
@@ -242,7 +176,6 @@
 
     .lineup {
       grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-      margin: 0 -18px 10px;
       padding: 10px 8px 6px;
     }
 

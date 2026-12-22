@@ -2,12 +2,14 @@
 <script lang="ts">
   import Home from './components/Home.svelte';
   import CaseView from './components/CaseView.svelte';
+  import Help from './components/Help.svelte';
   import Settings from './components/Settings.svelte';
   import { game, openShelf, type Shelf } from './lib/game.svelte';
   import { arrive, onPopState } from './lib/leave.svelte';
   import { i18n } from './lib/i18n.svelte';
 
   let settings = $state(false);
+  let help = $state(false);
   let failed = $state(false);
 
   const lang = $derived(i18n.lang);
@@ -42,13 +44,14 @@
 {:else if game.shelf}
   {#if game.caseId}
     <!-- A new case is a new screen: nothing open or picked carries over from the last one. -->
-    {#key game.caseId}<CaseView {lang} />{/key}
+    {#key game.caseId}<CaseView {lang} still={settings || help} onSettings={() => (settings = true)} onHelp={() => (help = true)} />{/key}
   {:else}
-    <Home {lang} still={settings} onSettings={() => (settings = true)} />
+    <Home {lang} still={settings || help} onSettings={() => (settings = true)} onHelp={() => (help = true)} />
   {/if}
 {/if}
 
-<Settings bind:open={settings} />
+<Settings bind:open={settings} onHelp={() => (help = true)} />
+<Help {lang} bind:open={help} />
 
 <style>
   .oops {

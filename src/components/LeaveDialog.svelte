@@ -11,24 +11,18 @@
   let { lang }: { lang: Lang } = $props();
 </script>
 
-{#if leave.asking}
-  <Ask title={t(lang, 'leaveTitle')} body={t(lang, 'leaveBody', { n: placedCount(), total: game.at.length })} onstay={() => answer('stay')}>
-    <button class="ruled primary" onclick={() => answer('save')}>{t(lang, 'leaveSave')}</button>
-    <div class="acts">
-      <button class="ruled quiet" onclick={() => answer('stay')}>{t(lang, 'leaveStay')}</button>
-      <button class="ruled quiet drop" onclick={() => answer('drop')}>{t(lang, 'leaveDrop')}</button>
-    </div>
-  </Ask>
-{/if}
+<Ask
+  open={leave.asking}
+  title={t(lang, 'leaveTitle')}
+  body={t(lang, 'leaveBody', { n: placedCount(), total: game.at.length })}
+  onstay={() => answer('stay')}
+>
+  <button class="ruled primary" onclick={() => answer('save')}>{t(lang, 'leaveSave')}</button>
+  <button class="ruled quiet drop" onclick={() => answer('drop')}>{t(lang, 'leaveDrop')}</button>
+</Ask>
 
 <style>
-  .acts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .acts .drop {
+  .ruled.quiet.drop {
     color: var(--red);
   }
 </style>

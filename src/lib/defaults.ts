@@ -11,6 +11,5 @@ export type LangChoice = Lang | 'system';
 export const languageFor = (own: LangChoice, dashboard: unknown): Lang =>
   own !== 'system' ? own : dashboard === 'en' ? 'en' : 'de';
 
-/** Lighting up a clue's squares: the device's switch once it was used, else on below Hard. */
-export const assistFor = (stored: string | null, difficulty: string): boolean =>
-  stored === 'on' ? true : stored === 'off' ? false : difficulty !== 'hard';
+/** Lighting up the possible squares: on, until this device switches it off. */
+export const assistFor = (stored: string | null): boolean => stored !== 'off';

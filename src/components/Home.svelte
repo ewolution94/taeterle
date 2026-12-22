@@ -5,7 +5,6 @@
 -->
 <script lang="ts">
   import Face from './Face.svelte';
-  import Help from './Help.svelte';
   import Icon from './Icon.svelte';
   import SceneSheet from './SceneSheet.svelte';
   import Town from './Town.svelte';
@@ -14,7 +13,7 @@
   import { sceneById, sceneName, scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
-  let { lang, still = false, onSettings }: { lang: Lang; still?: boolean; onSettings: () => void } = $props();
+  let { lang, still = false, onSettings, onHelp }: { lang: Lang; still?: boolean; onSettings: () => void; onHelp: () => void } = $props();
 
   const today = $derived(todaysCase());
   const todayDone = $derived(!!today && isSolved(today.id));
@@ -35,7 +34,6 @@
 
   let picked = $state<string | null>(null);
   let sheet = $state(false);
-  let help = $state(false);
 
   const victimOf = (kase: Case) => sceneById(kase.scene).cast[kase.victim];
 </script>
@@ -57,9 +55,8 @@
       <b class="lettered">Täterle</b>
       <span>{solvedCount() ? t(lang, 'solvedOf', { n: solvedCount(), total }) : t(lang, 'tagline')}</span>
     </div>
-    <button class="plain help" onclick={() => (help = true)} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -- the element's own <button> inside makes Enter and Space click -->
-    <ewo-settings-button onclick={onSettings} aria-label={t(lang, 'settings')}></ewo-settings-button>
+    <button class="plain help" onclick={onHelp} title={t(lang, 'howTo')} aria-label={t(lang, 'howTo')}><Icon name="help" /></button>
+    <button class="plain help" onclick={onSettings} title={t(lang, 'settings')} aria-label={t(lang, 'settings')}><Icon name="settings" /></button>
   </header>
 
   <main>
@@ -69,7 +66,7 @@
       {todayDone}
       {counts}
       {openIn}
-      still={still || sheet || help}
+      still={still || sheet}
       onpick={(id) => {
         picked = id;
         sheet = true;
@@ -104,7 +101,6 @@
   </div>
 </div>
 
-<Help {lang} bind:open={help} />
 <SceneSheet bind:open={sheet} id={picked} {lang} />
 
 <style>
@@ -170,17 +166,13 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    margin-left: auto;
-  }
-
-  .help {
     color: var(--ink-2);
-  }
-
-  .help,
-  ewo-settings-button {
     background: var(--paper);
     border-radius: 6px;
+  }
+
+  .block + .help {
+    margin-left: auto;
   }
 
   main {

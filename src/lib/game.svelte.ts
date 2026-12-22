@@ -86,6 +86,14 @@ function load(): Saved {
 
 const saved = $state<Saved>(load());
 
+function storedAssist(): string | null {
+  try {
+    return localStorage.getItem(ASSIST_KEY);
+  } catch {
+    return null; // blocked: the default decides
+  }
+}
+
 function keep(): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify({ solved: saved.solved, progress: saved.progress, saves: saved.saves }));
@@ -107,10 +115,11 @@ export const game = $state({
   notes: false,
   /** The person waiting for a square. */
   picked: null as number | null,
-  assist: true,
+  /** Light up the squares the statements still allow. One switch for the whole app. */
+  assist: assistFor(storedAssist()),
   accused: null as number | null,
-  /** What the last check said, cleared by the next move. */
-  said: null as 'planRight' | 'wrongPlan' | 'notEverybody' | null,
+  /** Checked, and nothing moved since: statements that don't fit are red, with the help off too. */
+  checked: false,
   /** The case is solved and on show: the plan is the answer and nothing moves. */
   closed: false,
 });
@@ -176,7 +185,7 @@ function show(plan: Progress) {
   game.at = plan.at.slice();
   game.marks = { ...plan.marks };
   game.picked = null;
-  game.said = null;
+  game.checked = false;
 }
 
 /** Open a case: the plan somebody left, the answer if it's solved, otherwise a clean one. */
@@ -192,13 +201,6 @@ export function openCase(id: string) {
   show(plan);
   base = copy(plan);
   past = [];
-  let storedAssist: string | null = null;
-  try {
-    storedAssist = localStorage.getItem(ASSIST_KEY);
-  } catch {
-    // blocked: the difficulty decides
-  }
-  game.assist = assistFor(storedAssist, kase.difficulty);
 }
 
 export function closeCase() {
@@ -309,7 +311,6 @@ export function pick(who: number) {
   if (!kase || game.closed || who === kase.victim) return;
   game.notes = false;
   game.picked = game.picked === who ? null : who;
-  game.said = null;
 }
 
 export function placeAt(cell: number) {
@@ -318,7 +319,7 @@ export function placeAt(cell: number) {
   step();
   game.at[who] = cell;
   game.picked = null;
-  game.said = null;
+  game.checked = false;
   save();
 }
 
@@ -329,7 +330,7 @@ export function liftFrom(cell: number) {
   step();
   game.at[who] = -1;
   game.picked = who;
-  game.said = null;
+  game.checked = false;
   save();
 }
 
@@ -341,7 +342,6 @@ export function cycleMark(cell: number) {
   if (!current) game.marks[cell] = 'out';
   else if (current === 'out') game.marks[cell] = 'maybe';
   else delete game.marks[cell];
-  game.said = null;
   save();
 }
 
@@ -353,7 +353,6 @@ export function lift(who: number) {
 export function toggleNotes() {
   game.notes = !game.notes;
   game.picked = null;
-  game.said = null;
 }
 
 /** True the first time the pencil is picked up on this device: it explains itself then, once. */
@@ -392,12 +391,14 @@ export function planHolds(): boolean {
   return kase.clues.every((clue) => holds(clue, scene, game.at));
 }
 
-export function checkPlan() {
-  if (!everybodyPlaced()) {
-    game.said = 'notEverybody';
-    return;
-  }
-  game.said = planHolds() ? 'planRight' : 'wrongPlan';
+/**
+ * How the plan stands, finished or not: how many statements it breaks (they turn red until the next
+ * move), and whether that settles it. It reads the statements only, never the solution, so a
+ * half-finished plan that breaks nothing can still be wrong.
+ */
+export function checkPlan(): { broken: number; complete: boolean } {
+  game.checked = true;
+  return { broken: theCase()?.clues.filter((clue) => stateOf(clue) === 'broken').length ?? 0, complete: everybodyPlaced() };
 }
 
 /** Who the plan as it stands says was alone with the victim. -1 when nobody is. */

@@ -4,5 +4,28 @@
   "settings": {
     "lang": { "family": true }
   },
-  "notices": []
+  "notices": [
+    {
+      "note": "“Check the plan” now answers at any point and marks the statements that don't fit in red.",
+      "title": {
+        "en": "Check your plan at any time",
+        "de": "Den Plan jederzeit prüfen"
+      },
+      "body": {
+        "de": "„Grundriss prüfen“ in den Einstellungen sagt jetzt auch bei halb fertigem Plan, ob etwas nicht passt, und markiert die Aussage rot."
+      },
+      "href": "/"
+    },
+    {
+      "note": "Täterle plays without a connection after a single visit.",
+      "title": {
+        "en": "Play offline",
+        "de": "Offline spielen"
+      },
+      "body": {
+        "de": "Einmal geöffnet, lassen sich alle Fälle auch ohne Internet spielen."
+      },
+      "href": "/"
+    }
+  ]
 }

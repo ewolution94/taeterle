@@ -61,6 +61,15 @@
     if (game.picked !== null) placeAt(cell);
   }
 
+  /** Does a tap on this square do anything right now? The pointer says so. */
+  function acts(cell: number): boolean {
+    if (game.closed || objectAt.has(cell)) return false;
+    const who = personAt.get(cell);
+    if (game.notes) return who === undefined;
+    if (who !== undefined) return who !== kase?.victim;
+    return game.picked !== null && canStand(cell, game.picked);
+  }
+
   /** What a screen reader hears for one square. */
   function label(cell: number): string {
     const where = `${COLS[cell % n]}${Math.floor(cell / n) + 1}`;
@@ -97,7 +106,7 @@
               // With the help on, the lit squares say it; the ticks are for playing without.
               free: free && !game.notes && !game.assist,
               mine: game.picked !== null && game.at[game.picked] === cell,
-              furniture: !!object,
+              acts: acts(cell),
               found: who === kase.victim,
             },
           ]}
@@ -197,7 +206,7 @@
     min-height: 0;
     color: inherit;
     font: inherit;
-    cursor: pointer;
+    cursor: default;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -234,8 +243,8 @@
     border-radius: 3px;
   }
 
-  .cell.furniture {
-    cursor: default;
+  .cell.acts {
+    cursor: pointer;
   }
 
   /* Where the body lay is taped off. */
