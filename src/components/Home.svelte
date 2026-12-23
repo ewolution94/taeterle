@@ -4,16 +4,23 @@
   opens its thirty cases (SceneSheet).
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Face from './Face.svelte';
   import Icon from './Icon.svelte';
   import SceneSheet from './SceneSheet.svelte';
   import Town from './Town.svelte';
   import { game, isSolved, nextCase, openCases, solvedCount, victimIsGiven, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
+  import { firstVisit } from '../../vendor/ewo/elements/guide.js';
   import { sceneById, sceneName, scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { lang, still = false, onSettings, onHelp }: { lang: Lang; still?: boolean; onSettings: () => void; onHelp: () => void } = $props();
+
+  // A device's first visit opens the guide, once; somebody with a case behind them knows how it goes.
+  $effect(() => {
+    if (firstVisit('taeterle:guide') && !untrack(() => solvedCount() || openCases().length)) onHelp();
+  });
 
   const left = $derived(openCases());
   /** The one to play now: the latest left open, else the next. */

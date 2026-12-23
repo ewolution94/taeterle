@@ -8,6 +8,17 @@
   },
   "notices": [
     {
+      "note": "How to play is a short picture guide now: seven pages that solve a small case with you.",
+      "title": {
+        "en": "How to play, in pictures",
+        "de": "Die Spielregeln als Bilder"
+      },
+      "body": {
+        "de": "Das Fragezeichen öffnet jetzt eine kurze Anleitung: sieben Seiten, die mit dir zusammen einen kleinen Fall lösen."
+      },
+      "href": "/"
+    },
+    {
       "note": "The victim's card now stands out: red-and-white tape runs round it, as on the plan.",
       "title": {
         "en": "The victim stands out",

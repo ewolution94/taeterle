@@ -1,4 +1,4 @@
-<!-- What the pencil is for: the three taps, and one example of when to use it. In the help (Help.svelte), and on
+<!-- What the pencil is for: the three taps, and one example of when to use it. Shown on
      its own the first time somebody picks the pencil up (PencilSheet.svelte). -->
 <script lang="ts">
   import Face from './Face.svelte';

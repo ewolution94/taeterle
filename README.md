@@ -89,9 +89,10 @@ The help has three levels (`helpFor` in `src/lib/defaults.ts`): `full` lights th
 allow, `rules` keeps rows and columns to one person, `none` lets anybody stand anywhere, so the check
 also looks for people who share one (`clashes` in `shared/play.mjs`). The killer is named on the plan or
 the cards themselves (`game.naming`); `Accuse.svelte` only answers a wrong name.
-Notes explain themselves once (`PencilSheet.svelte`, `taeterle:notes`) and again under How to
-play (`Help.svelte`), a sheet of its own beside the settings and in a case; the language switch
-(`LanguageRow.svelte`) is in the settings.
+Notes explain themselves once (`PencilSheet.svelte`, `taeterle:notes`). How to play is Folio's
+`<ewo-guide>` (`Guide.svelte`): seven full-screen pages that play one small case, `shared/practice.mjs`,
+from the body to the name. It opens once on a new device (`taeterle:guide`) and from every "?". The
+language switch (`LanguageRow.svelte`) is in the settings.
 A solved case is announced by a newspaper extra (`Extra.svelte`), which also leads on to the next one
 (`nextAfter` in `shared/shelf.mjs`).
 Over plain http `public/boot.js` moves the page to https, its plans with it.

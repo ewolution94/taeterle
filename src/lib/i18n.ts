@@ -149,21 +149,46 @@ const STRINGS = {
     en: 'Everything stays on this device: which cases are solved, the language, the floor plans you left open and your saved games. None of it is sent anywhere.',
   },
 
-  rules: {
-    de: [
-      'Jede Person stand in genau einer Zeile und in genau einer Spalte — keine zwei teilen sich eine.',
-      'Auf Möbeln steht niemand, man steht daneben. Nur auf diesen kann jemand sein, muss aber nicht: Stuhl, Sessel, Feldbett, Teppich, Handtuch, Taurolle. Ein Bett ist zwei Felder lang.',
-      '„Daneben“ heißt auf dem Feld direkt links, rechts, darüber oder darunter, und im selben Raum. Schräg daneben zählt nicht, durch eine Wand auch nicht.',
-      'Die Aussagen stimmen alle, und zusammen lassen sie genau einen Grundriss zu.',
-      'Gesucht ist, wer am Ende allein mit dem Opfer im selben Raum war.',
-    ],
-    en: [
-      'Everybody stood in exactly one row and one column — no two share either.',
-      'Nobody stands on the furniture, you stand beside it. Only on these can somebody be, but nobody has to: chair, armchair, camp bed, rug, towel, coil of rope. A bed is two squares long.',
-      '“Beside” means on the square directly to the left, right, above or below, and in the same room. Diagonally doesn’t count, and neither does through a wall.',
-      'Every statement is true, and together they allow exactly one floor plan.',
-      'What you’re after is whoever was left alone with the victim in one room.',
-    ],
+  guideNext: { de: 'Weiter', en: 'Next' },
+  guideBack: { de: 'Zurück', en: 'Back' },
+  guideSkip: { de: 'Schließen', en: 'Close' },
+  guideDone: { de: 'Los geht’s', en: 'Let’s go' },
+  guideNobody: { de: 'Hier steht niemand', en: 'Nobody stands here' },
+  guideSomebody: { de: 'Hier kann jemand sein', en: 'Somebody can be here' },
+  guide1: { de: 'Wer war allein mit Pierre?', en: 'Who was alone with Pierre?' },
+  guide1Text: {
+    de: 'Pierre liegt im Salon. Genau eine Person war mit ihm in diesem Raum, und die war es. Finde heraus, wo alle waren.',
+    en: 'Pierre was found in the parlour. Exactly one person was in that room with him, and they did it. Work out where everybody was.',
+  },
+  guide2: { de: 'Jede Zeile, jede Spalte nur einmal', en: 'One person per row and column' },
+  guide2Text: {
+    de: 'In jeder Zeile und in jeder Spalte war genau eine Person. In Pierres Zeile und in seiner Spalte war also sonst niemand.',
+    en: 'Every row and every column holds exactly one person. So nobody else was in Pierre’s row or in his column.',
+  },
+  guide3: { de: 'Alle Aussagen stimmen', en: 'Every statement is true' },
+  guide3Text: {
+    de: '„Neben“ heißt direkt links, rechts, darüber oder darunter, und im selben Raum. Schräg zählt nicht, durch eine Wand auch nicht.',
+    en: '“Beside” means directly to the left, right, above or below, and in the same room. Diagonally doesn’t count, and neither does through a wall.',
+  },
+  guide4: { de: 'Person antippen, dann das Feld', en: 'Tap a person, then a square' },
+  guide4Text: {
+    de: 'Gelb leuchten die Felder, die noch gehen. Für Nadia bleibt nur eins. Ein Tipp auf sie nimmt sie wieder vom Plan. Wie viel Hilfe du bekommst, wählst du in den Einstellungen.',
+    en: 'The squares still possible light up yellow. For Nadia there’s only one. Tap her on the plan to take her off again. How much help you get is up to you, in the settings.',
+  },
+  guide5: { de: 'Worauf jemand sein kann', en: 'What somebody can be on' },
+  guide5Text: {
+    de: 'Auf den meisten Möbeln steht niemand. Auf Stühlen, Sesseln, Teppichen, Handtüchern, Taurollen und Feldbetten kann jemand sein, muss aber nicht. Ein Bett ist zwei Felder lang.',
+    en: 'Nobody stands on most of the furniture. On chairs, armchairs, rugs, towels, coils of rope and camp beds somebody can be, but nobody has to. A bed is two squares long.',
+  },
+  guide6: { de: 'Notizen helfen beim Knobeln', en: 'Notes help you think' },
+  guide6Text: {
+    de: 'Tipp auf ein leeres Feld und wähle, wer dort sein könnte. Mit dem Stift ziehst du über eine ganze Zeile oder Spalte und streichst sie.',
+    en: 'Tap an empty square and choose who could be there. With the pencil, drag along a whole row or column to cross it off.',
+  },
+  guide7: { de: 'Alle gesetzt? Täter nennen!', en: 'Everybody placed? Name the killer!' },
+  guide7Text: {
+    de: 'Costa saß im Salon, allein mit Pierre: Er war es. Zu leicht? In den Einstellungen kannst du auch das Opfer selbst platzieren.',
+    en: 'Costa was in the parlour, alone with Pierre, so he did it. Too easy? In the settings you can choose to place the victim yourself, too.',
   },
 } as const;
 
@@ -171,19 +196,11 @@ type Key = keyof typeof STRINGS;
 
 /** One string, with {placeholders} filled in. */
 export function t(lang: Lang, key: Key, vars?: Record<string, string | number>): string {
-  const entry = STRINGS[key] as Record<Lang, string | readonly string[]>;
-  const value = entry[lang];
-  if (Array.isArray(value)) return value.join(' ');
-  let text = value as string;
+  let text: string = STRINGS[key][lang];
   for (const [name, replacement] of Object.entries(vars ?? {})) {
     text = text.replaceAll(`{${name}}`, String(replacement));
   }
   return text;
-}
-
-/** The rules, as the list they are. */
-export function rules(lang: Lang): readonly string[] {
-  return STRINGS.rules[lang];
 }
 
 export const difficultyName = (lang: Lang, difficulty: string): string =>

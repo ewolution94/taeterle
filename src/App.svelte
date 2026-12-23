@@ -2,7 +2,7 @@
 <script lang="ts">
   import Home from './components/Home.svelte';
   import CaseView from './components/CaseView.svelte';
-  import Help from './components/Help.svelte';
+  import Guide from './components/Guide.svelte';
   import Settings from './components/Settings.svelte';
   import { game, openShelf, type Shelf } from './lib/game.svelte';
   import { arrive, onPopState } from './lib/leave.svelte';
@@ -51,7 +51,7 @@
 {/if}
 
 <Settings bind:open={settings} onHelp={() => (help = true)} />
-<Help {lang} bind:open={help} />
+<Guide {lang} bind:open={help} />
 
 <style>
   .oops {

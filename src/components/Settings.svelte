@@ -2,7 +2,7 @@
   Settings, the family's way (plans/settings-alignment.md): Folio's ewo-sheet, the same one from the map
   and from a case, where what belongs to the case comes first. Täterle is light only — a floor plan is
   paper — so there is no theme; the help, the language, what the app keeps, and then the feedback
-  button. How to play is Help.svelte.
+  button. How to play is Guide.svelte.
 -->
 <script lang="ts">
   import LanguageRow from './LanguageRow.svelte';
