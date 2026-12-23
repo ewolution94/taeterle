@@ -59,9 +59,9 @@
       <div class="top">
         <div class="plan" style:width={`${SIZE}px`} style:height={`${SIZE}px`}>
           <Floor {scene} />
-          {#each [...scene.seats.map((s: { cell: number; kind: keyof typeof SEATS }) => ({ cell: s.cell, icon: SEATS[s.kind].icon })), ...scene.objects] as object (object.cell)}
-            <span style:left={`${(object.cell % scene.n) * u}px`} style:top={`${Math.floor(object.cell / scene.n) * u}px`} style:width={`${u}px`} style:height={`${u}px`}>
-              {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={Math.min(15, u * 0.86)} line={1.3} />{/if}
+          {#each [...scene.seats.map((s: { kind: keyof typeof SEATS }) => ({ ...s, icon: SEATS[s.kind].icon })), ...scene.objects] as object (object.cell)}
+            <span style:left={`${(object.cell % scene.n) * u}px`} style:top={`${Math.floor(object.cell / scene.n) * u}px`} style:width={`${object.lies === 'across' ? 2 * u : u}px`} style:height={`${object.lies === 'down' ? 2 * u : u}px`}>
+              {#if GLYPHS[object.icon]}<Glyph name={object.icon} lies={object.lies} size={Math.min(15, u * 0.86)} line={1.3} />{/if}
             </span>
           {/each}
         </div>

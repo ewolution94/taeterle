@@ -152,14 +152,14 @@ const STRINGS = {
   rules: {
     de: [
       'Jede Person stand in genau einer Zeile und in genau einer Spalte — keine zwei teilen sich eine.',
-      'Auf Möbeln steht niemand, man steht daneben. Nur auf diesen kann jemand sein, muss aber nicht: Stuhl, Sessel, Feldbett, Teppich, Handtuch, Taurolle.',
+      'Auf Möbeln steht niemand, man steht daneben. Nur auf diesen kann jemand sein, muss aber nicht: Stuhl, Sessel, Feldbett, Teppich, Handtuch, Taurolle. Ein Bett ist zwei Felder lang.',
       '„Daneben“ heißt auf dem Feld direkt links, rechts, darüber oder darunter, und im selben Raum. Schräg daneben zählt nicht, durch eine Wand auch nicht.',
       'Die Aussagen stimmen alle, und zusammen lassen sie genau einen Grundriss zu.',
       'Gesucht ist, wer am Ende allein mit dem Opfer im selben Raum war.',
     ],
     en: [
       'Everybody stood in exactly one row and one column — no two share either.',
-      'Nobody stands on the furniture, you stand beside it. Only on these can somebody be, but nobody has to: chair, armchair, camp bed, rug, towel, coil of rope.',
+      'Nobody stands on the furniture, you stand beside it. Only on these can somebody be, but nobody has to: chair, armchair, camp bed, rug, towel, coil of rope. A bed is two squares long.',
       '“Beside” means on the square directly to the left, right, above or below, and in the same room. Diagonally doesn’t count, and neither does through a wall.',
       'Every statement is true, and together they allow exactly one floor plan.',
       'What you’re after is whoever was left alone with the victim in one room.',

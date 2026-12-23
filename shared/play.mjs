@@ -2,11 +2,11 @@
 // answers, and whether anything changed since it was last kept. No Svelte and no DOM, so the page
 // and the tests read the same rules.
 
-import { colOf, holds, isSeat, people, roomOf, rowOf } from './clues.mjs';
+import { colOf, holds, isBlocked, isSeat, people, roomOf, rowOf } from './clues.mjs';
 
 /** Free of furniture, and nobody else in its row or its column. */
 export function canStandAt(scene, at, who, cell) {
-  if (scene.objects.some((o) => o.cell === cell)) return false;
+  if (isBlocked(scene, cell)) return false;
   return at.every(
     (c, p) => p === who || c < 0 || (rowOf(scene, c) !== rowOf(scene, cell) && colOf(scene, c) !== colOf(scene, cell)),
   );

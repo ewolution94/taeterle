@@ -37,7 +37,10 @@ export const SEATS = {
 };
 
 /** Is there a seat of this kind on the square? */
-export const isSeat = (scene, cell, kind) => scene.seats.some((s) => s.cell === cell && s.kind === kind);
+export const isSeat = (scene, cell, kind) => scene.seats.some((s) => s.cells.includes(cell) && s.kind === kind);
+
+/** Furniture on the square, so nobody can be there. */
+export const isBlocked = (scene, cell) => scene.objects.some((o) => o.cells.includes(cell));
 
 export const rowOf = (scene, cell) => Math.floor(cell / scene.n);
 export const colOf = (scene, cell) => cell % scene.n;
@@ -46,9 +49,11 @@ export const roomOf = (scene, cell) => scene.room[cell];
 /** Orthogonally next to the object **and in the same room** — never diagonally, never through a wall. */
 export function beside(scene, cell, objIndex) {
   const o = scene.objects[objIndex];
-  const dr = Math.abs(rowOf(scene, cell) - rowOf(scene, o.cell));
-  const dc = Math.abs(colOf(scene, cell) - colOf(scene, o.cell));
-  return dr + dc === 1 && roomOf(scene, cell) === roomOf(scene, o.cell);
+  return o.cells.some((at) => {
+    const dr = Math.abs(rowOf(scene, cell) - rowOf(scene, at));
+    const dc = Math.abs(colOf(scene, cell) - colOf(scene, at));
+    return dr + dc === 1 && roomOf(scene, cell) === roomOf(scene, at);
+  });
 }
 
 /** The people a clue talks about. `count` and `only` depend on where everyone is, so they name them all. */

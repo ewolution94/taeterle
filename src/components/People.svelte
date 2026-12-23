@@ -296,6 +296,35 @@
     color: var(--red);
   }
 
+  /* The victim stands out before anybody has read a word: the tape that marks their square on the plan
+     runs round their card too, and their name is on the plan's red label. */
+  .card.victim {
+    padding: 0 calc(var(--text) * 0.35 - 2px) 0 calc(var(--text) * 0.4 - 2px);
+    border: 3.5px solid transparent;
+    background:
+      linear-gradient(#f8e4dd, #f8e4dd) padding-box,
+      repeating-linear-gradient(45deg, var(--red) 0 7px, #fff 7px 14px) border-box;
+  }
+
+  .card.victim.picked {
+    background:
+      linear-gradient(#ffe48f, #ffe48f) padding-box,
+      repeating-linear-gradient(45deg, var(--red) 0 7px, #fff 7px 14px) border-box;
+  }
+
+  .card.victim.picked.noting {
+    background:
+      linear-gradient(#cfe0eb, #cfe0eb) padding-box,
+      repeating-linear-gradient(45deg, var(--red) 0 7px, #fff 7px 14px) border-box;
+  }
+
+  .card.victim .top b {
+    padding: 0 0.35em;
+    border-radius: 2px;
+    background: var(--red);
+    color: #fff;
+  }
+
   /* The plan's own face, set narrow: most statements then take one line in half a phone's width. */
   .line {
     position: relative;

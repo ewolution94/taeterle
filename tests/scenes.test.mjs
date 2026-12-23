@@ -45,13 +45,19 @@ for (const raw of SCENES) {
     }
   });
 
-  test(`${raw.id}: objects stand on real squares, one each`, () => {
+  test(`${raw.id}: objects stand on real squares, one each, a bed on two`, () => {
     const scene = prepare(raw);
-    const cells = scene.objects.map((o) => o.cell);
-    assert.equal(new Set(cells).size, cells.length, 'two objects on one square');
-    for (const o of scene.objects) {
-      assert.ok(o.at[0] >= 0 && o.at[0] < scene.n, `${o.en} is off the plan`);
-      assert.ok(o.at[1] >= 0 && o.at[1] < scene.n, `${o.en} is off the plan`);
+    const cells = scene.objects.concat(scene.seats).flatMap((o) => o.cells);
+    assert.equal(new Set(cells).size, cells.length, 'two things on one square');
+    for (const at of raw.objects.map((o) => o.at).concat(Object.values(raw.seats).flat())) {
+      assert.ok(at.length === 2 || at.length === 4, `${at}: one square or two`);
+      assert.ok(at.every((line) => line >= 0 && line < scene.n), `${at} is off the plan`);
+    }
+    for (const o of scene.objects.concat(scene.seats)) {
+      if (o.cells.length < 2) continue;
+      const [head, foot] = o.cells;
+      assert.equal(foot - head, o.lies === 'across' ? 1 : scene.n, 'a bed runs right or down from its head');
+      assert.equal(scene.room[head], scene.room[foot], 'a bed goes through a wall');
     }
     // Every row and every column has to hold somebody, so none of them may be furnished solid.
     const open = openCells(scene);

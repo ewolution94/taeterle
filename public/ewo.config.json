@@ -8,6 +8,28 @@
   },
   "notices": [
     {
+      "note": "The victim's card now stands out: red-and-white tape runs round it, as on the plan.",
+      "title": {
+        "en": "The victim stands out",
+        "de": "Das Opfer fällt sofort auf"
+      },
+      "body": {
+        "de": "Um die Karte des Opfers läuft jetzt das rot-weiße Absperrband, das auch auf dem Plan sein Feld markiert."
+      },
+      "href": "/"
+    },
+    {
+      "note": "Beds are two squares long now, in the mountain hut and the observatory.",
+      "title": {
+        "en": "Beds are two squares long",
+        "de": "Betten sind zwei Felder lang"
+      },
+      "body": {
+        "de": "In der Berghütte und in der Sternwarte liegen die Betten jetzt über zwei Felder. Einige Aussagen dort sind deshalb neu, und die Fälle Leicht 8 und Leicht 9 der Berghütte sind neue Fälle."
+      },
+      "href": "/"
+    },
+    {
       "note": "Place the victim yourself: switch it on in the settings, and all you know is that they were alone with the killer.",
       "title": {
         "en": "Place the victim yourself",

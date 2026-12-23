@@ -96,5 +96,14 @@ export const GLYPHS: Record<string, Shape[]> = {
   coil: [{ c: [12, 12, 10.4], f: 'wood' }, { c: [12, 12, 7.8], f: 'pale' }, { c: [12, 12, 5.2], f: 'wood' }, { c: [12, 12, 2.4], f: 'dark' }, { p: 'M20.4 18.2 q2 1.2 2.6 3.8' }],
 };
 
+/**
+ * A bed on the plan is two squares long: the same thing in a 24 × 48 box, its head at the top and the
+ * blanket's edge where the squares meet. In a statement it keeps its short drawing above.
+ */
+export const LONG: Record<string, Shape[]> = {
+  bed: [{ r: [2.6, 1.6, 18.8, 44.8], rx: 1.8, f: 'dark' }, { r: [4.6, 3.6, 14.8, 40.8], rx: 1, f: 'white' }, { r: [6.4, 5.4, 11.2, 7], rx: 2, f: 'ice' }, { r: [4.6, 24, 14.8, 20.4], rx: 1, f: 'red' }, { r: [4.6, 20.6, 14.8, 3.6], f: 'pale' }],
+  cot: [{ p: 'M1.8 7 h3 M19.2 7 h3 M1.8 17 h3 M19.2 17 h3 M1.8 31 h3 M19.2 31 h3 M1.8 41 h3 M19.2 41 h3' }, { r: [3.6, 1.6, 16.8, 44.8], rx: 1.6, f: 'green' }, { r: [6, 4, 12, 7.6], rx: 2.2, f: 'white' }, { r: [3.6, 24, 16.8, 22.4], rx: 1.6, f: 'steel' }, { l: [3.6, 27.4, 20.4, 27.4] }],
+};
+
 /** The icons the scenes actually use, for a test to compare against. */
 export const glyphNames = Object.keys(GLYPHS);

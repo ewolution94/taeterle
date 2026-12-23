@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isUnary, keepsOff, people } from '../shared/clues.mjs';
+import { KINDS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isBlocked, isSeat, isUnary, keepsOff, people } from '../shared/clues.mjs';
 import { sceneById } from '../shared/scenes.mjs';
 import { everyClue } from '../shared/generate.mjs';
 
@@ -96,4 +96,14 @@ test('with the victim to place, they say one thing: alone with the killer', () =
   assert.deepEqual(said.find((c) => c.kind === 'ns'), { kind: 'ns', who: 4, other: 1, d: -2 }, 'the other one says it, the other way round');
   assert.equal(said.length, 4);
   assert.match(clueText(said[0], { scene, cast, lang: 'de' }), /allein mit dem Täter/);
+});
+
+test('a bed is one piece on two squares: beside it, and on it, count for both', () => {
+  const hut = sceneById('wendelstein');
+  const bunk = hut.objects.findIndex((o) => o.icon === 'bed'); // D1 and E1, in the Dormitory
+  const free = [...Array(36).keys()].filter((cell) => beside(hut, cell, bunk) && !isBlocked(hut, cell));
+  assert.deepEqual(free, [5, 9, 10], 'F1, D2 and E2, but not C1 through the wall');
+  assert.ok(isBlocked(hut, 3) && isBlocked(hut, 4));
+  const dome = sceneById('sternwarte');
+  assert.deepEqual([...Array(36).keys()].filter((cell) => isSeat(dome, cell, 'cot')), [2, 8, 22, 23]);
 });

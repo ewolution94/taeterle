@@ -9,7 +9,7 @@ import { allowsPair, allowsUnary, beside, colOf, holds, isUnary, keepsOff, rowOf
 
 /** Every cell a person could stand on at all: not an object. */
 export function openCells(scene) {
-  const blocked = new Set(scene.objects.map((o) => o.cell));
+  const blocked = new Set(scene.objects.flatMap((o) => o.cells));
   const out = [];
   for (let c = 0; c < scene.n * scene.n; c++) if (!blocked.has(c)) out.push(c);
   return out;

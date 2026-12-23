@@ -6,7 +6,7 @@
 // The shelf itself (public/cases.json) is the same for everybody.
 
 import { sceneById } from '../../shared/scenes.mjs';
-import { asHidden, holds } from '../../shared/clues.mjs';
+import { asHidden, holds, isBlocked } from '../../shared/clues.mjs';
 import { killerOf } from '../../shared/solve.mjs';
 import { canStandAt, clashes, clueState, drawOver, planFits, samePlan, squaresFor, strokeCells, untouched } from '../../shared/play.mjs';
 import { isUnlocked, nextAfter } from '../../shared/shelf.mjs';
@@ -339,7 +339,7 @@ export function setHelp(help: Help) {
 export function canStand(cell: number, who: number): boolean {
   const scene = theScene();
   if (!scene) return false;
-  if (game.help === 'none') return !game.at.includes(cell) && !scene.objects.some((o: { cell: number }) => o.cell === cell);
+  if (game.help === 'none') return !game.at.includes(cell) && !isBlocked(scene, cell);
   return canStandAt(scene, game.at, who, cell);
 }
 
@@ -385,7 +385,7 @@ export function liftFrom(cell: number) {
 
 /** Free for a note: no furniture and nobody on it, or nobody would see it. */
 export const canNote = (cell: number) =>
-  !game.closed && !game.at.includes(cell) && !theScene()?.objects.some((o: { cell: number }) => o.cell === cell);
+  !game.closed && !game.at.includes(cell) && !isBlocked(theScene(), cell);
 
 /** This person could have stood here: noted, or rubbed out again. */
 export function toggleNote(cell: number, who: number) {

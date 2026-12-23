@@ -202,11 +202,11 @@
   {#if red !== null}<path d={roomSquares(scene, size, red)} class="found" />{/if}
   {#if lit}
     {#each scene.objects as object (object.cell)}
-      <g transform={`translate(${(object.cell % scene.n) * u + u * 0.05} ${Math.floor(object.cell / scene.n) * u + u * 0.05})`}><Glyph name={object.icon} size={u * 0.9} line={1.3} /></g>
+      <g transform={`translate(${(object.cell % scene.n) * u + u * 0.05} ${Math.floor(object.cell / scene.n) * u + u * 0.05})`}><Glyph name={object.icon} lies={object.lies} size={u * 0.9} line={1.3} /></g>
     {/each}
   {:else}
     {#each scene.objects as object (object.cell)}
-      <rect class="thing" x={(object.cell % scene.n) * u + u * 0.28} y={Math.floor(object.cell / scene.n) * u + u * 0.28} width={u * 0.44} height={u * 0.44} rx="1" />
+      <rect class="thing" x={(object.cell % scene.n) * u + u * 0.28} y={Math.floor(object.cell / scene.n) * u + u * 0.28} width={u * (object.lies === 'across' ? 1.44 : 0.44)} height={u * (object.lies === 'down' ? 1.44 : 0.44)} rx="1" />
     {/each}
   {/if}
   <path d={walls(scene, size)} class="walls" /><rect width={size} height={size} class="frame" />

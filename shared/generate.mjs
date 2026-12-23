@@ -13,7 +13,7 @@
 // Random, but never surprising: the generator takes a seed, so the same seed always makes the
 // same case and `tools/cases.mjs` can be run again without the whole shelf changing.
 
-import { COLS, allowsUnary, asHidden, beside, colOf, isSeat, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
+import { COLS, allowsUnary, asHidden, beside, colOf, holds, isSeat, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
 import { countSolutions, deduce, difficultyOf, killerOf, openCells } from './solve.mjs';
 import { ORDER } from './shelf.mjs';
 
@@ -106,11 +106,8 @@ export function moreFor(scene, kase, difficulty = kase.difficulty) {
   return best?.more ?? null;
 }
 
-/**
- * Put the seats to use in a case from before there were any: a statement of somebody who is on one makes
- * way for the seat, if the case still has its one answer and its difficulty without it. Up to two of them.
- */
-export function useSeats(scene, kase) {
+/** What rewording a case has to keep to: one answer, its difficulty, no statement needless, no name given away. */
+function rulesFor(scene, kase) {
   const castSize = scene.cast.length;
   const given = givens(scene, kase.victim, kase.solution);
   const single = (clues) => {
@@ -121,7 +118,7 @@ export function useSeats(scene, kase) {
     readsWell(clues, castSize, kase.victim) &&
     !givesAway(scene, { ...kase, clues }) &&
     difficultyOf(scene, castSize, given.concat(clues)) === kase.difficulty;
-  // A seat can say more than what it replaced: whatever that makes needless goes, the plainest first.
+  // A new statement can say more than what it replaced: whatever that makes needless goes, the plainest first.
   const trim = (clues) => {
     let kept = clues;
     for (const c of clues.toSorted((a, b) => KEEP[a.kind] - KEEP[b.kind])) {
@@ -130,6 +127,16 @@ export function useSeats(scene, kase) {
     }
     return kept;
   };
+  return { single, fits, trim };
+}
+
+/**
+ * Put the seats to use in a case from before there were any: a statement of somebody who is on one makes
+ * way for the seat, if the case still has its one answer and its difficulty without it. Up to two of them.
+ */
+export function useSeats(scene, kase) {
+  const castSize = scene.cast.length;
+  const { single, fits, trim } = rulesFor(scene, kase);
   let clues = kase.clues;
   const seats = everyClue(scene, castSize, kase.solution, kase.victim).filter((c) => c.kind === 'on' || c.kind === 'only');
   for (const seat of seats.slice(0, 2)) {
@@ -157,9 +164,39 @@ export function useSeats(scene, kase) {
   return clues === kase.clues ? kase : { ...kase, clues };
 }
 
+/**
+ * A building changed under a case (a bed grew by a square) and nobody stands in the way: the same answer,
+ * with as many of its statements as still hold together. The case itself when there's nothing to do, null
+ * when no wording will do.
+ */
+export function mend(scene, kase) {
+  const castSize = scene.cast.length;
+  const { single, fits, trim } = rulesFor(scene, kase);
+  if (!kase.solution.every((c) => openCells(scene).includes(c))) return null;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const base = kase.clues.filter((c) => holds(c, scene, kase.solution));
+  // How many shared a room is something only the cases with the victim to place talk about.
+  const pool = everyClue(scene, castSize, kase.solution, kase.victim).filter((c) => c.kind !== 'count' && !base.some((b) => same(b, c)));
+  let best = null;
+  const weigh = (clues) => {
+    if (!single(clues)) return;
+    const kept = trim(clues);
+    if (!fits(kept)) return;
+    const cost = base.filter((c) => !kept.includes(c)).length * 20 - kept.reduce((s, c) => s + (base.includes(c) ? 0 : KEEP[c.kind] - 20), 0);
+    if (!best || cost < best.cost) best = { cost, clues: kept };
+  };
+  weigh(base);
+  if (!best) for (const c of pool) weigh([...base, c]);
+  if (!best) for (const out of base) for (const c of pool) weigh([...base.filter((b) => b !== out), c]);
+  if (!best) for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) weigh([...base, pool[i], pool[j]]);
+  if (!best) for (const out of base) for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) weigh([...base.filter((b) => b !== out), pool[i], pool[j]]);
+  if (!best) return null;
+  return best.clues.length === kase.clues.length && best.clues.every((c) => kase.clues.includes(c)) ? kase : { ...kase, clues: best.clues };
+}
+
 /** A legal placement: one person per row and per column, nobody standing on an object. */
 export function randomPlacement(scene, castSize, rnd, tries = 20000) {
-  const blocked = new Set(scene.objects.map((o) => o.cell));
+  const blocked = new Set(scene.objects.flatMap((o) => o.cells));
   const lines = [...Array(scene.n).keys()];
   for (let t = 0; t < tries; t++) {
     const rows = shuffled(lines, rnd).slice(0, castSize);
@@ -183,7 +220,7 @@ export function everyClue(scene, castSize, pos, victim = -1) {
     add({ kind: 'col', who: p, col: colOf(scene, pos[p]) });
     add({ kind: 'row', who: p, row: rowOf(scene, pos[p]) });
     for (let o = 0; o < scene.objects.length; o++) if (beside(scene, pos[p], o)) add({ kind: 'beside', who: p, obj: o });
-    const seat = scene.seats.find((s) => s.cell === pos[p])?.kind;
+    const seat = scene.seats.find((s) => s.cells.includes(pos[p]))?.kind;
     if (seat) add({ kind: pos.some((c, q) => q !== p && isSeat(scene, c, seat)) ? 'on' : 'only', who: p, seat });
     for (let r = 0; r < scene.rooms.length; r++) if (r !== myRoom) add({ kind: 'notroom', who: p, room: r });
     let mates = 0;

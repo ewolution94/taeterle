@@ -23,15 +23,21 @@
   /** The first two letters: they tell everybody in a building apart. */
   const short = (who: number) => scene?.cast[who].name.slice(0, 2) ?? '';
 
-  /** The furniture, by the square it stands on. */
+  type Thing = { icon: string; de: string; en: string; cell: number; lies: 'down' | 'across' | null };
+
+  /** The furniture, by the square it stands on; a bed is on both of its squares and drawn from the first. */
   const objectAt = $derived.by(() => {
-    const map = new Map<number, { icon: string; de: string; en: string }>();
-    for (const o of scene?.objects ?? []) map.set(o.cell, o);
+    const map = new Map<number, Thing>();
+    for (const o of scene?.objects ?? []) for (const cell of o.cells) map.set(cell, o);
     return map;
   });
 
   /** What somebody can be on, by its square. */
-  const seatAt = $derived(new Map<number, { icon: string; de: string; en: string }>((scene?.seats ?? []).map((s: { cell: number; kind: keyof typeof SEATS }) => [s.cell, SEATS[s.kind]])));
+  const seatAt = $derived.by(() => {
+    const map = new Map<number, Thing>();
+    for (const s of scene?.seats ?? []) for (const cell of s.cells) map.set(cell, { ...SEATS[s.kind as keyof typeof SEATS], cell: s.cell, lies: s.lies });
+    return map;
+  });
 
   /** The person on each square, if any. */
   const personAt = $derived.by(() => {
@@ -172,9 +178,9 @@
           {#if roomLabelAt.has(cell)}
             <span class="room lettered">{roomLabelAt.get(cell)}</span>
           {/if}
-          {#if seat}<span class="seat"><Glyph name={seat.icon} size={26} title={lang === 'de' ? seat.de : seat.en} /></span>{/if}
+          {#if seat?.cell === cell}<span class={['seat', seat.lies]}><Glyph name={seat.icon} lies={seat.lies} size={26} title={lang === 'de' ? seat.de : seat.en} /></span>{/if}
           {#if object}
-            <span class="obj"><Glyph name={object.icon} size={26} title={lang === 'de' ? object.de : object.en} /></span>
+            {#if object.cell === cell}<span class={['obj', object.lies]}><Glyph name={object.icon} lies={object.lies} size={26} title={lang === 'de' ? object.de : object.en} /></span>{/if}
           {:else if who !== undefined}
             <span class={['tok', { victim: who === kase.victim, killer: game.closed && who === kase.killer, clash: clashing.has(who) }]}>
               <span class="ph"><Face face={scene.cast[who].face} victim={who === kase.victim} /></span>
@@ -387,6 +393,31 @@
   .obj :global(svg) {
     width: 100%;
     height: auto;
+  }
+
+  /* A bed runs on over the next square. */
+  .seat.down {
+    bottom: -95%;
+  }
+
+  .seat.across {
+    right: -95%;
+  }
+
+  .obj.down,
+  .obj.across {
+    position: absolute;
+    inset: 9%;
+    width: auto;
+    pointer-events: none;
+  }
+
+  .obj.down {
+    bottom: -91%;
+  }
+
+  .obj.across {
+    right: -91%;
   }
 
   /* Somebody on the plan: the face, and the name under it, because two hats look alike at this size. */

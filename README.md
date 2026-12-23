@@ -59,6 +59,11 @@ People can be on some things: a building's `seats` (chair, armchair, camp bed, r
 `SEATS` in `shared/clues.mjs`). They block nothing and give two kinds of statement, `on` ("on a chair") and
 `only` ("the only person on a chair").
 
+A bed is one piece on two squares (`cells`, and `lies` for the way it lies): beside it means beside either
+square, and a drawing of its own (`LONG` in `src/lib/glyphs.ts`) runs over both. When a building changes under
+its cases, `npm run cases` rewords the broken ones round their old answers (`mend`) and only replaces those
+where no wording will do or somebody would now stand on the furniture.
+
 The cases are generated once (`npm run cases`) and shipped as `public/cases.json`, so a phone never
 runs the generator. Running it again only mends: a sound case stays, one that fails `checkCase` is
 replaced under its id with a new `rev`, and the app drops plans left open on the case before it. `tools/verify-cases.mjs` re-solves every one of them, and CI fails if any has no

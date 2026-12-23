@@ -6,7 +6,8 @@
 // object stands on its square and nobody can stand there — you stand *beside* it, which means
 // orthogonally next to it and in the same room. A seat (`seats`, by kind, SEATS in clues.mjs) is the
 // opposite: somebody can be on it. The seats went onto squares that were empty (2026-12-23), so every case
-// from before them kept its answer.
+// from before them kept its answer. A bed is one piece on two squares, from its head to its foot: `at` (and
+// a seat's entry) then has four numbers, row and column of either end.
 //
 // Rooms and objects carry their own prepositional phrase, because "in" + "Küche" is "in der
 // Küche" and "neben" + "Herd" is "neben dem Herd": German articles can't be assembled from a
@@ -24,7 +25,7 @@
 // tests/scenes.test.mjs holds them to the emblem's ranges and tells everybody in a scene apart.
 
 /** @typedef {{key:string, floor:string, outside?:boolean, de:string, en:string, inDe:string, inEn:string}} Room */
-/** @typedef {{at:[number,number], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
+/** @typedef {{at:number[], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
 /** @type {{id:string,nameDe:string,nameEn:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],seats:Record<string,number[][]>,cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
 export const SCENES = [
@@ -315,7 +316,7 @@ export const SCENES = [
     ],
     objects: [
       { at: [1, 1], icon: 'fireplace', de: 'Kachelofen', en: 'tiled stove', nebenDe: 'neben dem Kachelofen', besideEn: 'beside the tiled stove' },
-      { at: [0, 4], icon: 'bed', de: 'Etagenbett', en: 'bunk', nebenDe: 'neben dem Etagenbett', besideEn: 'beside the bunk' },
+      { at: [0, 3, 0, 4], icon: 'bed', de: 'Etagenbett', en: 'bunk', nebenDe: 'neben dem Etagenbett', besideEn: 'beside the bunk' },
       { at: [3, 5], icon: 'lamp', de: 'Sturmlaterne', en: 'storm lantern', nebenDe: 'neben der Sturmlaterne', besideEn: 'beside the storm lantern' },
       { at: [5, 1], icon: 'stove', de: 'Herd', en: 'range', nebenDe: 'neben dem Herd', besideEn: 'beside the range' },
       { at: [5, 4], icon: 'rail', de: 'Trockenstange', en: 'drying rail', nebenDe: 'neben der Trockenstange', besideEn: 'beside the drying rail' },
@@ -361,7 +362,7 @@ export const SCENES = [
       { at: [4, 4], icon: 'shelf', de: 'Plattenschrank', en: 'plate cabinet', nebenDe: 'neben dem Plattenschrank', besideEn: 'beside the plate cabinet' },
       { at: [2, 5], icon: 'ladder', de: 'Kuppelleiter', en: 'dome ladder', nebenDe: 'neben der Kuppelleiter', besideEn: 'beside the dome ladder' },
     ],
-    seats: { cot: [[3, 4], [1, 2]], chair: [[0, 5], [4, 0]] },
+    seats: { cot: [[3, 4, 3, 5], [0, 2, 1, 2]], chair: [[0, 5], [4, 0]] },
     cast: [
       { name: 'Erik Lindqvist', face: [0, 1, 2, 1, 0], roleDe: 'der Observatoriumsleiter', roleEn: 'the head of the observatory' },
       { name: 'Hanne Schütt', face: [0, 6, 3, 3, 0], roleDe: 'die Astronomin', roleEn: 'the astronomer' },
@@ -493,8 +494,12 @@ export function prepare(raw) {
       room.push(index);
     }
   }
-  const objects = raw.objects.map((o) => ({ ...o, cell: o.at[0] * n + o.at[1] }));
-  const seats = Object.entries(raw.seats).flatMap(([kind, at]) => at.map(([r, c]) => ({ kind, cell: r * n + c })));
+  const placed = (at) => {
+    const cells = at.length > 2 ? [at[0] * n + at[1], at[2] * n + at[3]] : [at[0] * n + at[1]];
+    return { cell: cells[0], cells, lies: cells.length < 2 ? null : at[0] === at[2] ? 'across' : 'down' };
+  };
+  const objects = raw.objects.map((o) => ({ ...o, ...placed(o.at) }));
+  const seats = Object.entries(raw.seats).flatMap(([kind, all]) => all.map((at) => ({ kind, ...placed(at) })));
   return { ...raw, room, objects, seats };
 }
 
