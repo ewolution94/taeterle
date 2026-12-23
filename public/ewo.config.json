@@ -8,6 +8,17 @@
   },
   "notices": [
     {
+      "note": "A new app icon: a door opens at night, and its light falls on the scene.",
+      "title": {
+        "en": "A new app icon",
+        "de": "Ein neues App-Symbol"
+      },
+      "body": {
+        "de": "Eine Tür geht auf, und ihr Licht fällt auf den Tatort."
+      },
+      "href": "/"
+    },
+    {
       "note": "How to play is a short picture guide now: seven pages that solve a small case with you.",
       "title": {
         "en": "How to play, in pictures",
