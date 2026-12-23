@@ -22,10 +22,12 @@
   type Spot = { at: [number, number, number, number]; label: [number, number] };
   type Scene = (typeof scenes)[number];
 
-  let { lang, next, counts, openIn, still, onpick }: {
+  let { lang, next, given, counts, openIn, still, onpick }: {
     lang: Lang;
     /** The case the dock offers: the pin stands on it. */
     next: Case | null;
+    /** Whether its victim's room may be shown; without, the pin only points at the building. */
+    given: boolean;
     /** Solved and shelved, per scene. */
     counts: Record<string, { done: number; total: number }>;
     /** Scenes with a case left open, the pin's aside: they fly a flag. */
@@ -48,7 +50,8 @@
     size: town.tall.spots[scene.id as keyof typeof town.tall.spots].at[2] as number,
   }));
 
-  // The victim lies on a known square, so the pin's tip and the red room give nothing away.
+  // The victim lies on a known square, so the pin's tip and the red room give nothing away. Whoever places
+  // the victim themselves gets the middle of the building.
   const pin = $derived.by(() => {
     const scene = next && scenes.find((s: Scene) => s.id === next.scene);
     if (!next || !scene) return null;
@@ -56,10 +59,10 @@
     const spot = spotOf(scene.id);
     const [x, y, size] = spot.at;
     return {
-      ...squareOnSheet(spot.at, scene.n, cell),
+      ...(given ? squareOnSheet(spot.at, scene.n, cell) : { x: x + size / 2, y: y + size / 2 }),
       scene: scene.id,
       face: scene.cast[next.victim].face,
-      room: scene.room[cell],
+      room: given ? scene.room[cell] : null,
       ring: { x: x + size / 2, y: y + size / 2, r: size * 0.74 },
     };
   });

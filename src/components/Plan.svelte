@@ -8,7 +8,7 @@
   import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
   import { askNotes, canNote, canStand, clashingNow, crossOut, endStroke, game, litCells, placeAt, liftFrom, startStroke, strokeTo, theCase, theScene, toggleNote } from '../lib/game.svelte';
-  import { COLS } from '../../shared/clues.mjs';
+  import { COLS, SEATS } from '../../shared/clues.mjs';
   import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import type { Lang } from '../lib/i18n.svelte';
 
@@ -29,6 +29,9 @@
     for (const o of scene?.objects ?? []) map.set(o.cell, o);
     return map;
   });
+
+  /** What somebody can be on, by its square. */
+  const seatAt = $derived(new Map<number, { icon: string; de: string; en: string }>((scene?.seats ?? []).map((s: { cell: number; kind: keyof typeof SEATS }) => [s.cell, SEATS[s.kind]])));
 
   /** The person on each square, if any. */
   const personAt = $derived.by(() => {
@@ -105,7 +108,7 @@
   function acts(cell: number): boolean {
     if (game.closed || objectAt.has(cell)) return false;
     const who = personAt.get(cell);
-    if (who !== undefined) return !game.notes && who !== kase?.victim;
+    if (who !== undefined) return !game.notes && (game.naming || !game.hidden ? who !== kase?.victim : true);
     if (game.naming) return false;
     return game.notes || game.picked === null ? canNote(cell) : canStand(cell, game.picked);
   }
@@ -114,7 +117,7 @@
   function label(cell: number): string {
     const where = `${COLS[cell % n]}${Math.floor(cell / n) + 1}`;
     const room = scene ? (lang === 'de' ? scene.rooms[scene.room[cell]].de : scene.rooms[scene.room[cell]].en) : '';
-    const object = objectAt.get(cell);
+    const object = objectAt.get(cell) ?? seatAt.get(cell);
     const who = personAt.get(cell);
     const parts = [where, room];
     if (object) parts.push(lang === 'de' ? object.de : object.en);
@@ -145,6 +148,7 @@
       <Floor {scene} />
       {#each { length: n * n } as _, cell (cell)}
         {@const object = objectAt.get(cell)}
+        {@const seat = seatAt.get(cell)}
         {@const who = personAt.get(cell)}
         {@const mark = game.marks[cell]}
         {@const noted = (game.who[cell] ?? []).filter((p) => game.at[p] < 0)}
@@ -168,6 +172,7 @@
           {#if roomLabelAt.has(cell)}
             <span class="room lettered">{roomLabelAt.get(cell)}</span>
           {/if}
+          {#if seat}<span class="seat"><Glyph name={seat.icon} size={26} title={lang === 'de' ? seat.de : seat.en} /></span>{/if}
           {#if object}
             <span class="obj"><Glyph name={object.icon} size={26} title={lang === 'de' ? object.de : object.en} /></span>
           {:else if who !== undefined}
@@ -360,6 +365,19 @@
     z-index: 2;
   }
 
+  /* Lies on the floor under whoever is on it, and larger than the furniture, so it still shows round a face. */
+  .seat {
+    position: absolute;
+    inset: 5%;
+    display: grid;
+    pointer-events: none;
+  }
+
+  .seat :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
   .obj {
     width: 72%;
     display: grid;
@@ -465,6 +483,8 @@
     display: grid;
     grid-template-columns: repeat(2, auto);
     gap: 0 calc(var(--c) * 0.07);
+    position: relative;
+    z-index: 1;
     max-width: 92%;
     padding: calc(var(--c) * 0.03) calc(var(--c) * 0.07);
     border-radius: 3px;
@@ -507,6 +527,8 @@
 
   /* A pencil mark, in a ring of paper so no floor swallows it. */
   .mark {
+    position: relative;
+    z-index: 1;
     width: 46%;
     aspect-ratio: 1;
     display: grid;

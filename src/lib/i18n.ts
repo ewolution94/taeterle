@@ -96,6 +96,11 @@ const STRINGS = {
     de: 'Wie auf Papier: Du kannst jeden überall hinstellen, auch falsch. „Grundriss prüfen“ sagt dir, was nicht passt.',
     en: 'As on paper: you can put anybody anywhere, wrong squares too. “Check the plan” tells you what doesn’t fit.',
   },
+  placeVictim: { de: 'Opfer selbst platzieren', en: 'Place the victim yourself' },
+  placeVictimWhat: {
+    de: 'Das Opfer liegt nicht schon auf dem Plan. Du weißt nur: Es war allein mit dem Täter. Gilt für jeden Fall, den du neu anfängst.',
+    en: 'The victim isn’t on the plan yet. All you know is that they were alone with the killer. For every case you start from now on.',
+  },
   clash: { de: 'In einer Zeile oder Spalte stehen zwei.', en: 'Two people share a row or a column.' },
   noteAsk: { de: 'Wer könnte hier stehen?', en: 'Who could be here?' },
   noteNobody: { de: 'niemand', en: 'nobody' },
@@ -147,14 +152,14 @@ const STRINGS = {
   rules: {
     de: [
       'Jede Person stand in genau einer Zeile und in genau einer Spalte — keine zwei teilen sich eine.',
-      'Auf Möbeln steht niemand. Man steht daneben.',
+      'Auf Möbeln steht niemand, man steht daneben. Nur auf diesen kann jemand sein, muss aber nicht: Stuhl, Sessel, Feldbett, Teppich, Handtuch, Taurolle.',
       '„Daneben“ heißt auf dem Feld direkt links, rechts, darüber oder darunter, und im selben Raum. Schräg daneben zählt nicht, durch eine Wand auch nicht.',
       'Die Aussagen stimmen alle, und zusammen lassen sie genau einen Grundriss zu.',
       'Gesucht ist, wer am Ende allein mit dem Opfer im selben Raum war.',
     ],
     en: [
       'Everybody stood in exactly one row and one column — no two share either.',
-      'Nobody stands on the furniture. You stand beside it.',
+      'Nobody stands on the furniture, you stand beside it. Only on these can somebody be, but nobody has to: chair, armchair, camp bed, rug, towel, coil of rope.',
       '“Beside” means on the square directly to the left, right, above or below, and in the same room. Diagonally doesn’t count, and neither does through a wall.',
       'Every statement is true, and together they allow exactly one floor plan.',
       'What you’re after is whoever was left alone with the victim in one room.',

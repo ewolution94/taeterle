@@ -4,7 +4,9 @@
 // A scene is the only part of a case that isn't generated. `map` is one letter per square,
 // read left to right and top to bottom; the letters are the rooms in `rooms`, in order. An
 // object stands on its square and nobody can stand there — you stand *beside* it, which means
-// orthogonally next to it and in the same room.
+// orthogonally next to it and in the same room. A seat (`seats`, by kind, SEATS in clues.mjs) is the
+// opposite: somebody can be on it. The seats went onto squares that were empty (2026-12-23), so every case
+// from before them kept its answer.
 //
 // Rooms and objects carry their own prepositional phrase, because "in" + "Küche" is "in der
 // Küche" and "neben" + "Herd" is "neben dem Herd": German articles can't be assembled from a
@@ -24,7 +26,7 @@
 /** @typedef {{key:string, floor:string, outside?:boolean, de:string, en:string, inDe:string, inEn:string}} Room */
 /** @typedef {{at:[number,number], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
-/** @type {{id:string,nameDe:string,nameEn:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
+/** @type {{id:string,nameDe:string,nameEn:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],seats:Record<string,number[][]>,cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
 export const SCENES = [
   {
     id: 'mirabeau',
@@ -59,6 +61,7 @@ export const SCENES = [
       { at: [6, 5], icon: 'fountain', de: 'Brunnen', en: 'fountain', nebenDe: 'neben dem Brunnen', besideEn: 'beside the fountain' },
       { at: [5, 0], icon: 'fridge', de: 'Kühlraum', en: 'cold store', nebenDe: 'neben dem Kühlraum', besideEn: 'beside the cold store' },
     ],
+    seats: { armchair: [[0, 2], [1, 4], [4, 3]] },
     cast: [
       { name: 'Delphine Roux', face: [0, 5, 14, 8, 0], roleDe: 'die Inhaberin', roleEn: 'the owner' },
       { name: 'Pierre Hallé', face: [0, 1, 6, 4, 1], roleDe: 'der Koch', roleEn: 'the chef' },
@@ -102,6 +105,7 @@ export const SCENES = [
       { at: [6, 6], icon: 'safe', de: 'Tresor', en: 'safe', nebenDe: 'neben dem Tresor', besideEn: 'beside the safe' },
       { at: [6, 1], icon: 'stove', de: 'Herd', en: 'range', nebenDe: 'neben dem Herd', besideEn: 'beside the range' },
     ],
+    seats: { armchair: [[0, 1], [3, 3], [6, 5]] },
     cast: [
       { name: 'Hendrik Sattler', face: [0, 1, 2, 2, 0], roleDe: 'der Hausherr', roleEn: 'the master of the house' },
       { name: 'Marlene Sattler', face: [0, 6, 12, 8, 0], roleDe: 'seine Schwester', roleEn: 'his sister' },
@@ -146,6 +150,7 @@ export const SCENES = [
       { at: [6, 1], icon: 'trunk', de: 'Requisitenkiste', en: 'prop trunk', nebenDe: 'neben der Requisitenkiste', besideEn: 'beside the prop trunk' },
       { at: [5, 4], icon: 'rail', de: 'Kostümstange', en: 'costume rail', nebenDe: 'neben der Kostümstange', besideEn: 'beside the costume rail' },
     ],
+    seats: { chair: [[4, 1], [3, 5], [0, 2]] },
     cast: [
       { name: 'Vera Komnick', face: [0, 5, 14, 10, 0], roleDe: 'die Hauptdarstellerin', roleEn: 'the leading lady' },
       { name: 'Lennart Rosé', face: [4, 0, 10, 4, 0], roleDe: 'der Regisseur', roleEn: 'the director' },
@@ -189,6 +194,7 @@ export const SCENES = [
       { at: [5, 4], icon: 'shelf', de: 'Aktenregal', en: 'shelving', nebenDe: 'neben dem Aktenregal', besideEn: 'beside the shelving' },
       { at: [5, 6], icon: 'plant', de: 'Lorbeerbaum', en: 'laurel tree', nebenDe: 'neben dem Lorbeerbaum', besideEn: 'beside the laurel tree' },
     ],
+    seats: { chair: [[5, 5], [3, 1], [1, 4]] },
     cast: [
       { name: 'Irmgard Steen', face: [0, 6, 3, 8, 0], roleDe: 'die Direktorin', roleEn: 'the director' },
       { name: 'Said Khoury', face: [0, 2, 7, 3, 2], roleDe: 'der Restaurator', roleEn: 'the restorer' },
@@ -231,6 +237,7 @@ export const SCENES = [
       { at: [5, 4], icon: 'table', de: 'Cafétisch', en: 'café table', nebenDe: 'neben dem Cafétisch', besideEn: 'beside the café table' },
       { at: [6, 6], icon: 'clock', de: 'Hallenuhr', en: 'hall clock', nebenDe: 'neben der Hallenuhr', besideEn: 'beside the hall clock' },
     ],
+    seats: { towel: [[1, 0], [2, 4], [3, 6]] },
     cast: [
       { name: 'Linn Ahrens', face: [0, 7, 0, 7, 1], roleDe: 'die Bademeisterin', roleEn: 'the pool attendant' },
       { name: 'Yusuf Demir', face: [0, 0, 7, 5, 2], roleDe: 'der Schwimmtrainer', roleEn: 'the swimming coach' },
@@ -273,6 +280,7 @@ export const SCENES = [
       { at: [6, 4], icon: 'crate', de: 'Frachtkiste', en: 'cargo crate', nebenDe: 'neben der Frachtkiste', besideEn: 'beside the cargo crate' },
       { at: [5, 6], icon: 'ladder', de: 'Niedergang', en: 'companion ladder', nebenDe: 'neben dem Niedergang', besideEn: 'beside the companion ladder' },
     ],
+    seats: { chair: [[1, 3], [2, 2], [6, 2]], coil: [[5, 4], [6, 6]] },
     cast: [
       { name: 'Mads Oleander', face: [2, 0, 7, 0, 1], roleDe: 'der Kapitän', roleEn: 'the captain' },
       { name: 'Ines Garre', face: [4, 6, 12, 0, 2], roleDe: 'die Erste Offizierin', roleEn: 'the first officer' },
@@ -313,6 +321,7 @@ export const SCENES = [
       { at: [5, 4], icon: 'rail', de: 'Trockenstange', en: 'drying rail', nebenDe: 'neben der Trockenstange', besideEn: 'beside the drying rail' },
       { at: [2, 2], icon: 'table', de: 'Stammtisch', en: 'long table', nebenDe: 'neben dem Stammtisch', besideEn: 'beside the long table' },
     ],
+    seats: { rug: [[0, 1], [1, 4], [5, 2]] },
     cast: [
       { name: 'Toni Brugger', face: [6, 0, 7, 6, 1], roleDe: 'der Hüttenwirt', roleEn: 'the hut warden' },
       { name: 'Gesa Lindt', face: [8, 7, 0, 5, 1], roleDe: 'die Bergführerin', roleEn: 'the mountain guide' },
@@ -352,6 +361,7 @@ export const SCENES = [
       { at: [4, 4], icon: 'shelf', de: 'Plattenschrank', en: 'plate cabinet', nebenDe: 'neben dem Plattenschrank', besideEn: 'beside the plate cabinet' },
       { at: [2, 5], icon: 'ladder', de: 'Kuppelleiter', en: 'dome ladder', nebenDe: 'neben der Kuppelleiter', besideEn: 'beside the dome ladder' },
     ],
+    seats: { cot: [[3, 4], [1, 2]], chair: [[0, 5], [4, 0]] },
     cast: [
       { name: 'Erik Lindqvist', face: [0, 1, 2, 1, 0], roleDe: 'der Observatoriumsleiter', roleEn: 'the head of the observatory' },
       { name: 'Hanne Schütt', face: [0, 6, 3, 3, 0], roleDe: 'die Astronomin', roleEn: 'the astronomer' },
@@ -402,6 +412,7 @@ export const SCENES = [
       { at: [8, 2], icon: 'boiler', de: 'Waschkessel', en: 'copper boiler', nebenDe: 'neben dem Waschkessel', besideEn: 'beside the copper boiler' },
       { at: [7, 6], icon: 'lounger', de: 'Liege', en: 'lounger', nebenDe: 'neben der Liege', besideEn: 'beside the lounger' },
     ],
+    seats: { armchair: [[1, 4], [5, 6], [7, 0], [3, 4]], towel: [[6, 8], [8, 8]] },
     cast: [
       { name: 'Leopold Achenbach', face: [0, 1, 2, 1, 0], roleDe: 'der Hoteldirektor', roleEn: 'the hotel manager' },
       { name: 'Cosima Bellheim', face: [0, 5, 13, 9, 1], roleDe: 'die Sängerin', roleEn: 'the singer' },
@@ -455,6 +466,7 @@ export const SCENES = [
       { at: [8, 6], icon: 'trunk', de: 'Überseekoffer', en: 'steamer trunk', nebenDe: 'neben dem Überseekoffer', besideEn: 'beside the steamer trunk' },
       { at: [7, 1], icon: 'letterbox', de: 'Briefkasten', en: 'letterbox', nebenDe: 'neben dem Briefkasten', besideEn: 'beside the letterbox' },
     ],
+    seats: { chair: [[2, 1], [4, 8], [7, 6], [5, 0]] },
     cast: [
       { name: 'Albert Kessler', face: [2, 0, 2, 0, 0], roleDe: 'der Bahnhofsvorsteher', roleEn: 'the stationmaster' },
       { name: 'Rosa Winter', face: [12, 6, 3, 6, 0], roleDe: 'die Zeitungsfrau', roleEn: 'the newspaper seller' },
@@ -482,7 +494,8 @@ export function prepare(raw) {
     }
   }
   const objects = raw.objects.map((o) => ({ ...o, cell: o.at[0] * n + o.at[1] }));
-  return { ...raw, room, objects };
+  const seats = Object.entries(raw.seats).flatMap(([kind, at]) => at.map(([r, c]) => ({ kind, cell: r * n + c })));
+  return { ...raw, room, objects, seats };
 }
 
 /** Every scene, ready to use. */

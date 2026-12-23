@@ -50,6 +50,15 @@ plan shows faces without names and the page may scroll a little, so a square sta
 A case also has to keep its secret: the victim is on the plan from the start, so `givesAway` turns down
 any where the killer can be named before anybody is placed: at least two people have to be possible.
 
+Somebody who switches on "Place the victim yourself" (`taeterle:victim`, off by default) gets the same case
+with the victim's square left open. The victim then says one thing, that they were alone with the killer, and
+others say up to three things more (`more` in a case, `moreFor`); `asHidden` puts the set together. A plan
+keeps the way it was begun (`hidden`).
+
+People can be on some things: a building's `seats` (chair, armchair, camp bed, rug, towel, coil of rope;
+`SEATS` in `shared/clues.mjs`). They block nothing and give two kinds of statement, `on` ("on a chair") and
+`only` ("the only person on a chair").
+
 The cases are generated once (`npm run cases`) and shipped as `public/cases.json`, so a phone never
 runs the generator. Running it again only mends: a sound case stays, one that fails `checkCase` is
 replaced under its id with a new `rev`, and the app drops plans left open on the case before it. `tools/verify-cases.mjs` re-solves every one of them, and CI fails if any has no

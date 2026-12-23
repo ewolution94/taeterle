@@ -5,7 +5,7 @@
 // one-per-row-and-column rule, over and over, and never guess. What `deduce` needs is what the
 // case's difficulty is measured from, because "hard" means hard for a person, not for a CPU.
 
-import { allowsPair, allowsUnary, beside, colOf, holds, isUnary, rowOf, roomOf } from './clues.mjs';
+import { allowsPair, allowsUnary, beside, colOf, holds, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
 
 /** Every cell a person could stand on at all: not an object. */
 export function openCells(scene) {
@@ -20,7 +20,7 @@ function startingDomains(scene, castSize, clues) {
   const open = openCells(scene);
   return Array.from({ length: castSize }, (_, p) => {
     const mine = clues.filter((c) => isUnary(c) && c.who === p);
-    return open.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)));
+    return open.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)) && !clues.some((c) => keepsOff(c, scene, p, cell)));
   });
 }
 
@@ -96,6 +96,7 @@ export function countSolutions(scene, castSize, clues, limit = 2, budget = 40000
 export function deduce(scene, castSize, clues) {
   const dom = startingDomains(scene, castSize, clues).map((d) => new Set(d));
   const pairs = clues.filter((c) => !isUnary(c) && c.kind !== 'count');
+  const counts = clues.filter((c) => c.kind === 'count');
   let rounds = 0;
 
   for (;;) {
@@ -114,6 +115,24 @@ export function deduce(scene, castSize, clues) {
           if (!supported) { dom[who].delete(cell); changed = true; }
         }
       }
+    }
+
+    // "Shares the room with one other": a room that is too full already, or can't fill up, is out. Once
+    // the room is certain, whoever is one too many has to go elsewhere, and whoever is needed stays.
+    for (const { who, n } of counts) {
+      const others = [...dom.keys()].filter((p) => p !== who);
+      const rooms = () => [...new Set([...dom[who]].map((cell) => roomOf(scene, cell)))];
+      const sure = (room) => others.filter((p) => [...dom[p]].every((cell) => roomOf(scene, cell) === room));
+      const maybe = (room) => others.filter((p) => [...dom[p]].some((cell) => roomOf(scene, cell) === room));
+      const drop = (p, gone) => {
+        for (const cell of [...dom[p]]) if (gone(roomOf(scene, cell))) { dom[p].delete(cell); changed = true; }
+      };
+      for (const room of rooms()) if (sure(room).length > n || maybe(room).length < n) drop(who, (r) => r === room);
+      const [room, more] = rooms();
+      if (room === undefined || more !== undefined) continue;
+      const [inside, possible] = [sure(room), maybe(room)];
+      if (inside.length === n) for (const p of possible) if (!inside.includes(p)) drop(p, (r) => r === room);
+      if (possible.length === n) for (const p of possible) drop(p, (r) => r !== room);
     }
 
     // One person per row and per column.

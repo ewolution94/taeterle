@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte';
   import { game, inProgress, isSolved, openCases, unlocked, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
+  import { SEATS } from '../../shared/clues.mjs';
   import { ORDER } from '../../shared/shelf.mjs';
   import { isLarge, sceneById, sceneName } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
@@ -58,7 +59,7 @@
       <div class="top">
         <div class="plan" style:width={`${SIZE}px`} style:height={`${SIZE}px`}>
           <Floor {scene} />
-          {#each scene.objects as object (object.cell)}
+          {#each [...scene.seats.map((s: { cell: number; kind: keyof typeof SEATS }) => ({ cell: s.cell, icon: SEATS[s.kind].icon })), ...scene.objects] as object (object.cell)}
             <span style:left={`${(object.cell % scene.n) * u}px`} style:top={`${Math.floor(object.cell / scene.n) * u}px`} style:width={`${u}px`} style:height={`${u}px`}>
               {#if GLYPHS[object.icon]}<Glyph name={object.icon} size={Math.min(15, u * 0.86)} line={1.3} />{/if}
             </span>

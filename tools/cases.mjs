@@ -4,12 +4,15 @@
 // id, because somebody may have it open or have solved it; one that doesn't is replaced under the
 // same id by a case from a seed not used yet, and gets the shelf's new version as its `rev`, so the
 // app knows an old plan of it belongs to a puzzle that's gone. With nothing to mend, nothing changes.
+//
+// `SEATS=1` also rewords sound cases from before there were seats (`useSeats`): the answer stays, and so
+// do the plans on it. Every case leaves here with the statements for placing the victim too (`more`).
 
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scenes } from '../shared/scenes.mjs';
-import { checkCase, makeCase } from '../shared/generate.mjs';
+import { checkCase, makeCase, moreFor, useSeats } from '../shared/generate.mjs';
 import { ORDER } from '../shared/shelf.mjs';
 
 /** How many of each difficulty, per scene. */
@@ -23,6 +26,7 @@ const version = old.version + 1;
 const out = [];
 const started = Date.now();
 let replaced = 0;
+let reworded = 0;
 
 for (const scene of scenes) {
   const mine = old.cases.filter((k) => k.scene === scene.id);
@@ -35,7 +39,14 @@ for (const scene of scenes) {
     for (let i = 1; i <= PER_LEVEL; i++) {
       const id = `${scene.id}-${difficulty[0]}${i}`;
       if (good.has(id)) {
-        out.push(before.get(id));
+        const was = before.get(id);
+        const kase = process.env.SEATS ? useSeats(scene, was) : was;
+        if (kase !== was || !kase.more) {
+          const more = moreFor(scene, kase);
+          if (!more) throw new Error(`${id}: no statements to place the victim by`);
+          out.push({ ...kase, more });
+          reworded++;
+        } else out.push(was);
         continue;
       }
       let kase = null;
@@ -43,11 +54,13 @@ for (const scene of scenes) {
         if (seed > last) throw new Error(`${id}: ran out of seeds`);
         kase = makeCase(scene, { seed: seed++, difficulty, attempts: 60 });
         if (kase && seen.has(kase.solution.join())) kase = null;
+        const more = kase && moreFor(scene, kase);
+        kase = more ? { ...kase, more } : null;
       }
       const problems = checkCase(scene, kase);
       if (problems.length) throw new Error(`${id} seed ${kase.seed}: ${problems.join('; ')}`);
       seen.add(kase.solution.join());
-      const { victim, killer, solution, clues } = kase;
+      const { victim, killer, solution, clues, more } = kase;
       out.push({
         id,
         ...(before.has(id) ? { rev: version } : {}),
@@ -58,18 +71,19 @@ for (const scene of scenes) {
         killer,
         solution,
         clues,
+        more,
       });
       replaced++;
     }
   }
 }
 
-if (replaced === 0 && out.length === old.cases.length) {
+if (replaced === 0 && reworded === 0 && out.length === old.cases.length) {
   console.log(`${out.length} cases, all of them sound: nothing to replace.`);
 } else {
-  await writeFile(file, `${JSON.stringify({ version, cases: out })}\n`);
+  await writeFile(file, `${JSON.stringify({ version: replaced ? version : old.version, cases: out })}\n`);
   console.log(
-    `${out.length} cases, ${replaced} of them new, ${out.length - replaced} kept, ` +
+    `${out.length} cases, ${replaced} of them new, ${reworded} reworded, ` +
       `in ${((Date.now() - started) / 1000).toFixed(1)} s · public/cases.json`,
   );
 }

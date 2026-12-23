@@ -11,8 +11,8 @@
   import Face from './Face.svelte';
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
-  import { everybodyPlaced, game, pick, placedCount, stateOf, theCase, theScene } from '../lib/game.svelte';
-  import { COLS, clueShort, clueText } from '../../shared/clues.mjs';
+  import { everybodyPlaced, game, pick, placedCount, statements, stateOf, theCase, theScene } from '../lib/game.svelte';
+  import { COLS, SEATS, clueShort, clueText } from '../../shared/clues.mjs';
   import { t, type Lang } from '../lib/i18n';
 
   let { lang, onAccuse, onPencil, onName, onAgain }: { lang: Lang; onAccuse: () => void; onPencil: () => void; onName: (who: number) => void; onAgain: () => void } = $props();
@@ -24,14 +24,15 @@
   const cards = $derived.by(() => {
     if (!scene || !kase) return [];
     const cast = scene.cast;
+    const said = statements();
     return cast.map((person: { name: string; face: number[]; roleDe: string; roleEn: string }, who: number) => {
       const cell = game.at[who];
-      const lines = kase.clues
+      const lines = said
         .filter((clue) => clue.who === who)
         .map((clue) => {
           const text = clueShort(clue, { scene, cast, lang });
           // Furniture is a symbol on the plan, so the statement shows the one it means.
-          const object = clue.kind === 'beside' && clue.obj !== undefined ? scene.objects[clue.obj] : null;
+          const object = clue.seat ? SEATS[clue.seat as keyof typeof SEATS] : clue.kind === 'beside' && clue.obj !== undefined ? scene.objects[clue.obj] : null;
           const at = object ? text.lastIndexOf(lang === 'de' ? object.de : object.en) : -1;
           return {
             icon: at >= 0 ? (object?.icon ?? null) : null,
@@ -88,7 +89,7 @@
               killer: game.closed && card.who === kase.killer,
             },
           ]}
-          disabled={card.victim || game.closed}
+          disabled={(card.victim && (!game.hidden || game.naming)) || game.closed}
           aria-pressed={game.picked === card.who}
           aria-label={[card.person.name, card.role, card.where, ...card.lines.map((l: { full: string }) => l.full)].filter(Boolean).join('. ')}
           onclick={() => (game.naming ? onName(card.who) : pick(card.who))}

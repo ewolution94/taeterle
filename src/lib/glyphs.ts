@@ -87,6 +87,13 @@ export const GLYPHS: Record<string, Shape[]> = {
   cake: [{ r: [1.5, 5, 21, 14], rx: 1.4, f: 'ice' }, { c: [7.6, 12, 4.3], f: 'plum' }, { p: 'M7.6 12 L11.9 12 A4.3 4.3 0 0 1 9.8 15.7 Z', f: 'white' }, { c: [16.8, 12, 3.6], f: 'brass' }, { c: [16.8, 12, 1.2], f: 'red' }],
   oven: [{ r: [2.5, 2.5, 19, 19], rx: 1, f: 'green' }, { p: 'M2.5 8.8 h19 M2.5 15.2 h19 M8.8 2.5 v19 M15.2 2.5 v19' }, { c: [12, 12, 3.6], f: 'fire' }],
   letterbox: [{ r: [3.5, 3, 17, 18], rx: 2.4, f: 'brass' }, { r: [6.6, 7, 10.8, 2.8], rx: 1.2, f: 'black' }, { p: 'M8 13.4 h8 v5 h-8 Z', f: 'white' }, { p: 'M8 13.4 l4 3 l4 -3' }],
+  // What somebody can be on (SEATS in shared/clues.mjs): drawn to show round a face.
+  chair: [{ p: 'M4.6 20 l-2.4 2.4 M19.4 20 l2.4 2.4' }, { r: [3.4, 5, 17.2, 16.4], rx: 4, f: 'wood' }, { r: [6.4, 8.4, 11.2, 10.2], rx: 3, f: 'red' }, { p: 'M1.8 7.6 q0-5.6 5-5.6 h10.4 q5 0 5 5.6 h-3.6 q0-2-2-2 h-9.2 q-2 0-2 2 Z', f: 'dark' }],
+  armchair: [{ r: [2, 2.5, 20, 19], rx: 4.5, f: 'blue' }, { r: [6.4, 7.6, 11.2, 13.9], rx: 2, f: 'ice' }],
+  cot: [{ r: [4.6, 1.5, 14.8, 21], rx: 1.4, f: 'green' }, { r: [6.6, 3, 10.8, 4.8], rx: 1.8, f: 'white' }, { p: 'M4.6 11 h14.8 M2.8 5 h1.8 M19.4 5 h1.8 M2.8 19 h1.8 M19.4 19 h1.8' }],
+  rug: [{ p: 'M2.4 5.4 h-1.8 M2.4 8.7 h-1.8 M2.4 12 h-1.8 M2.4 15.3 h-1.8 M2.4 18.6 h-1.8 M21.6 5.4 h1.8 M21.6 8.7 h1.8 M21.6 12 h1.8 M21.6 15.3 h1.8 M21.6 18.6 h1.8' }, { r: [2.4, 3.6, 19.2, 16.8], f: 'red' }, { r: [5, 6.2, 14, 11.6], f: 'pale' }, { p: 'M12 8 l4.6 4 l-4.6 4 l-4.6-4 Z', f: 'plum' }],
+  towel: [{ r: [4.6, 1.6, 14.8, 20.8], rx: 1, f: 'white' }, { r: [4.6, 4.4, 14.8, 3], f: 'brass' }, { r: [4.6, 10.5, 14.8, 3], f: 'brass' }, { r: [4.6, 16.6, 14.8, 3], f: 'brass' }],
+  coil: [{ c: [12, 12, 10.4], f: 'wood' }, { c: [12, 12, 7.8], f: 'pale' }, { c: [12, 12, 5.2], f: 'wood' }, { c: [12, 12, 2.4], f: 'dark' }, { p: 'M20.4 18.2 q2 1.2 2.6 3.8' }],
 };
 
 /** The icons the scenes actually use, for a test to compare against. */

@@ -40,7 +40,7 @@
     <p><b>{t(lang, 'noteAsk')}</b><span class="mono">{where}</span></p>
     <div class="who">
       {#each scene.cast as person, who (person.name)}
-        {#if who !== kase.victim && game.at[who] < 0}
+        {#if (game.hidden || who !== kase.victim) && game.at[who] < 0}
           <button class="plain" aria-pressed={noted.includes(who)} onclick={() => toggleNote(cell, who)}>
             <span class="face"><Face face={person.face} /></span>
             <small class="lettered">{person.name.split(' ')[0]}</small>
@@ -99,7 +99,7 @@
     gap: 4px;
   }
 
-  /* Eight suspects and "nobody" are two rows of five, not a third row for one. */
+  /* Eight suspects (nine people when the victim has to be placed) and "nobody" are two rows of five, not a third row for one. */
   .many {
     width: 312px;
   }

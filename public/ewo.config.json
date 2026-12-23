@@ -8,6 +8,28 @@
   },
   "notices": [
     {
+      "note": "Place the victim yourself: switch it on in the settings, and all you know is that they were alone with the killer.",
+      "title": {
+        "en": "Place the victim yourself",
+        "de": "Opfer selbst platzieren"
+      },
+      "body": {
+        "de": "Schalte es in den Einstellungen ein, dann liegt das Opfer nicht schon auf dem Plan. Du weißt nur, dass es allein mit dem Täter war. Gilt für jeden Fall, den du neu anfängst."
+      },
+      "href": "/"
+    },
+    {
+      "note": "Some statements now name what somebody was on: a chair, a rug, a towel, or being the only person on one.",
+      "title": {
+        "en": "On a chair, on a rug, on a towel",
+        "de": "Auf dem Stuhl, auf dem Teppich"
+      },
+      "body": {
+        "de": "Auf manchen Möbeln kann jetzt jemand sein: Stuhl, Sessel, Feldbett, Teppich, Handtuch, Taurolle. Dazu gibt es neue Aussagen, zum Beispiel „als einzige Person auf einem Stuhl“."
+      },
+      "href": "/"
+    },
+    {
       "note": "The pencil now sits beside the cards and turns the plan's rim blue while it's on; drag it along a row or column to cross it off in one stroke.",
       "title": {
         "en": "Cross off a whole row at once",

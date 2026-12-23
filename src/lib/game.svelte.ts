@@ -6,16 +6,16 @@
 // The shelf itself (public/cases.json) is the same for everybody.
 
 import { sceneById } from '../../shared/scenes.mjs';
-import { holds } from '../../shared/clues.mjs';
+import { asHidden, holds } from '../../shared/clues.mjs';
 import { killerOf } from '../../shared/solve.mjs';
 import { canStandAt, clashes, clueState, drawOver, planFits, samePlan, squaresFor, strokeCells, untouched } from '../../shared/play.mjs';
 import { isUnlocked, nextAfter } from '../../shared/shelf.mjs';
-import { helpFor, type Help } from './defaults';
+import { helpFor, placesVictim, type Help } from './defaults';
 
 export type Mark = 'out' | 'maybe';
 
 export interface Clue {
-  kind: 'room' | 'notroom' | 'col' | 'row' | 'beside' | 'count' | 'same' | 'apart' | 'ns' | 'ew';
+  kind: 'room' | 'notroom' | 'col' | 'row' | 'beside' | 'count' | 'same' | 'apart' | 'ns' | 'ew' | 'on' | 'only';
   who: number;
   other?: number;
   room?: number;
@@ -24,6 +24,8 @@ export interface Clue {
   obj?: number;
   d?: number;
   n?: number;
+  seat?: string;
+  killer?: boolean;
 }
 
 export interface Case {
@@ -37,6 +39,8 @@ export interface Case {
   killer: number;
   solution: number[];
   clues: Clue[];
+  /** On top of the clues, for whoever places the victim themselves. */
+  more?: Clue[];
 }
 
 export interface Shelf {
@@ -52,6 +56,8 @@ export interface Progress {
   who?: Record<number, number[]>;
   /** When it was last touched, for the order of the cases somebody left open. */
   when?: number;
+  /** Begun with the victim to be placed too. */
+  hidden?: boolean;
   /** The `rev` of the case it was made on. */
   rev?: number;
 }
@@ -61,6 +67,7 @@ export interface Progress {
 const KEY = 'taeterle:v2';
 const OLD_KEYS = ['taeterle:v1'];
 const ASSIST_KEY = 'taeterle:assist';
+const VICTIM_KEY = 'taeterle:victim';
 const PENCIL_KEY = 'taeterle:notes';
 
 interface Saved {
@@ -87,9 +94,9 @@ function load(): Saved {
 
 const saved = $state<Saved>(load());
 
-function storedHelp(): string | null {
+function stored(key: string): string | null {
   try {
-    return localStorage.getItem(ASSIST_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null; // blocked: the default decides
   }
@@ -122,7 +129,11 @@ export const game = $state({
   /** The person waiting for a square. */
   picked: null as number | null,
   /** One setting for the whole app. */
-  help: helpFor(storedHelp()) as Help,
+  help: helpFor(stored(ASSIST_KEY)) as Help,
+  /** The setting: cases begun from now on leave the victim to be placed. */
+  placeVictim: placesVictim(stored(VICTIM_KEY)),
+  /** This plan was begun that way. */
+  hidden: false,
   accused: null as number | null,
   /** Checked, and nothing moved since: statements that don't fit are red, with the help off too. */
   checked: false,
@@ -152,6 +163,21 @@ export const theCase = () => game.shelf?.cases.find((k) => k.id === game.caseId)
 export const theScene = () => {
   const kase = theCase();
   return kase ? sceneById(kase.scene) : null;
+};
+
+/** The statements on the cards: a few more, and the victim's own, when they have to be placed too. */
+export function statements(): Clue[] {
+  const kase = theCase();
+  return kase ? (game.hidden ? (asHidden(kase) as Clue[]) : kase.clues) : [];
+}
+
+/** Who is on the plan from the start: the victim, or nobody (-1). */
+const given = () => (game.hidden ? -1 : (theCase()?.victim ?? -1));
+
+/** On the map the victim's room is marked, unless finding it is part of the case. */
+export const victimIsGiven = (kase: Case) => {
+  const plan = saved.progress[kase.id];
+  return !(plan ? plan.hidden : game.placeVictim);
 };
 
 export const isSolved = (id: string) => saved.solved.includes(id);
@@ -184,17 +210,18 @@ export function nextCase(): Case | null {
 function emptyPlan(kase: Case): Progress {
   const scene = sceneById(kase.scene);
   const at = new Array(scene.cast.length).fill(-1);
-  // Where the body was found is a fact of the case, not something to work out.
-  at[kase.victim] = kase.solution[kase.victim];
-  return { at, marks: {}, who: {} };
+  // Where the body was found is a fact of the case, unless somebody wants to work that out too.
+  if (!game.placeVictim) at[kase.victim] = kase.solution[kase.victim];
+  return { at, marks: {}, who: {}, hidden: game.placeVictim };
 }
 
-const current = (): Progress => ({ at: game.at.slice(), marks: { ...game.marks }, who: $state.snapshot(game.who), when: Date.now(), rev: theCase()?.rev });
+const current = (): Progress => ({ at: game.at.slice(), marks: { ...game.marks }, who: $state.snapshot(game.who), hidden: game.hidden, when: Date.now(), rev: theCase()?.rev });
 
 function show(plan: Progress) {
   game.at = plan.at.slice();
   game.marks = { ...plan.marks };
   game.who = structuredClone($state.snapshot(plan.who ?? {}));
+  game.hidden = plan.hidden ?? false;
   game.picked = null;
   game.asking = null;
   game.naming = false;
@@ -234,7 +261,7 @@ function save() {
   const kase = theCase();
   if (!kase || game.closed) return;
   const plan = current();
-  if (untouched(plan, kase.victim)) delete saved.progress[kase.id];
+  if (untouched(plan, given())) delete saved.progress[kase.id];
   else saved.progress[kase.id] = plan;
   keep();
 }
@@ -257,7 +284,7 @@ export function undo() {
 /** Is there anything on the plan the save point doesn't have? */
 export const canSave = () => {
   const kase = theCase();
-  if (!kase || game.closed || untouched(current(), kase.victim)) return false;
+  if (!kase || game.closed || untouched(current(), given())) return false;
   const point = saved.saves[kase.id];
   return !point || !samePlan(point, current());
 };
@@ -284,6 +311,21 @@ export function restoreSave() {
   save();
 }
 
+/** For every case begun from now on, and for the open one while its plan is still empty. */
+export function setPlaceVictim(place: boolean) {
+  const kase = theCase();
+  const fresh = !!kase && !game.closed && untouched(current(), given());
+  game.placeVictim = place;
+  try {
+    localStorage.setItem(VICTIM_KEY, place ? 'place' : 'given');
+  } catch {
+    // not kept, still applied
+  }
+  if (!fresh) return;
+  show(emptyPlan(kase));
+  past = [];
+}
+
 export function setHelp(help: Help) {
   game.help = help;
   try {
@@ -306,7 +348,7 @@ export function litCells(): Set<number> {
   const scene = theScene();
   const kase = theCase();
   if (!scene || !kase || game.picked === null || game.help !== 'full' || game.notes) return new Set();
-  return squaresFor(scene, kase.clues, game.at, game.picked);
+  return squaresFor(scene, statements(), game.at, game.picked);
 }
 
 /** Where a statement stands on this plan: open, holds, or broken. */
@@ -317,7 +359,7 @@ export const stateOf = (clue: Clue): 'open' | 'holds' | 'broken' => {
 
 export function pick(who: number) {
   const kase = theCase();
-  if (!kase || game.closed || who === kase.victim) return;
+  if (!kase || game.closed || who === given()) return;
   game.picked = game.picked === who ? null : who;
 }
 
@@ -332,9 +374,8 @@ export function placeAt(cell: number) {
 }
 
 export function liftFrom(cell: number) {
-  const kase = theCase();
   const who = game.at.findIndex((c) => c === cell);
-  if (who < 0 || game.closed || (kase && who === kase.victim)) return;
+  if (who < 0 || game.closed || who === given()) return;
   step();
   game.at[who] = -1;
   game.picked = who;
@@ -443,7 +484,7 @@ export function pencilIsNew(): boolean {
 /** Is there anything on the plan to start over from? */
 export const canClear = () => {
   const kase = theCase();
-  return !!kase && !game.closed && !untouched(current(), kase.victim);
+  return !!kase && !game.closed && !untouched(current(), given());
 };
 
 export function clearPlan() {
@@ -476,7 +517,7 @@ export function planHolds(): boolean {
   const scene = theScene();
   const kase = theCase();
   if (!scene || !kase || !everybodyPlaced()) return false;
-  return !clashingNow().size && kase.clues.every((clue) => holds(clue, scene, game.at));
+  return !clashingNow().size && statements().every((clue) => holds(clue, scene, game.at));
 }
 
 /**
@@ -486,7 +527,7 @@ export function planHolds(): boolean {
  */
 export function checkPlan(): { broken: number; clash: boolean; complete: boolean } {
   game.checked = true;
-  return { clash: clashingNow().size > 0, broken: theCase()?.clues.filter((clue) => stateOf(clue) === 'broken').length ?? 0, complete: everybodyPlaced() };
+  return { clash: clashingNow().size > 0, broken: statements().filter((clue) => stateOf(clue) === 'broken').length, complete: everybodyPlaced() };
 }
 
 /** Who the plan as it stands says was alone with the victim. -1 when nobody is. */

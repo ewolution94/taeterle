@@ -8,7 +8,7 @@
   import Icon from './Icon.svelte';
   import SceneSheet from './SceneSheet.svelte';
   import Town from './Town.svelte';
-  import { game, isSolved, nextCase, openCases, solvedCount, type Case } from '../lib/game.svelte';
+  import { game, isSolved, nextCase, openCases, solvedCount, victimIsGiven, type Case } from '../lib/game.svelte';
   import { enter } from '../lib/leave.svelte';
   import { sceneById, sceneName, scenes } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
@@ -52,6 +52,7 @@
     <Town
       {lang}
       next={now}
+      given={!!now && victimIsGiven(now)}
       {counts}
       {openIn}
       still={still || sheet}

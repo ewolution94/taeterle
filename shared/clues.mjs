@@ -6,7 +6,7 @@
 
 /**
  * @typedef {Object} Clue
- * @property {'room'|'notroom'|'col'|'row'|'beside'|'count'|'same'|'apart'|'ns'|'ew'} kind
+ * @property {'room'|'notroom'|'col'|'row'|'beside'|'count'|'same'|'apart'|'ns'|'ew'|'on'|'only'} kind
  * @property {number} who     index into the case's cast
  * @property {number} [other] the second person, for a relation
  * @property {number} [room]  index into scene.rooms
@@ -15,10 +15,29 @@
  * @property {number} [obj]   index into scene.objects
  * @property {number} [d]     rows or columns between two people, signed
  * @property {number} [n]     how many others share the room
+ * @property {string} [seat]  a kind of seat (SEATS): on one, or the only person on one
+ * @property {boolean} [killer] the victim's one statement when they have to be placed too: alone with the killer
  */
 
 /** Column letters, as far as the largest plan goes. */
 export const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+
+/**
+ * What people can be on. A plan has a few of a kind, so "on a chair" leaves a few squares, and "the only
+ * person on a chair" says something about everybody. Unlike the furniture (`scene.objects`) a seat
+ * doesn't take its square (`scene.seats`).
+ */
+export const SEATS = {
+  chair: { icon: 'chair', de: 'Stuhl', en: 'chair', onDe: 'auf einem Stuhl', onEn: 'on a chair' },
+  armchair: { icon: 'armchair', de: 'Sessel', en: 'armchair', onDe: 'in einem Sessel', onEn: 'in an armchair' },
+  cot: { icon: 'cot', de: 'Feldbett', en: 'camp bed', onDe: 'auf einem Feldbett', onEn: 'on a camp bed' },
+  rug: { icon: 'rug', de: 'Teppich', en: 'rug', onDe: 'auf einem Teppich', onEn: 'on a rug' },
+  towel: { icon: 'towel', de: 'Handtuch', en: 'towel', onDe: 'auf einem Handtuch', onEn: 'on a towel' },
+  coil: { icon: 'coil', de: 'Taurolle', en: 'coil of rope', onDe: 'auf einer Taurolle', onEn: 'on a coil of rope' },
+};
+
+/** Is there a seat of this kind on the square? */
+export const isSeat = (scene, cell, kind) => scene.seats.some((s) => s.cell === cell && s.kind === kind);
 
 export const rowOf = (scene, cell) => Math.floor(cell / scene.n);
 export const colOf = (scene, cell) => cell % scene.n;
@@ -32,13 +51,16 @@ export function beside(scene, cell, objIndex) {
   return dr + dc === 1 && roomOf(scene, cell) === roomOf(scene, o.cell);
 }
 
-/** The people a clue talks about. `count` depends on where everyone stands, so it names them all. */
+/** The people a clue talks about. `count` and `only` depend on where everyone is, so they name them all. */
 export function people(clue, castSize) {
-  if (clue.kind === 'count') return Array.from({ length: castSize }, (_, i) => i);
+  if (clue.kind === 'count' || clue.kind === 'only') return Array.from({ length: castSize }, (_, i) => i);
   return clue.other === undefined ? [clue.who] : [clue.who, clue.other];
 }
 
-/** True when the clue needs only its own person's cell, so a domain can be filtered by it alone. */
+/**
+ * True when the clue needs only its own person's cell, so a domain can be filtered by it alone. `only`
+ * is one of them: what it says about everybody else is a filter on their domains too (`keepsOff`).
+ */
 export const isUnary = (clue) => clue.other === undefined && clue.kind !== 'count';
 
 /**
@@ -55,6 +77,8 @@ export function holds(clue, scene, pos) {
     case 'col': return colOf(scene, cell) === clue.col;
     case 'row': return rowOf(scene, cell) === clue.row;
     case 'beside': return beside(scene, cell, clue.obj);
+    case 'on': return isSeat(scene, cell, clue.seat);
+    case 'only': return isSeat(scene, cell, clue.seat) && pos.every((c, p) => p === clue.who || !isSeat(scene, c, clue.seat));
     case 'count': {
       const mine = roomOf(scene, cell);
       let n = 0;
@@ -69,6 +93,9 @@ export function holds(clue, scene, pos) {
   }
 }
 
+/** "The only person on a chair" also means: whoever isn't meant is on none of them. */
+export const keepsOff = (clue, scene, who, cell) => clue.kind === 'only' && clue.who !== who && isSeat(scene, cell, clue.seat);
+
 /** Could this person stand here, as far as this clue alone can say? Used to narrow a domain. */
 export function allowsUnary(clue, scene, cell) {
   switch (clue.kind) {
@@ -77,6 +104,8 @@ export function allowsUnary(clue, scene, cell) {
     case 'col': return colOf(scene, cell) === clue.col;
     case 'row': return rowOf(scene, cell) === clue.row;
     case 'beside': return beside(scene, cell, clue.obj);
+    case 'on':
+    case 'only': return isSeat(scene, cell, clue.seat);
     default: return true;
   }
 }
@@ -121,7 +150,12 @@ export function clueText(clue, { scene, cast, lang }) {
       return de ? `${who} ist in Zeile ${clue.row + 1}.` : `${who} is in row ${clue.row + 1}.`;
     case 'beside':
       return de ? `${who} steht ${scene.objects[clue.obj].nebenDe}.` : `${who} is standing ${scene.objects[clue.obj].besideEn}.`;
+    case 'on':
+      return de ? `${who} ist ${SEATS[clue.seat].onDe}.` : `${who} is ${SEATS[clue.seat].onEn}.`;
+    case 'only':
+      return de ? `${who} ist als einzige Person ${SEATS[clue.seat].onDe}.` : `${who} is the only person ${SEATS[clue.seat].onEn}.`;
     case 'count':
+      if (clue.killer) return de ? `${who} war allein mit dem Täter im Raum.` : `${who} was alone in a room with the killer.`;
       if (clue.n === 0) return de ? `${who} teilt den Raum mit niemandem.` : `${who} shares the room with no one.`;
       return de
         ? `${who} teilt den Raum mit ${plural('de', clue.n, 'weiteren Person', 'weiteren Personen')}.`
@@ -159,7 +193,10 @@ export function clueShort(clue, { scene, cast, lang }) {
     case 'col': return de ? `in Spalte ${COLS[clue.col]}` : `in column ${COLS[clue.col]}`;
     case 'row': return de ? `in Zeile ${clue.row + 1}` : `in row ${clue.row + 1}`;
     case 'beside': return de ? scene.objects[clue.obj].nebenDe : scene.objects[clue.obj].besideEn;
+    case 'on': return de ? SEATS[clue.seat].onDe : SEATS[clue.seat].onEn;
+    case 'only': return de ? `als einzige Person ${SEATS[clue.seat].onDe}` : `the only person ${SEATS[clue.seat].onEn}`;
     case 'count':
+      if (clue.killer) return de ? 'allein mit dem Täter' : 'alone with the killer';
       if (clue.n === 0) return de ? 'allein im Raum' : 'alone in the room';
       if (clue.n === 1) return de ? 'zu zweit im Raum' : 'one other in the room';
       return de ? `mit ${clue.n} anderen im Raum` : `${clue.n} others in the room`;
@@ -175,5 +212,21 @@ export function clueShort(clue, { scene, cast, lang }) {
   }
 }
 
+/** What the victim says when nobody has told you where they were found: the rule of the game itself. */
+const withKiller = (victim) => ({ kind: 'count', who: victim, n: 1, killer: true });
+
+/** "Nils is two rows above Ivo" is Ivo's to say when Nils is the victim: they have one statement only. */
+const saidByOther = (clue) =>
+  clue.kind === 'ns' || clue.kind === 'ew'
+    ? { ...clue, who: clue.other, other: clue.who, d: -clue.d }
+    : { ...clue, who: clue.other, other: clue.who };
+
+/** The statements when the victim has to be placed like everybody else. */
+export const asHidden = (kase) => [
+  withKiller(kase.victim),
+  ...kase.clues.filter((c) => c.who !== kase.victim || c.other !== undefined).map((c) => (c.who === kase.victim ? saidByOther(c) : c)),
+  ...(kase.more ?? []),
+];
+
 /** Every kind there is, so a test can prove both languages cover all of them. */
-export const KINDS = ['room', 'notroom', 'col', 'row', 'beside', 'count', 'same', 'apart', 'ns', 'ew'];
+export const KINDS = ['room', 'notroom', 'col', 'row', 'beside', 'count', 'same', 'apart', 'ns', 'ew', 'on', 'only'];

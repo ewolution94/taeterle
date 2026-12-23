@@ -21,6 +21,10 @@ for (const kase of shelf.cases) {
     bad++;
     continue;
   }
+  if (!kase.more) {
+    console.error(`${kase.id}: no statements for placing the victim`);
+    bad++;
+  }
   for (const problem of checkCase(scene, kase)) {
     console.error(`${kase.id}: ${problem}`);
     bad++;
@@ -38,6 +42,6 @@ if (bad) {
   process.exit(1);
 }
 console.log(
-  `${shelf.cases.length} cases, every one with exactly one answer ` +
+  `${shelf.cases.length} cases, every one with exactly one answer, the victim given or not ` +
     `(${((Date.now() - started) / 1000).toFixed(1)} s).`,
 );

@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, allowsPair, allowsUnary, beside, clueText, holds, isUnary, people } from '../shared/clues.mjs';
+import { KINDS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isUnary, keepsOff, people } from '../shared/clues.mjs';
 import { sceneById } from '../shared/scenes.mjs';
 import { everyClue } from '../shared/generate.mjs';
 
@@ -15,7 +15,8 @@ const cast = scene.cast;
 const pos = [0 * 7 + 2, 3 * 7 + 0, 4 * 7 + 3, 5 * 7 + 4, 1 * 7 + 5, 2 * 7 + 1, 6 * 7 + 6];
 
 test('every kind of statement has a sentence in both languages', () => {
-  const all = everyClue(scene, cast.length, pos);
+  // Delphine and Nadia are both in an armchair here, so nobody is the only one.
+  const all = everyClue(scene, cast.length, pos).concat({ kind: 'only', who: 0, seat: 'armchair' });
   for (const kind of KINDS) {
     const clue = all.find((c) => c.kind === kind);
     assert.ok(clue, `the placement produced no "${kind}"`);
@@ -74,4 +75,25 @@ test('a "shares the room with" statement depends on everyone, so it names everyo
   assert.deepEqual(people({ kind: 'count', who: 0, n: 1 }, 7), [0, 1, 2, 3, 4, 5, 6]);
   assert.deepEqual(people({ kind: 'room', who: 2, room: 0 }, 7), [2]);
   assert.deepEqual(people({ kind: 'same', who: 2, other: 5 }, 7), [2, 5]);
+});
+
+test('"the only person in an armchair" is about everybody, and it can be read off one person', () => {
+  const chairs = scene.seats.filter((s) => s.kind === 'armchair').map((s) => s.cell);
+  const only = { kind: 'only', who: 0, seat: 'armchair' };
+  assert.ok(chairs.includes(pos[0]) && chairs.includes(pos[2]));
+  assert.ok(!holds(only, scene, pos), 'Nadia is in one too');
+  const moved = pos.with(2, 4 * 7 + 4);
+  assert.ok(holds(only, scene, moved));
+  assert.ok(!holds(only, scene, moved.with(0, 0)), 'and Delphine has to be in one');
+  assert.ok(keepsOff(only, scene, 2, chairs[0]) && !keepsOff(only, scene, 0, chairs[0]));
+  assert.ok(everyClue(scene, cast.length, moved).some((c) => c.kind === 'only' && c.who === 0));
+});
+
+test('with the victim to place, they say one thing: alone with the killer', () => {
+  const kase = { victim: 1, clues: [{ kind: 'ns', who: 1, other: 4, d: 2 }, { kind: 'room', who: 0, room: 0 }], more: [{ kind: 'row', who: 3, row: 5 }] };
+  const said = asHidden(kase);
+  assert.deepEqual(said.filter((c) => c.who === 1), [{ kind: 'count', who: 1, n: 1, killer: true }]);
+  assert.deepEqual(said.find((c) => c.kind === 'ns'), { kind: 'ns', who: 4, other: 1, d: -2 }, 'the other one says it, the other way round');
+  assert.equal(said.length, 4);
+  assert.match(clueText(said[0], { scene, cast, lang: 'de' }), /allein mit dem Täter/);
 });

@@ -7,11 +7,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { SEATS } from '../shared/clues.mjs';
 import { scenes } from '../shared/scenes.mjs';
 
 const source = readFileSync(new URL('../src/lib/glyphs.ts', import.meta.url), 'utf8');
 const drawn = new Set([...source.matchAll(/^ {2}([a-z]+): \[/gm)].map((m) => m[1]));
-const used = new Set(scenes.flatMap((scene) => scene.objects.map((o) => o.icon)));
+const used = new Set(scenes.flatMap((scene) => scene.objects.map((o) => o.icon).concat(scene.seats.map((s) => SEATS[s.kind].icon))));
 
 test('every icon a scene names is drawn', () => {
   const missing = [...used].filter((name) => !drawn.has(name));

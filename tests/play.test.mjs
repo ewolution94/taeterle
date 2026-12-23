@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { sceneById, scenes } from '../shared/scenes.mjs';
-import { KINDS, clueShort } from '../shared/clues.mjs';
+import { KINDS, asHidden, clueShort } from '../shared/clues.mjs';
 import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched, clashes, drawOver, strokeCells } from '../shared/play.mjs';
 import { emblemRanges } from '../vendor/ewo/elements/emblem-core.js';
 
@@ -54,7 +54,7 @@ test('two plans are the same when the squares and the marks are', () => {
 test('every kind of statement has a short form in both languages, and it names the other person', () => {
   const scene = sceneById('mirabeau');
   for (const kind of KINDS) {
-    const clue = { kind, who: 0, other: 1, room: 0, col: 1, row: 2, obj: 0, d: -2, n: 2 };
+    const clue = { kind, who: 0, other: 1, room: 0, col: 1, row: 2, obj: 0, d: -2, n: 2, seat: 'chair' };
     for (const lang of ['de', 'en']) {
       const text = clueShort(clue, { scene, cast: scene.cast, lang });
       assert.ok(text && !/undefined|NaN/.test(text), `${kind}/${lang}: ${text}`);
@@ -118,4 +118,32 @@ test('a stroke crosses off, notes somebody, and rubs out again', () => {
   const noted = drawOver(plan, [1, 2], { person: 5 });
   assert.deepEqual(noted, { marks: {}, who: { 1: [5], 2: [4, 5], 3: [] } });
   assert.deepEqual(drawOver(noted, [1, 2], { person: 5, rub: true }).who, { 1: [], 2: [4], 3: [] });
+});
+
+test('a statement is broken as soon as nothing can save it', () => {
+  const scene = sceneById('mirabeau');
+  const chairs = scene.seats.map((s) => s.cell);
+  const only = { kind: 'only', who: 0, seat: 'armchair' };
+  assert.equal(clueState(only, scene, [-1, -1, -1]), 'open');
+  assert.equal(clueState(only, scene, [chairs[0], -1, -1]), 'open');
+  assert.equal(clueState(only, scene, [-1, chairs[1], -1]), 'broken', 'somebody else is in one');
+  assert.equal(clueState(only, scene, [0, -1, -1]), 'broken', 'not in one at all');
+  const two = { kind: 'count', who: 0, n: 1 };
+  assert.equal(clueState(two, scene, [0, 8, -1, -1]), 'open', 'one other in the Lobby, and the rest still to come');
+  assert.equal(clueState(two, scene, [0, 9, 16, -1]), 'broken', 'two others already');
+});
+
+test('every case can be played with the victim to place: their room falls out of it', () => {
+  for (const kase of cases) {
+    const scene = sceneById(kase.scene);
+    const said = asHidden(kase);
+    assert.ok(kase.more, kase.id);
+    assert.ok(said.every((c) => clueState(c, scene, kase.solution) === 'holds'), kase.id);
+    for (let who = 0; who < scene.cast.length; who++) assert.ok(said.filter((c) => c.who === who).length <= 3, `${kase.id}: a card with four statements`);
+  }
+});
+
+test('an empty plan is untouched whether the victim is on it or not', () => {
+  assert.ok(untouched({ at: [-1, -1], marks: {} }, -1));
+  assert.ok(!untouched({ at: [-1, 9], marks: {} }, -1), 'the victim has been placed');
 });

@@ -18,3 +18,6 @@ export const languageFor = (own: LangChoice, dashboard: unknown): Lang =>
  */
 export type Help = 'full' | 'rules' | 'none';
 export const helpFor = (stored: string | null): Help => (stored === 'none' ? 'none' : stored === 'off' || stored === 'rules' ? 'rules' : 'full');
+
+/** Is the victim on the plan from the start (`given`), or placed like everybody else (`place`)? */
+export const placesVictim = (stored: string | null): boolean => stored === 'place';

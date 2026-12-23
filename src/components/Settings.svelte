@@ -8,7 +8,7 @@
   import LanguageRow from './LanguageRow.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import type { Help } from '../lib/defaults';
-  import { checkPlan, game, setHelp } from '../lib/game.svelte';
+  import { checkPlan, game, setHelp, setPlaceVictim } from '../lib/game.svelte';
   import { t } from '../lib/i18n';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
 
@@ -59,6 +59,10 @@
       </ewo-segmented>
       <small>{t(lang, game.help === 'full' ? 'aidFullWhat' : game.help === 'rules' ? 'aidRulesWhat' : 'aidNoneWhat')}</small>
     </div>
+    <ewo-switch row checked={game.placeVictim} onchange={(event) => setPlaceVictim(event.detail.checked)}>
+      <b>{t(lang, 'placeVictim')}</b>
+      <span slot="hint">{t(lang, 'placeVictimWhat')}</span>
+    </ewo-switch>
     <LanguageRow />
   </section>
 
@@ -105,6 +109,15 @@
     min-height: 4.2em;
     font-size: 12.5px;
     line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  ewo-switch b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  ewo-switch span {
     color: var(--ink-2);
   }
 

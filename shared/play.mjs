@@ -2,7 +2,7 @@
 // answers, and whether anything changed since it was last kept. No Svelte and no DOM, so the page
 // and the tests read the same rules.
 
-import { colOf, holds, people, rowOf } from './clues.mjs';
+import { colOf, holds, isSeat, people, roomOf, rowOf } from './clues.mjs';
 
 /** Free of furniture, and nobody else in its row or its column. */
 export function canStandAt(scene, at, who, cell) {
@@ -23,11 +23,20 @@ export function clashes(scene, at) {
   return out;
 }
 
+/** Broken whatever comes: one person too many in a room, or somebody else on "the only" seat. */
+function brokenAlready(clue, scene, at) {
+  const cell = at[clue.who];
+  if (clue.kind === 'only') return at.some((c, p) => c >= 0 && isSeat(scene, c, clue.seat) !== (p === clue.who));
+  if (clue.kind !== 'count' || cell < 0) return false;
+  return at.filter((c, p) => p !== clue.who && c >= 0 && roomOf(scene, c) === roomOf(scene, cell)).length > clue.n;
+}
+
 /**
- * Where a statement stands on this plan: 'open' until everybody it names has a square, then
- * whether it 'holds' or is 'broken'.
+ * Where a statement stands on this plan: 'open' until everybody it names has a square (or it's past
+ * saving before that), then whether it 'holds' or is 'broken'.
  */
 export function clueState(clue, scene, at) {
+  if (brokenAlready(clue, scene, at)) return 'broken';
   if (people(clue, at.length).some((p) => at[p] < 0)) return 'open';
   return holds(clue, scene, at) ? 'holds' : 'broken';
 }
@@ -73,9 +82,9 @@ const names = (plan) =>
  */
 export const planFits = (plan, kase) => (plan.rev ?? 0) === (kase.rev ?? 0);
 
-/** Nothing on it yet but the victim, who is there from the start. */
-export const untouched = (plan, victim) =>
-  plan.at.every((c, p) => p === victim || c < 0) && Object.keys(plan.marks).length === 0 && !names(plan);
+/** Nothing on it yet but whoever is `given` from the start: the victim, or with -1 nobody. */
+export const untouched = (plan, given) =>
+  plan.at.every((c, p) => p === given || c < 0) && Object.keys(plan.marks).length === 0 && !names(plan);
 
 /**
  * The squares a stroke of the pencil covers: a straight line from where it started, along the row or
