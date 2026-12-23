@@ -232,9 +232,10 @@ button.plain {
 
 }
 
-/* What just happened is said under the header, beside the button that did it, not over the cards. */
-ewo-toaster {
-  inset: calc(env(safe-area-inset-top) + 54px) 0 auto;
+/* What just happened is said at the foot of the screen, Folio's own place for it. It lies over the last
+   cards there for a moment, so a tap goes through to them: these messages have nothing to press. */
+ewo-toaster::part(toast) {
+  pointer-events: none;
 }
 
 /* The page is one sheet, held to a readable width on a laptop and full bleed on a phone. */

@@ -8,6 +8,17 @@
   },
   "notices": [
     {
+      "note": "Short messages like \"Saved\" now appear at the bottom of the screen.",
+      "title": {
+        "en": "Messages at the bottom",
+        "de": "Meldungen jetzt unten"
+      },
+      "body": {
+        "de": "Kurze Meldungen wie „Gespeichert“ erscheinen jetzt am unteren Bildschirmrand."
+      },
+      "href": "/"
+    },
+    {
       "note": "A new app icon: a door opens at night, and its light falls on the scene.",
       "title": {
         "en": "A new app icon",
