@@ -73,7 +73,8 @@ answer or more than one — a case a person cannot solve is the one bug this app
 
 Svelte 5 and Vite, with Folio's shared tokens and elements (`vendor/ewo`). No accounts, no server
 state: which cases are solved, every open plan (written on each move) and the save point of each case
-live in `localStorage`. So leaving a case asks nothing (`src/lib/leave.svelte.ts`); only the reset does, which
+live in `localStorage` (`src/lib/saved.ts` reads them, leaving out what's damaged; a change goes on top of what
+the device holds, so two tabs don't undo each other). So leaving a case asks nothing (`src/lib/leave.svelte.ts`); only the reset does, which
 also leads back to the save point (`ResetDialog.svelte`, `Ask.svelte`). The settings are one sheet, from the map and from a case (`Settings.svelte`), with
 "Check the plan" in it while a case is open. What the app fetches at run time is on the service
 worker's `DATA` list, or it's missing offline.
@@ -115,6 +116,7 @@ npm run build && npm start   # the production server, http://localhost:8211
 | `npm start` | the production server over `dist/` |
 | `npm run check` | svelte-check |
 | `npm test` | the fast unit tests (what CI runs) |
+| `node ../folio/e2e/run.mjs taeterle` | the browser checks in Chromium and WebKit (`tests/e2e/app.mjs`; needs Folio's checkout next door) |
 | `npm run test:sim` | the generator over hundreds of seeds; minutes, not seconds — run it before a push that touches the rules, the clues or the scenes |
 | `npm run cases` | replaces the cases in `public/cases.json` that fail the checks, and fills gaps |
 

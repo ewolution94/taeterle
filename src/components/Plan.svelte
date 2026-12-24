@@ -152,50 +152,55 @@
       onpointercancel={up}
     >
       <Floor {scene} />
-      {#each { length: n * n } as _, cell (cell)}
-        {@const object = objectAt.get(cell)}
-        {@const seat = seatAt.get(cell)}
-        {@const who = personAt.get(cell)}
-        {@const mark = game.marks[cell]}
-        {@const noted = (game.who[cell] ?? []).filter((p) => game.at[p] < 0)}
-        {@const free = game.picked !== null && !object && canStand(cell, game.picked)}
-        <button
-          class={[
-            'cell',
-            {
-              lit: lit.has(cell) && !object,
-              // With the help on, the lit squares say it; the ticks are for playing without.
-              free: free && !game.notes && game.help === 'rules',
-              mine: (game.picked !== null && game.at[game.picked] === cell) || game.asking === cell,
-              acts: acts(cell),
-              found: who === kase.victim,
-            },
-          ]}
-          role="gridcell"
-          aria-label={label(cell)}
-          onclick={(e) => click(e, cell)}
-        >
-          {#if roomLabelAt.has(cell)}
-            <span class="room lettered">{roomLabelAt.get(cell)}</span>
-          {/if}
-          {#if seat?.cell === cell}<span class={['seat', seat.lies]}><Glyph name={seat.icon} lies={seat.lies} size={26} title={lang === 'de' ? seat.de : seat.en} /></span>{/if}
-          {#if object}
-            {#if object.cell === cell}<span class={['obj', object.lies]}><Glyph name={object.icon} lies={object.lies} size={26} title={lang === 'de' ? object.de : object.en} /></span>{/if}
-          {:else if who !== undefined}
-            <span class={['tok', { victim: who === kase.victim, killer: game.closed && who === kase.killer, clash: clashing.has(who) }]}>
-              <span class="ph"><Face face={scene.cast[who].face} victim={who === kase.victim} /></span>
-              <span class="nm lettered">{scene.cast[who].name.split(' ')[0]}</span>
-            </span>
-          {:else if noted.length}
-            <span class={['names', { many: noted.length > 4 }]} aria-hidden="true">
-              {#each noted as p (p)}<i class={{ now: game.picked === p }}>{short(p)}</i>{/each}
-            </span>
-          {:else if mark === 'out'}
-            <span class="mark out" aria-hidden="true">✕</span>
-          {:else if mark === 'maybe'}
-            <span class="mark maybe" aria-hidden="true"></span>
-          {/if}
-        </button>
+      {#each { length: n } as _, r (r)}
+        <div class="row" role="row">
+          {#each { length: n } as _, c (c)}
+            {@const cell = r * n + c}
+            {@const object = objectAt.get(cell)}
+            {@const seat = seatAt.get(cell)}
+            {@const who = personAt.get(cell)}
+            {@const mark = game.marks[cell]}
+            {@const noted = (game.who[cell] ?? []).filter((p) => game.at[p] < 0)}
+            {@const free = game.picked !== null && !object && canStand(cell, game.picked)}
+            <button
+              class={[
+                'cell',
+                {
+                  lit: lit.has(cell) && !object,
+                  // With the help on, the lit squares say it; the ticks are for playing without.
+                  free: free && !game.notes && game.help === 'rules',
+                  mine: (game.picked !== null && game.at[game.picked] === cell) || game.asking === cell,
+                  acts: acts(cell),
+                  found: who === kase.victim,
+                },
+              ]}
+              role="gridcell"
+              aria-label={label(cell)}
+              onclick={(e) => click(e, cell)}
+            >
+              {#if roomLabelAt.has(cell)}
+                <span class="room lettered">{roomLabelAt.get(cell)}</span>
+              {/if}
+              {#if seat?.cell === cell}<span class={['seat', seat.lies]}><Glyph name={seat.icon} lies={seat.lies} size={26} title={lang === 'de' ? seat.de : seat.en} /></span>{/if}
+              {#if object}
+                {#if object.cell === cell}<span class={['obj', object.lies]}><Glyph name={object.icon} lies={object.lies} size={26} title={lang === 'de' ? object.de : object.en} /></span>{/if}
+              {:else if who !== undefined}
+                <span class={['tok', { victim: who === kase.victim, killer: game.closed && who === kase.killer, clash: clashing.has(who) }]}>
+                  <span class="ph"><Face face={scene.cast[who].face} victim={who === kase.victim} /></span>
+                  <span class="nm lettered">{scene.cast[who].name.split(' ')[0]}</span>
+                </span>
+              {:else if noted.length}
+                <span class={['names', { many: noted.length > 4 }]} aria-hidden="true">
+                  {#each noted as p (p)}<i class={{ now: game.picked === p }}>{short(p)}</i>{/each}
+                </span>
+              {:else if mark === 'out'}
+                <span class="mark out" aria-hidden="true">✕</span>
+              {:else if mark === 'maybe'}
+                <span class="mark maybe" aria-hidden="true"></span>
+              {/if}
+            </button>
+          {/each}
+        </div>
       {/each}
     </div>
   </div>
@@ -277,6 +282,11 @@
     grid-column: 1;
     grid-row: 2;
     grid-template-rows: repeat(var(--n), 1fr);
+  }
+
+  /* For screen readers; the squares sit in the board's own grid. */
+  .row {
+    display: contents;
   }
 
   .board {

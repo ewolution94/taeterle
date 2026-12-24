@@ -9,9 +9,10 @@ import { closeCase, game, inProgress, isSolved, openCase, unlocked } from './gam
 /** Where the map was scrolled to when a case was opened, to come back to the same street. */
 let mapAt = 0;
 
+/** The case in the address, if there is one and it's open to play. */
 const hashCase = () => {
-  const id = decodeURIComponent(location.hash.slice(1));
-  return id && game.shelf?.cases.some((k) => k.id === id) ? id : null;
+  const kase = game.shelf?.cases.find((k) => `#${k.id}` === location.hash);
+  return kase && (unlocked(kase) || isSolved(kase.id) || inProgress(kase.id)) ? kase.id : null;
 };
 
 /** Open a case from the home page. */
@@ -26,10 +27,10 @@ export function enter(id: string) {
  * that isn't open yet stays shut. */
 export function arrive() {
   const id = hashCase();
-  if (!id) return;
+  // Reloaded inside a case: the map is underneath already.
+  if (id && history.state?.case === id) return openCase(id);
   history.replaceState(null, '', location.pathname + location.search);
-  const kase = game.shelf?.cases.find((k) => k.id === id);
-  if (kase && (unlocked(kase) || isSolved(id) || inProgress(id))) enter(id);
+  if (id) enter(id);
 }
 
 /** From a solved case straight into another: it takes the case's place, so back is still the map. */
@@ -49,6 +50,7 @@ export function onPopState() {
   if (id === game.caseId) return;
   if (id) openCase(id);
   else {
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     closeCase();
     void tick().then(() => scrollTo(0, mapAt));
   }

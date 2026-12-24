@@ -8,6 +8,17 @@
   },
   "notices": [
     {
+      "note": "Solved cases and open plans stay when Täterle is open in two tabs.",
+      "title": {
+        "en": "Two tabs, nothing lost",
+        "de": "Zwei Tabs, nichts geht verloren"
+      },
+      "body": {
+        "de": "Gelöste Fälle und offene Grundrisse bleiben erhalten, auch wenn Täterle in zwei Tabs offen ist."
+      },
+      "href": "/"
+    },
+    {
       "note": "Short messages like \"Saved\" now appear at the bottom of the screen.",
       "title": {
         "en": "Messages at the bottom",

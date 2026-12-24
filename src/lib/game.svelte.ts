@@ -11,8 +11,9 @@ import { killerOf } from '../../shared/solve.mjs';
 import { canStandAt, clashes, clueState, drawOver, planFits, samePlan, squaresFor, strokeCells, untouched } from '../../shared/play.mjs';
 import { isUnlocked, nextAfter } from '../../shared/shelf.mjs';
 import { helpFor, placesVictim, type Help } from './defaults';
+import { fitted, readSaved, type Mark, type Progress, type Saved } from './saved';
 
-export type Mark = 'out' | 'maybe';
+export type { Mark, Progress };
 
 export interface Clue {
   kind: 'room' | 'notroom' | 'col' | 'row' | 'beside' | 'count' | 'same' | 'apart' | 'ns' | 'ew' | 'on' | 'only';
@@ -48,20 +49,6 @@ export interface Shelf {
   cases: Case[];
 }
 
-/** A plan on disk. Cells are `row * n + col`; -1 means not placed. */
-export interface Progress {
-  at: number[];
-  marks: Record<number, Mark>;
-  /** The names noted on a square: who could have stood there. */
-  who?: Record<number, number[]>;
-  /** When it was last touched, for the order of the cases somebody left open. */
-  when?: number;
-  /** Begun with the victim to be placed too. */
-  hidden?: boolean;
-  /** The `rev` of the case it was made on. */
-  rev?: number;
-}
-
 // v2 (2026-12-22): the shelf was generated again with the victim's square as a given, so every
 // case changed under its old name; plans and ticks from v1 belong to puzzles that are gone.
 const KEY = 'taeterle:v2';
@@ -70,29 +57,7 @@ const ASSIST_KEY = 'taeterle:assist';
 const VICTIM_KEY = 'taeterle:victim';
 const PENCIL_KEY = 'taeterle:notes';
 
-interface Saved {
-  solved: string[];
-  /** The plan as it stands, per case. */
-  progress: Record<string, Progress>;
-  /** The save point, per case: one each, set by hand. */
-  saves: Record<string, Progress>;
-}
-
-function load(): Saved {
-  try {
-    for (const old of OLD_KEYS) localStorage.removeItem(old);
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Saved>;
-      return { solved: parsed.solved ?? [], progress: parsed.progress ?? {}, saves: parsed.saves ?? {} };
-    }
-  } catch {
-    // unreadable or blocked: start fresh rather than fail
-  }
-  return { solved: [], progress: {}, saves: {} };
-}
-
-const saved = $state<Saved>(load());
+const EMPTY = (): Saved => ({ solved: [], progress: {}, saves: {} });
 
 function stored(key: string): string | null {
   try {
@@ -102,14 +67,51 @@ function stored(key: string): string | null {
   }
 }
 
-function keep(): boolean {
+try {
+  for (const old of OLD_KEYS) localStorage.removeItem(old);
+} catch {
+  // blocked: nothing to clear
+}
+
+const saved = $state<Saved>(readSaved(stored(KEY)) ?? EMPTY());
+
+type Change = (all: Saved) => void;
+
+/** Changes the device hasn't taken yet (a full storage), one per thing changed. */
+const unkept = new Map<string, Change>();
+
+/**
+ * Change what's kept. Another tab may have solved a case since this one was opened, so the change goes on
+ * top of what the device holds now, never the whole lot from this tab's memory. False when it isn't kept.
+ */
+function change(what: string, make: Change): boolean {
+  unkept.set(what, make);
+  const now = readSaved(stored(KEY)) ?? ($state.snapshot(saved) as Saved);
+  for (const one of unkept.values()) one(now);
+  Object.assign(saved, now);
   try {
-    localStorage.setItem(KEY, JSON.stringify({ solved: saved.solved, progress: saved.progress, saves: saved.saves }));
+    localStorage.setItem(KEY, JSON.stringify(now));
+    unkept.clear();
     return true;
   } catch {
-    return false; // not kept, still played
+    return false; // not kept, still played; the next change tries again
   }
 }
+
+/** Another tab solved or moved something: the map here shows it too. */
+addEventListener('storage', (event) => {
+  if (event.key !== KEY) return;
+  const now = readSaved(event.newValue);
+  if (!now) return;
+  for (const one of unkept.values()) one(now);
+  Object.assign(saved, now);
+});
+
+const set = (plans: 'progress' | 'saves', id: string, plan: Progress | null) =>
+  change(`${plans}:${id}`, (all) => {
+    if (plan) all[plans][id] = plan;
+    else delete all[plans][id];
+  });
 
 /** Everything the screen needs about the case being worked on. */
 export const game = $state({
@@ -146,16 +148,13 @@ let past = $state.raw<Progress[]>([]);
 
 /** The cases have arrived. A plan on a case that has been replaced since can't be finished any more. */
 export function openShelf(shelf: Shelf) {
-  let gone = false;
   for (const kase of shelf.cases) {
-    for (const plans of [saved.progress, saved.saves]) {
-      const plan = plans[kase.id];
-      if (!plan || planFits(plan, kase)) continue;
-      delete plans[kase.id];
-      gone = true;
+    for (const plans of ['progress', 'saves'] as const) {
+      const plan = saved[plans][kase.id];
+      if (!plan) continue;
+      if (!planFits(plan, kase)) set(plans, kase.id, null);
     }
   }
-  if (gone) keep();
   game.shelf = shelf;
 }
 
@@ -215,6 +214,12 @@ function emptyPlan(kase: Case): Progress {
   return { at, marks: {}, who: {}, hidden: game.placeVictim };
 }
 
+/** A plan from the device, for the screen: a damaged one still has everybody on a square there is. */
+const fit = (plan: Progress, kase: Case) => {
+  const scene = sceneById(kase.scene);
+  return fitted(plan, scene.cast.length, scene.n * scene.n, kase.victim, kase.solution[kase.victim]);
+};
+
 const current = (): Progress => ({ at: game.at.slice(), marks: { ...game.marks }, who: $state.snapshot(game.who), hidden: game.hidden, when: Date.now(), rev: theCase()?.rev });
 
 function show(plan: Progress) {
@@ -237,8 +242,7 @@ export function openCase(id: string) {
   game.closed = !left && isSolved(id);
   game.accused = game.closed ? kase.killer : null;
   game.notes = false;
-  const plan = game.closed ? { at: kase.solution, marks: {} } : (left ?? emptyPlan(kase));
-  show(plan);
+  show(game.closed ? { at: kase.solution, marks: {} } : left ? fit(left, kase) : emptyPlan(kase));
   past = [];
 }
 
@@ -257,13 +261,11 @@ export function playAgain() {
 }
 
 /** The plan as it stands, written on every move. A clean plan isn't a case somebody started. */
-function save() {
+function save(): boolean {
   const kase = theCase();
-  if (!kase || game.closed) return;
+  if (!kase || game.closed) return false;
   const plan = current();
-  if (untouched(plan, given())) delete saved.progress[kase.id];
-  else saved.progress[kase.id] = plan;
-  keep();
+  return set('progress', kase.id, untouched(plan, given()) ? null : plan);
 }
 
 /** Before a move: remember the plan, so Undo can go back to it. */
@@ -292,9 +294,8 @@ export const canSave = () => {
 /** A save point: this plan, to come back to. False when the device keeps nothing. */
 export function saveGame(): boolean {
   if (!game.caseId || game.closed) return false;
-  saved.saves[game.caseId] = current();
-  save();
-  return keep();
+  set('saves', game.caseId, current());
+  return save();
 }
 
 /** The save point, if there is one and the plan has moved on from it. */
@@ -304,10 +305,11 @@ export const canRestore = () => {
 };
 
 export function restoreSave() {
-  const point = game.caseId ? saved.saves[game.caseId] : undefined;
-  if (!point) return;
+  const kase = theCase();
+  const point = kase ? saved.saves[kase.id] : undefined;
+  if (!kase || !point) return;
   step();
-  show(point);
+  show(fit(point, kase));
   save();
 }
 
@@ -548,10 +550,11 @@ export function accuse(who: number) {
   game.accused = who;
   game.naming = false;
   if (who !== kase.killer || !planHolds()) return;
-  if (!isSolved(kase.id)) saved.solved = [...saved.solved, kase.id];
-  delete saved.progress[kase.id];
-  delete saved.saves[kase.id];
-  keep();
+  change(`solved:${kase.id}`, (all) => {
+    if (!all.solved.includes(kase.id)) all.solved.push(kase.id);
+  });
+  set('progress', kase.id, null);
+  set('saves', kase.id, null);
   game.closed = true;
   game.picked = null;
   game.notes = false;

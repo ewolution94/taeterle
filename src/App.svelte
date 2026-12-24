@@ -15,19 +15,35 @@
   const lang = $derived(i18n.lang);
 
   // The cases ship with the app (public/cases.json, built by `npm run cases`), so this is a read
-  // from the same origin and the service worker has it offline.
+  // from the same origin and the service worker has it offline. A connection that drops right then
+  // gets another go, and the message is gone as soon as one works.
   $effect(() => {
-    void (async () => {
+    let tries = 0;
+    let again: ReturnType<typeof setTimeout>;
+    async function load() {
+      clearTimeout(again);
       try {
         const response = await fetch('/cases.json');
         if (!response.ok) throw new Error(String(response.status));
-        openShelf((await response.json()) as Shelf);
-        // A case opened from a link, so one can be shared: /#mirabeau-e1
-        arrive();
+        const shelf = (await response.json()) as Shelf;
+        if (game.shelf) return;
+        openShelf(shelf);
+        failed = false;
       } catch {
-        failed = true;
+        failed = ++tries > 1;
+        again = setTimeout(load, Math.min(1000 * 2 ** (tries - 1), 30_000));
+        return;
       }
-    })();
+      removeEventListener('online', load);
+      // A case opened from a link, so one can be shared: /#mirabeau-e1
+      arrive();
+    }
+    addEventListener('online', load);
+    void load();
+    return () => {
+      clearTimeout(again);
+      removeEventListener('online', load);
+    };
   });
 </script>
 
