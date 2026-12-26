@@ -39,10 +39,11 @@ const solve = async (page, kase) => {
 };
 
 export default {
+  align: ['header', 'main'],
   pages: [
     { name: 'map', path: '/', ready: '.dock' },
-    { name: 'case', path: `/#${first.id}`, ready: '.board' },
-    { name: 'large case', path: `/#${shelf.cases.find((k) => sceneById(k.scene).n === 9 && k.difficulty === 'easy').id}`, ready: '.board' },
+    { name: 'case', align: 'the case fills the screen', path: `/#${first.id}`, ready: '.board' },
+    { name: 'large case', align: 'the case fills the screen', path: `/#${shelf.cases.find((k) => sceneById(k.scene).n === 9 && k.difficulty === 'easy').id}`, ready: '.board' },
   ],
   themes: ['light'],
   seed: { 'taeterle:guide': 'seen', 'taeterle:notes': 'seen' },

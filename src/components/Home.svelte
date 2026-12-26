@@ -247,7 +247,7 @@
   @media (min-width: 900px) {
     /* On an ultra-wide screen the title and the settings end where the map does; its ground goes on. */
     header {
-      padding-inline: max(14px, (100% - 1760px) / 2) max(12px, (100% - 1760px) / 2);
+      padding-inline: max(20px, (100% - 1760px) / 2);
     }
 
     main {
