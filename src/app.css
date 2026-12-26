@@ -70,6 +70,15 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* What takes the focus scrolls clear of the sticky header (tabbing backwards put it underneath). Not while
+   the focus is in the header itself: the page would jump by the padding. */
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px);
+}
+html:has(.home > header:focus-within) {
+  scroll-padding-top: 0;
+}
+
 html,
 body {
   margin: 0;
