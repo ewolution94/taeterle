@@ -53,6 +53,14 @@ export default {
   ],
 
   tests: {
+    "a save this version can't read is put aside before the first move writes over it": async (t) => {
+      const page = await t.page({ ...t.PHONE, storage: { [KEY]: '{"solved":["a' } });
+      await page.goto(`${t.base}/#${first.id}`);
+      await settled(page);
+      await place(page, first, suspects(first)[0]);
+      await t.until(() => page.evaluate((key) => localStorage.getItem(key)?.includes('progress'), KEY), 'the move kept');
+      assert.equal(await page.evaluate((key) => localStorage.getItem(`${key}:unread`), KEY), '{"solved":["a');
+    },
     'a save from the version before opens with everything on it': async (t) => {
       const page = await t.page({ ...t.PHONE, storage: { [KEY]: JSON.stringify(live) } });
       await page.goto(t.base);

@@ -53,6 +53,7 @@ export interface Shelf {
 // case changed under its old name; plans and ticks from v1 belong to puzzles that are gone.
 const KEY = 'taeterle:v2';
 const OLD_KEYS = ['taeterle:v1'];
+const UNREAD_KEY = 'taeterle:v2:unread';
 const ASSIST_KEY = 'taeterle:assist';
 const VICTIM_KEY = 'taeterle:victim';
 const PENCIL_KEY = 'taeterle:notes';
@@ -71,6 +72,14 @@ try {
   for (const old of OLD_KEYS) localStorage.removeItem(old);
 } catch {
   // blocked: nothing to clear
+}
+
+// A save this version can't read at all is put aside, once: the next move would write over it.
+try {
+  const text = stored(KEY);
+  if (text && !readSaved(text) && stored(UNREAD_KEY) === null) localStorage.setItem(UNREAD_KEY, text);
+} catch {
+  // blocked or full: it stays where it is until the next move
 }
 
 const saved = $state<Saved>(readSaved(stored(KEY)) ?? EMPTY());
