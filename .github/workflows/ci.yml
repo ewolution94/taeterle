@@ -73,7 +73,10 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data '{}' http://127.0.0.1:8299/_f)" = 503
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data 'x' http://127.0.0.1:8299/_f)" = 415
           # Without Dashboard: its values block in the page with the built-in ones, and the manifest.
-          curl -sf http://127.0.0.1:8299/ | grep -q '<script type="application/json" id="ewo-config">{"lang":"system"}</script>'
+          curl -sf http://127.0.0.1:8299/ | grep -q '<script type="application/json" id="ewo-config">{"lang":"system","island":"closed"}</script>'
+          # The island's door (server/seasons.mjs): shut without a code, and its cases are served.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data '{"code":""}' http://127.0.0.1:8299/api/season)" = 403
+          curl -sf -o /dev/null http://127.0.0.1:8299/island.json
           curl -sf http://127.0.0.1:8299/anything | grep -q 'id="ewo-config"'
           curl -sf http://127.0.0.1:8299/ewo.config.json | grep -q '"app": "taeterle"'
           kill $server
