@@ -4,6 +4,7 @@
   import Face from './Face.svelte';
   import { closeNotes, crossOut, game, theCase, theScene, toggleNote } from '../lib/game.svelte';
   import { COLS } from '../../shared/clues.mjs';
+  import { inOrder } from '../../shared/play.mjs';
   import { t, type Lang } from '../lib/i18n';
 
   let { lang, cell, square }: { lang: Lang; cell: number; square: HTMLElement } = $props();
@@ -39,7 +40,8 @@
   >
     <p><b>{t(lang, 'noteAsk')}</b><span class="mono">{where}</span></p>
     <div class="who">
-      {#each scene.cast as person, who (person.name)}
+      {#each inOrder(scene.cast.length, kase.victim) as who (who)}
+        {@const person = scene.cast[who]}
         {#if (game.hidden || who !== kase.victim) && game.at[who] < 0}
           <button class="plain" aria-pressed={noted.includes(who)} onclick={() => toggleNote(cell, who)}>
             <span class="face"><Face face={person.face} /></span>

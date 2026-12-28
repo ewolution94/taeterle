@@ -57,7 +57,11 @@ keeps the way it was begun (`hidden`).
 
 People can be on some things: a building's `seats` (chair, armchair, camp bed, rug, towel, coil of rope;
 `SEATS` in `shared/clues.mjs`). They block nothing and give two kinds of statement, `on` ("on a chair") and
-`only` ("the only person on a chair").
+`only` ("the only person on a chair"). Furniture made to sit or lie on (`seat` on an object: the bunk, the benches, the
+sofa, the lounger) is both: somebody can be on it or beside it. `scene.sits` has all of them, and `isBlocked`
+is the one place that says where nobody can be.
+
+The victim's card always comes first (`inOrder` in `shared/play.mjs`); the others keep the building's order.
 
 A bed is one piece on two squares (`cells`, and `lies` for the way it lies): beside it means beside either
 square, and a drawing of its own (`LONG` in `src/lib/glyphs.ts`) runs over both. When a building changes under
@@ -117,7 +121,7 @@ npm run build && npm start   # the production server, http://localhost:8211
 | `npm run check` | svelte-check |
 | `npm test` | the fast unit tests (what CI runs) |
 | `node ../folio/e2e/run.mjs taeterle` | the browser checks in Chromium and WebKit (`tests/e2e/app.mjs`; needs Folio's checkout next door) |
-| `npm run test:sim` | the generator over hundreds of seeds; minutes, not seconds — run it before a push that touches the rules, the clues or the scenes |
+| `npm run test:sim` | the generator over hundreds of seeds (`SCENE=bahnhof` for one building, so they can run side by side); minutes, not seconds — run it before a push that touches the rules, the clues or the scenes |
 | `npm run cases` | replaces the cases in `public/cases.json` that fail the checks, and fills gaps |
 
 ## Deploy

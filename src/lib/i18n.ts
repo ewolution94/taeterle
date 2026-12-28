@@ -177,8 +177,8 @@ const STRINGS = {
   },
   guide5: { de: 'Worauf jemand sein kann', en: 'What somebody can be on' },
   guide5Text: {
-    de: 'Auf den meisten Möbeln steht niemand. Auf Stühlen, Sesseln, Teppichen, Handtüchern, Taurollen und Feldbetten kann jemand sein, muss aber nicht. Ein Bett ist zwei Felder lang.',
-    en: 'Nobody stands on most of the furniture. On chairs, armchairs, rugs, towels, coils of rope and camp beds somebody can be, but nobody has to. A bed is two squares long.',
+    de: 'Auf den meisten Möbeln steht niemand. Auf allem, worauf man sitzen, liegen oder stehen kann, kann jemand sein, muss aber nicht: Stühle, Bänke, Betten, Teppiche. Ein Bett ist zwei Felder lang.',
+    en: 'Nobody stands on most of the furniture. Somebody can be on anything made to sit, lie or stand on, but nobody has to: chairs, benches, beds, rugs. A bed is two squares long.',
   },
   guide6: { de: 'Notizen helfen beim Knobeln', en: 'Notes help you think' },
   guide6Text: {

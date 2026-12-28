@@ -5,13 +5,12 @@
 // one-per-row-and-column rule, over and over, and never guess. What `deduce` needs is what the
 // case's difficulty is measured from, because "hard" means hard for a person, not for a CPU.
 
-import { allowsPair, allowsUnary, beside, colOf, holds, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
+import { allowsPair, allowsUnary, beside, colOf, holds, isBlocked, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
 
-/** Every cell a person could stand on at all: not an object. */
+/** Every cell a person could stand on at all: not one with furniture, unless it's made to sit or lie on. */
 export function openCells(scene) {
-  const blocked = new Set(scene.objects.flatMap((o) => o.cells));
   const out = [];
-  for (let c = 0; c < scene.n * scene.n; c++) if (!blocked.has(c)) out.push(c);
+  for (let c = 0; c < scene.n * scene.n; c++) if (!isBlocked(scene, c)) out.push(c);
   return out;
 }
 

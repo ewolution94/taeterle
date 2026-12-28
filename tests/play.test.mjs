@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { sceneById, scenes } from '../shared/scenes.mjs';
 import { KINDS, asHidden, clueShort } from '../shared/clues.mjs';
-import { canStandAt, clueState, planFits, samePlan, squaresFor, untouched, clashes, drawOver, strokeCells } from '../shared/play.mjs';
+import { canStandAt, clashes, clueState, drawOver, inOrder, planFits, samePlan, squaresFor, strokeCells, untouched } from '../shared/play.mjs';
 import { emblemRanges } from '../vendor/ewo/elements/emblem-core.js';
 
 const { cases } = JSON.parse(await readFile(new URL('../public/cases.json', import.meta.url), 'utf8'));
@@ -146,4 +146,9 @@ test('every case can be played with the victim to place: their room falls out of
 test('an empty plan is untouched whether the victim is on it or not', () => {
   assert.ok(untouched({ at: [-1, -1], marks: {} }, -1));
   assert.ok(!untouched({ at: [-1, 9], marks: {} }, -1), 'the victim has been placed');
+});
+
+test('the victim is shown first, everybody else in their usual order', () => {
+  assert.deepEqual(inOrder(4, 0), [0, 1, 2, 3]);
+  assert.deepEqual(inOrder(4, 2), [2, 0, 1, 3]);
 });

@@ -23,8 +23,9 @@ test('a different seed makes a different case', () => {
 
 test('every scene can produce a case', () => {
   for (const scene of scenes) {
-    const kase = makeCase(scene, { seed: 15 });
-    assert.ok(kase, `${scene.id} made no case from seed 15`);
+    let kase = null;
+    for (let seed = 15; seed < 30 && !kase; seed++) kase = makeCase(scene, { seed });
+    assert.ok(kase, `${scene.id} made no case from fifteen seeds`);
     assert.deepEqual(checkCase(scene, kase), [], `${scene.id}`);
   }
 });

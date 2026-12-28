@@ -1,5 +1,5 @@
 <!--
-  Everybody who was there, one card each: the face, and what is said about them. Tap a card, then a
+  Everybody who was there, one card each, the victim's first: the face, and what is said about them. Tap a card, then a
   square. The people and the statements used to be two lists, one pinned and one scrolling under it
   in a slot a few lines high; a case never has more than nine people or three statements on one of
   them, so together they fit under the plan on a phone and nothing scrolls inside anything.
@@ -13,6 +13,7 @@
   import Icon from './Icon.svelte';
   import { everybodyPlaced, game, pick, placedCount, statements, stateOf, theCase, theScene } from '../lib/game.svelte';
   import { COLS, SEATS, clueShort, clueText } from '../../shared/clues.mjs';
+  import { inOrder } from '../../shared/play.mjs';
   import { t, type Lang } from '../lib/i18n';
 
   let { lang, onAccuse, onPencil, onName, onAgain }: { lang: Lang; onAccuse: () => void; onPencil: () => void; onName: (who: number) => void; onAgain: () => void } = $props();
@@ -25,7 +26,8 @@
     if (!scene || !kase) return [];
     const cast = scene.cast;
     const said = statements();
-    return cast.map((person: { name: string; face: number[]; roleDe: string; roleEn: string }, who: number) => {
+    return inOrder(cast.length, kase.victim).map((who: number) => {
+      const person: { name: string; face: number[]; roleDe: string; roleEn: string } = cast[who];
       const cell = game.at[who];
       const lines = said
         .filter((clue) => clue.who === who)

@@ -13,7 +13,7 @@ const castSize = scene.cast.length;
 //   Esther F2 Bar · Ivo B3 Lobby · Thea G7 Terrace
 const pos = [0 * 7 + 2, 3 * 7 + 0, 4 * 7 + 3, 5 * 7 + 4, 1 * 7 + 5, 2 * 7 + 1, 6 * 7 + 6];
 
-test('nobody may stand on an object', () => {
+test('nobody may stand on the furniture', () => {
   const open = new Set(openCells(scene));
   for (const o of scene.objects) assert.ok(!o.cells.some((c) => open.has(c)), `${o.en} is standable`);
   assert.equal(open.size, 7 * 7 - scene.objects.length);

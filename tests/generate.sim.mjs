@@ -4,12 +4,14 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenes } from '../shared/scenes.mjs';
+import { scenes as all } from '../shared/scenes.mjs';
 import { asPlayed, checkCase, makeCase } from '../shared/generate.mjs';
 import { clueText } from '../shared/clues.mjs';
 import { difficultyOf } from '../shared/solve.mjs';
 
 const SEEDS = Number(process.env.SEEDS ?? 120);
+// One building only, so ten of these can run side by side: SCENE=wendelstein npm run test:sim
+const scenes = all.filter((scene) => !process.env.SCENE || scene.id === process.env.SCENE);
 
 test('every case from every scene over many seeds has exactly one answer', { timeout: 600000 }, () => {
   const tally = { easy: 0, medium: 0, hard: 0, expert: 0 };

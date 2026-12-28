@@ -54,6 +54,23 @@ export default {
   ],
 
   tests: {
+    "the victim's card comes first, and somebody fits on the bunk": async (t) => {
+      const kase = caseOf('wendelstein-m1');
+      const page = await t.page({ ...t.PHONE });
+      await open(page, t, kase.id);
+      const names = (id) => sceneById(caseOf(id).scene).cast[caseOf(id).victim].name.split(' ')[0];
+      assert.equal(await page.locator('.people li b').first().textContent(), names(kase.id));
+      const who = suspects(kase)[0];
+      for (const at of [3, 4]) {
+        if (at === 4) await cell(page, 3).click();
+        else await card(page, kase, who).click();
+        await cell(page, at).click();
+        assert.match(await cell(page, at).getAttribute('aria-label'), new RegExp(sceneById('wendelstein').cast[who].name));
+      }
+      const later = shelf.cases.find((k) => k.victim > 3 && k.id.endsWith('-e1'))?.id ?? 'kolibri-e2';
+      await open(page, t, later);
+      await page.waitForFunction((name) => document.querySelector('.people li b')?.textContent === name, names(later));
+    },
     "a save this version can't read is put aside before the first move writes over it": async (t) => {
       const page = await t.page({ ...t.PHONE, storage: { [KEY]: '{"solved":["a' } });
       await page.goto(`${t.base}/#${first.id}`);

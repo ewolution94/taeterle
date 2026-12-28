@@ -3,8 +3,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isBlocked, isSeat, isUnary, keepsOff, people } from '../shared/clues.mjs';
-import { sceneById } from '../shared/scenes.mjs';
+import { KINDS, SEATS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isBlocked, isSeat, isUnary, keepsOff, people } from '../shared/clues.mjs';
+import { sceneById, scenes } from '../shared/scenes.mjs';
 import { everyClue } from '../shared/generate.mjs';
 
 const scene = sceneById('mirabeau');
@@ -102,8 +102,21 @@ test('a bed is one piece on two squares: beside it, and on it, count for both', 
   const hut = sceneById('wendelstein');
   const bunk = hut.objects.findIndex((o) => o.icon === 'bed'); // D1 and E1, in the Dormitory
   const free = [...Array(36).keys()].filter((cell) => beside(hut, cell, bunk) && !isBlocked(hut, cell));
-  assert.deepEqual(free, [5, 9, 10], 'F1, D2 and E2, but not C1 through the wall');
-  assert.ok(isBlocked(hut, 3) && isBlocked(hut, 4));
+  assert.deepEqual(free, [5, 9, 10], 'F1, D2 and E2, but not C1 through the wall, and not the bunk itself');
   const dome = sceneById('sternwarte');
   assert.deepEqual([...Array(36).keys()].filter((cell) => isSeat(dome, cell, 'cot')), [2, 8, 22, 23]);
+});
+
+test('whatever is made to sit or lie on has room for somebody, in every building', () => {
+  const RESTS = ['bed', 'cot', 'bench', 'sofa', 'lounger', 'chair', 'armchair'];
+  for (const s of scenes) {
+    for (const o of s.objects) {
+      assert.equal(Boolean(o.seat), RESTS.includes(o.icon), `${s.id}: ${o.en}`);
+      for (const cell of o.cells) assert.equal(isBlocked(s, cell), !o.seat, `${s.id}: ${o.en}`);
+      if (o.seat) assert.ok(SEATS[o.seat] && o.cells.every((cell) => isSeat(s, cell, o.seat)), `${s.id}: ${o.en} as a seat`);
+    }
+  }
+  const hut = sceneById('wendelstein');
+  const lying = [3, 2 * 6 + 5, 6, 1 * 6 + 4, 4 * 6 + 1, 5 * 6 + 2];
+  assert.ok(everyClue(hut, 6, lying).some((c) => c.kind === 'only' && c.who === 0 && c.seat === 'bunk'), 'and a statement can say so');
 });

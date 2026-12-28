@@ -25,7 +25,8 @@ export const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
 /**
  * What people can be on. A plan has a few of a kind, so "on a chair" leaves a few squares, and "the only
  * person on a chair" says something about everybody. Unlike the furniture (`scene.objects`) a seat
- * doesn't take its square (`scene.seats`).
+ * doesn't take its square (`scene.seats`). Furniture made to sit or lie on (`seat` on an object: a bunk, a
+ * bench) is both: somebody can be on it, and somebody can be beside it. `scene.sits` has all of them.
  */
 export const SEATS = {
   chair: { icon: 'chair', de: 'Stuhl', en: 'chair', onDe: 'auf einem Stuhl', onEn: 'on a chair' },
@@ -33,22 +34,27 @@ export const SEATS = {
   cot: { icon: 'cot', de: 'Feldbett', en: 'camp bed', onDe: 'auf einem Feldbett', onEn: 'on a camp bed' },
   rug: { icon: 'rug', de: 'Teppich', en: 'rug', onDe: 'auf einem Teppich', onEn: 'on a rug' },
   towel: { icon: 'towel', de: 'Handtuch', en: 'towel', onDe: 'auf einem Handtuch', onEn: 'on a towel' },
+  bunk: { icon: 'bed', de: 'Etagenbett', en: 'bunk', onDe: 'in einem Etagenbett', onEn: 'in a bunk' },
+  bench: { icon: 'bench', de: 'Bank', en: 'bench', onDe: 'auf einer Bank', onEn: 'on a bench' },
+  sofa: { icon: 'sofa', de: 'Sofa', en: 'sofa', onDe: 'auf einem Sofa', onEn: 'on a sofa' },
+  lounger: { icon: 'lounger', de: 'Liege', en: 'lounger', onDe: 'auf einer Liege', onEn: 'on a lounger' },
   coil: { icon: 'coil', de: 'Taurolle', en: 'coil of rope', onDe: 'auf einer Taurolle', onEn: 'on a coil of rope' },
 };
 
 /** Is there a seat of this kind on the square? */
-export const isSeat = (scene, cell, kind) => scene.seats.some((s) => s.cells.includes(cell) && s.kind === kind);
+export const isSeat = (scene, cell, kind) => scene.sits.some((s) => s.cells.includes(cell) && s.kind === kind);
 
-/** Furniture on the square, so nobody can be there. */
-export const isBlocked = (scene, cell) => scene.objects.some((o) => o.cells.includes(cell));
+/** Furniture on the square that nobody sits or lies on, so nobody can be there. */
+export const isBlocked = (scene, cell) => scene.objects.some((o) => !o.seat && o.cells.includes(cell));
 
 export const rowOf = (scene, cell) => Math.floor(cell / scene.n);
 export const colOf = (scene, cell) => cell % scene.n;
 export const roomOf = (scene, cell) => scene.room[cell];
 
-/** Orthogonally next to the object **and in the same room** — never diagonally, never through a wall. */
+/** Orthogonally next to the object **and in the same room**: never diagonally, never through a wall, never on it. */
 export function beside(scene, cell, objIndex) {
   const o = scene.objects[objIndex];
+  if (o.cells.includes(cell)) return false;
   return o.cells.some((at) => {
     const dr = Math.abs(rowOf(scene, cell) - rowOf(scene, at));
     const dc = Math.abs(colOf(scene, cell) - colOf(scene, at));

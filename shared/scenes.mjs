@@ -4,8 +4,9 @@
 // A scene is the only part of a case that isn't generated. `map` is one letter per square,
 // read left to right and top to bottom; the letters are the rooms in `rooms`, in order. An
 // object stands on its square and nobody can stand there — you stand *beside* it, which means
-// orthogonally next to it and in the same room. A seat (`seats`, by kind, SEATS in clues.mjs) is the
-// opposite: somebody can be on it. The seats went onto squares that were empty (2026-12-23), so every case
+// orthogonally next to it and in the same room. Unless it's made to sit or lie on (`seat`, its kind: a bunk,
+// a bench, a sofa, a lounger): then somebody can be on it as well. A seat (`seats`, by kind, SEATS in clues.mjs)
+// only ever has somebody on it, never beside it. The seats went onto squares that were empty (2026-12-23), so every case
 // from before them kept its answer. A bed is one piece on two squares, from its head to its foot: `at` (and
 // a seat's entry) then has four numbers, row and column of either end.
 //
@@ -25,7 +26,7 @@
 // tests/scenes.test.mjs holds them to the emblem's ranges and tells everybody in a scene apart.
 
 /** @typedef {{key:string, floor:string, outside?:boolean, de:string, en:string, inDe:string, inEn:string}} Room */
-/** @typedef {{at:number[], icon:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
+/** @typedef {{at:number[], icon:string, seat?:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
 /** @type {{id:string,nameDe:string,nameEn:string,whenDe:string,whenEn:string,ground:string,n:number,map:string[],rooms:Room[],objects:RawObject[],seats:Record<string,number[][]>,cast:{name:string,face:number[],roleDe:string,roleEn:string}[]}[]} */
 export const SCENES = [
@@ -146,7 +147,7 @@ export const SCENES = [
       { at: [1, 4], icon: 'curtain', de: 'Vorhang', en: 'curtain', nebenDe: 'neben dem Vorhang', besideEn: 'beside the curtain' },
       { at: [0, 6], icon: 'lamp', de: 'Scheinwerfer', en: 'spotlight', nebenDe: 'neben dem Scheinwerfer', besideEn: 'beside the spotlight' },
       { at: [3, 2], icon: 'ticket', de: 'Kasse', en: 'box office', nebenDe: 'neben der Kasse', besideEn: 'beside the box office' },
-      { at: [4, 4], icon: 'bench', de: 'Bank', en: 'bench', nebenDe: 'neben der Bank', besideEn: 'beside the bench' },
+      { at: [4, 4], icon: 'bench', seat: 'bench', de: 'Bank', en: 'bench', nebenDe: 'neben der Bank', besideEn: 'beside the bench' },
       { at: [4, 6], icon: 'harp', de: 'Harfe', en: 'harp', nebenDe: 'neben der Harfe', besideEn: 'beside the harp' },
       { at: [6, 1], icon: 'trunk', de: 'Requisitenkiste', en: 'prop trunk', nebenDe: 'neben der Requisitenkiste', besideEn: 'beside the prop trunk' },
       { at: [5, 4], icon: 'rail', de: 'Kostümstange', en: 'costume rail', nebenDe: 'neben der Kostümstange', besideEn: 'beside the costume rail' },
@@ -190,7 +191,7 @@ export const SCENES = [
       { at: [1, 1], icon: 'statue', de: 'Standbild', en: 'statue', nebenDe: 'neben dem Standbild', besideEn: 'beside the statue' },
       { at: [2, 3], icon: 'column', de: 'Säule', en: 'column', nebenDe: 'neben der Säule', besideEn: 'beside the column' },
       { at: [1, 5], icon: 'painting', de: 'Altarbild', en: 'altarpiece', nebenDe: 'neben dem Altarbild', besideEn: 'beside the altarpiece' },
-      { at: [3, 6], icon: 'bench', de: 'Sitzbank', en: 'bench', nebenDe: 'neben der Sitzbank', besideEn: 'beside the bench' },
+      { at: [3, 6], icon: 'bench', seat: 'bench', de: 'Sitzbank', en: 'bench', nebenDe: 'neben der Sitzbank', besideEn: 'beside the bench' },
       { at: [5, 1], icon: 'till', de: 'Kassentresen', en: 'till', nebenDe: 'neben dem Kassentresen', besideEn: 'beside the till' },
       { at: [5, 4], icon: 'shelf', de: 'Aktenregal', en: 'shelving', nebenDe: 'neben dem Aktenregal', besideEn: 'beside the shelving' },
       { at: [5, 6], icon: 'plant', de: 'Lorbeerbaum', en: 'laurel tree', nebenDe: 'neben dem Lorbeerbaum', besideEn: 'beside the laurel tree' },
@@ -231,7 +232,7 @@ export const SCENES = [
     ],
     objects: [
       { at: [0, 1], icon: 'locker', de: 'Spind', en: 'locker', nebenDe: 'neben dem Spind', besideEn: 'beside the locker' },
-      { at: [2, 2], icon: 'bench', de: 'Umkleidebank', en: 'changing bench', nebenDe: 'neben der Umkleidebank', besideEn: 'beside the changing bench' },
+      { at: [2, 2], icon: 'bench', seat: 'bench', de: 'Umkleidebank', en: 'changing bench', nebenDe: 'neben der Umkleidebank', besideEn: 'beside the changing bench' },
       { at: [1, 5], icon: 'ladder', de: 'Beckenleiter', en: 'pool ladder', nebenDe: 'neben der Beckenleiter', besideEn: 'beside the pool ladder' },
       { at: [3, 4], icon: 'lamp', de: 'Hallenlampe', en: 'hall lamp', nebenDe: 'neben der Hallenlampe', besideEn: 'beside the hall lamp' },
       { at: [5, 1], icon: 'stove', de: 'Saunaofen', en: 'sauna stove', nebenDe: 'neben dem Saunaofen', besideEn: 'beside the sauna stove' },
@@ -316,7 +317,7 @@ export const SCENES = [
     ],
     objects: [
       { at: [1, 1], icon: 'fireplace', de: 'Kachelofen', en: 'tiled stove', nebenDe: 'neben dem Kachelofen', besideEn: 'beside the tiled stove' },
-      { at: [0, 3, 0, 4], icon: 'bed', de: 'Etagenbett', en: 'bunk', nebenDe: 'neben dem Etagenbett', besideEn: 'beside the bunk' },
+      { at: [0, 3, 0, 4], icon: 'bed', seat: 'bunk', de: 'Etagenbett', en: 'bunk', nebenDe: 'neben dem Etagenbett', besideEn: 'beside the bunk' },
       { at: [3, 5], icon: 'lamp', de: 'Sturmlaterne', en: 'storm lantern', nebenDe: 'neben der Sturmlaterne', besideEn: 'beside the storm lantern' },
       { at: [5, 1], icon: 'stove', de: 'Herd', en: 'range', nebenDe: 'neben dem Herd', besideEn: 'beside the range' },
       { at: [5, 4], icon: 'rail', de: 'Trockenstange', en: 'drying rail', nebenDe: 'neben der Trockenstange', besideEn: 'beside the drying rail' },
@@ -405,13 +406,13 @@ export const SCENES = [
       { at: [1, 6], icon: 'table', de: 'Festtafel', en: 'banquet table', nebenDe: 'neben der Festtafel', besideEn: 'beside the banquet table' },
       { at: [0, 8], icon: 'buffet', de: 'Buffet', en: 'buffet', nebenDe: 'neben dem Buffet', besideEn: 'beside the buffet' },
       { at: [4, 3], icon: 'reception', de: 'Rezeption', en: 'front desk', nebenDe: 'neben der Rezeption', besideEn: 'beside the front desk' },
-      { at: [3, 5], icon: 'sofa', de: 'Sofa', en: 'sofa', nebenDe: 'neben dem Sofa', besideEn: 'beside the sofa' },
+      { at: [3, 5], icon: 'sofa', seat: 'sofa', de: 'Sofa', en: 'sofa', nebenDe: 'neben dem Sofa', besideEn: 'beside the sofa' },
       { at: [4, 7], icon: 'roulette', de: 'Roulettetisch', en: 'roulette table', nebenDe: 'neben dem Roulettetisch', besideEn: 'beside the roulette table' },
       { at: [3, 0], icon: 'aviary', de: 'Voliere', en: 'aviary', nebenDe: 'neben der Voliere', besideEn: 'beside the aviary' },
       { at: [6, 1], icon: 'plant', de: 'Palme', en: 'palm', nebenDe: 'neben der Palme', besideEn: 'beside the palm' },
       { at: [6, 4], icon: 'linen', de: 'Wäschewagen', en: 'linen cart', nebenDe: 'neben dem Wäschewagen', besideEn: 'beside the linen cart' },
       { at: [8, 2], icon: 'boiler', de: 'Waschkessel', en: 'copper boiler', nebenDe: 'neben dem Waschkessel', besideEn: 'beside the copper boiler' },
-      { at: [7, 6], icon: 'lounger', de: 'Liege', en: 'lounger', nebenDe: 'neben der Liege', besideEn: 'beside the lounger' },
+      { at: [7, 6], icon: 'lounger', seat: 'lounger', de: 'Liege', en: 'lounger', nebenDe: 'neben der Liege', besideEn: 'beside the lounger' },
     ],
     seats: { armchair: [[1, 4], [5, 6], [7, 0], [3, 4]], towel: [[6, 8], [8, 8]] },
     cast: [
@@ -456,7 +457,7 @@ export const SCENES = [
     ],
     objects: [
       { at: [1, 2], icon: 'luggage', de: 'Gepäckwagen', en: 'luggage cart', nebenDe: 'neben dem Gepäckwagen', besideEn: 'beside the luggage cart' },
-      { at: [0, 6], icon: 'bench', de: 'Bank', en: 'bench', nebenDe: 'neben der Bank', besideEn: 'beside the bench' },
+      { at: [0, 6], icon: 'bench', seat: 'bench', de: 'Bank', en: 'bench', nebenDe: 'neben der Bank', besideEn: 'beside the bench' },
       { at: [3, 0], icon: 'levers', de: 'Hebelbank', en: 'lever frame', nebenDe: 'neben der Hebelbank', besideEn: 'beside the lever frame' },
       { at: [2, 3], icon: 'ticket', de: 'Schalter', en: 'ticket window', nebenDe: 'neben dem Schalter', besideEn: 'beside the ticket window' },
       { at: [4, 4], icon: 'clock', de: 'Bahnhofsuhr', en: 'station clock', nebenDe: 'neben der Bahnhofsuhr', besideEn: 'beside the station clock' },
@@ -500,7 +501,9 @@ export function prepare(raw) {
   };
   const objects = raw.objects.map((o) => ({ ...o, ...placed(o.at) }));
   const seats = Object.entries(raw.seats).flatMap(([kind, all]) => all.map((at) => ({ kind, ...placed(at) })));
-  return { ...raw, room, objects, seats };
+  // Everything somebody can be on: the seats, and the furniture that is one (a bunk, a bench).
+  const sits = seats.concat(objects.filter((o) => o.seat).map((o) => ({ kind: o.seat, cell: o.cell, cells: o.cells, lies: o.lies })));
+  return { ...raw, room, objects, seats, sits };
 }
 
 /** Every scene, ready to use. */

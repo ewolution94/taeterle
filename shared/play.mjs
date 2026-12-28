@@ -12,6 +12,9 @@ export function canStandAt(scene, at, who, cell) {
   );
 }
 
+/** Everybody in the order they're shown: the victim first, in every case. */
+export const inOrder = (people, victim) => [victim, ...Array.from({ length: people }, (_, who) => who).filter((who) => who !== victim)];
+
 /** Everybody who shares a row or a column with somebody else. Only possible with the help switched off. */
 export function clashes(scene, at) {
   const out = new Set();

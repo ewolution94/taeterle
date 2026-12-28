@@ -28,14 +28,15 @@
   /** The furniture, by the square it stands on; a bed is on both of its squares and drawn from the first. */
   const objectAt = $derived.by(() => {
     const map = new Map<number, Thing>();
-    for (const o of scene?.objects ?? []) for (const cell of o.cells) map.set(cell, o);
+    for (const o of scene?.objects ?? []) if (!o.seat) for (const cell of o.cells) map.set(cell, o);
     return map;
   });
 
-  /** What somebody can be on, by its square. */
+  /** What somebody can be on, by its square: the seats, and the furniture that is one (a bunk, a bench). */
   const seatAt = $derived.by(() => {
     const map = new Map<number, Thing>();
     for (const s of scene?.seats ?? []) for (const cell of s.cells) map.set(cell, { ...SEATS[s.kind as keyof typeof SEATS], cell: s.cell, lies: s.lies });
+    for (const o of scene?.objects ?? []) if (o.seat) for (const cell of o.cells) map.set(cell, o);
     return map;
   });
 
@@ -76,7 +77,8 @@
 
   let board = $state<HTMLElement>();
   let drawing = false;
-  let lifted = 0;
+  /** When the last stroke ended. Not 0: that's when the page opened, and a tap right after it would be lost. */
+  let lifted = -Infinity;
 
   /** The square under a finger; off the edge, the nearest one. */
   function squareAt(e: PointerEvent) {

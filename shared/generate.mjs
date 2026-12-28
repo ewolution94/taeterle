@@ -196,13 +196,13 @@ export function mend(scene, kase) {
 
 /** A legal placement: one person per row and per column, nobody standing on an object. */
 export function randomPlacement(scene, castSize, rnd, tries = 20000) {
-  const blocked = new Set(scene.objects.flatMap((o) => o.cells));
+  const open = new Set(openCells(scene));
   const lines = [...Array(scene.n).keys()];
   for (let t = 0; t < tries; t++) {
     const rows = shuffled(lines, rnd).slice(0, castSize);
     const cols = shuffled(lines, rnd).slice(0, castSize);
     const pos = rows.map((r, i) => r * scene.n + cols[i]);
-    if (pos.every((c) => !blocked.has(c))) return pos;
+    if (pos.every((c) => open.has(c))) return pos;
   }
   return null;
 }
@@ -220,7 +220,7 @@ export function everyClue(scene, castSize, pos, victim = -1) {
     add({ kind: 'col', who: p, col: colOf(scene, pos[p]) });
     add({ kind: 'row', who: p, row: rowOf(scene, pos[p]) });
     for (let o = 0; o < scene.objects.length; o++) if (beside(scene, pos[p], o)) add({ kind: 'beside', who: p, obj: o });
-    const seat = scene.seats.find((s) => s.cells.includes(pos[p]))?.kind;
+    const seat = scene.sits.find((s) => s.cells.includes(pos[p]))?.kind;
     if (seat) add({ kind: pos.some((c, q) => q !== p && isSeat(scene, c, seat)) ? 'on' : 'only', who: p, seat });
     for (let r = 0; r < scene.rooms.length; r++) if (r !== myRoom) add({ kind: 'notroom', who: p, room: r });
     let mates = 0;

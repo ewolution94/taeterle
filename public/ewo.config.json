@@ -8,6 +8,28 @@
   },
   "notices": [
     {
+      "note": "People can now be on beds, benches, sofas and loungers, not only beside them.",
+      "title": {
+        "en": "Take a seat, or lie down",
+        "de": "Setz dich, oder leg dich hin"
+      },
+      "body": {
+        "de": "Auf dem Etagenbett, den Bänken, dem Sofa und der Liege kann jetzt jemand sein, nicht nur daneben."
+      },
+      "href": "/"
+    },
+    {
+      "note": "The victim's card always comes first.",
+      "title": {
+        "en": "The victim comes first",
+        "de": "Das Opfer steht zuerst"
+      },
+      "body": {
+        "de": "In jedem Fall ist die Karte des Opfers jetzt oben links, dann kommen alle anderen."
+      },
+      "href": "/"
+    },
+    {
       "note": "Solved cases and open plans stay when Täterle is open in two tabs.",
       "title": {
         "en": "Two tabs, nothing lost",

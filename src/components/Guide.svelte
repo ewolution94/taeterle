@@ -101,7 +101,7 @@
               <div class="set">
                 <b class="lettered">{t(lang, 'guideSomebody')}</b>
                 <div class="tiles">
-                  {#each ['chair', 'armchair', 'rug', 'towel', 'coil'] as const as seat (seat)}{@render tile(SEATS[seat].icon, seat === 'towel' ? '#bfe0e6' : '#e6cda2', false, 0)}{/each}
+                  {#each ['chair', 'armchair', 'bench', 'lounger', 'rug'] as const as seat (seat)}{@render tile(SEATS[seat].icon, '#e6cda2', false, 0)}{/each}
                   <span class="tile bed"><Glyph name="cot" lies="across" size={24} /></span>
                   <span class="tile sits"><Glyph name="armchair" size={24} /><span class="ph step" style:--wait="800ms"><Face face={face(COSTA)} /></span></span>
                 </div>
