@@ -28,6 +28,7 @@ const STRINGS = {
   codeWrong: { de: 'Diesen Code gibt es nicht. Schau noch einmal nach, wie er geschrieben wird.', en: 'There’s no such code. Check how it’s spelled.' },
   codeSlow: { de: 'Das waren viele Versuche. In zehn Minuten geht es weiter.', en: 'That was a lot of tries. You can go on in ten minutes.' },
   codeOffline: { de: 'Der Code lässt sich gerade nicht prüfen. Bist du online?', en: 'The code can’t be checked just now. Are you online?' },
+  codeOld: { de: 'Für die Insel gibt es einen neuen Code. Er kommt in die Einstellungen; was du dort gelöst hast, bleibt.', en: 'The island has a new code. It goes into the settings; what you solved there is kept.' },
   codeRight: { de: 'Die Fähre fährt. Sie liegt unten am Pier.', en: 'The ferry is sailing. It’s at the pier.' },
   bay: { de: 'Kranichbucht', en: 'Crane Bay' },
   solvedOf: { de: '{n} von {total} Fällen gelöst', en: '{n} of {total} cases solved' },
@@ -181,8 +182,8 @@ const STRINGS = {
   welcomeGo: { de: 'Auf die Insel', en: 'Explore the island' },
 
   privacyCode: {
-    de: 'Nur ein Code, den du eingibst, geht zur Prüfung an den Server und wird dort nicht gespeichert.',
-    en: 'Only a code you type goes to the server to be checked, and it isn’t kept there.',
+    de: 'Nur ein Code, den du eingibst, geht zur Prüfung an den Server, auch später bei jedem Start. Gespeichert wird er nur auf deinem Gerät.',
+    en: 'Only a code you type goes to the server to be checked, and again whenever you open the app. It’s kept on your device only.',
   },
 
   guideNext: { de: 'Weiter', en: 'Next' },

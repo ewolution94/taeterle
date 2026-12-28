@@ -4,9 +4,11 @@
   import CaseView from './components/CaseView.svelte';
   import Guide from './components/Guide.svelte';
   import Settings from './components/Settings.svelte';
-  import { game, openIsland, openShelf, type Shelf } from './lib/game.svelte';
-  import { arrive, onPopState } from './lib/leave.svelte';
-  import { seasons } from './lib/seasons.svelte';
+  import { closeIsland, game, openIsland, openShelf, theCase, type Shelf } from './lib/game.svelte';
+  import { arrive, goHome, onPopState } from './lib/leave.svelte';
+  import { outdated, seasons } from './lib/seasons.svelte';
+  import { toast } from '../vendor/ewo/elements/toaster.js';
+  import { t } from './lib/i18n';
   import { i18n } from './lib/i18n.svelte';
 
   let settings = $state(false);
@@ -15,18 +17,37 @@
 
   const lang = $derived(i18n.lang);
 
+  /** Dashboard has another code than the one this device got in with: back to town, with a word about it. */
+  async function door() {
+    if (!(await outdated())) return;
+    if (theCase()?.cast) goHome();
+    closeIsland();
+    toast(t(lang, 'codeOld'), { tone: 'neutral', duration: 6000 });
+  }
+
+  // An installed app can stay open for days, so coming back to it asks as well; a case in hand is left alone.
+  $effect(() => {
+    const back = () => document.visibilityState === 'visible' && game.shelf && !theCase()?.cast && void door();
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  });
+
   // The cases ship with the app (public/cases.json, built by `npm run cases`), so this is a read
   // from the same origin and the service worker has it offline. A connection that drops right then
   // gets another go, and the message is gone as soon as one works.
   $effect(() => {
     let tries = 0;
     let again: ReturnType<typeof setTimeout>;
+    // Asked beside the cases, and hardly waited for: a slow answer shuts the island when it comes.
+    const asked = door();
     async function load() {
       clearTimeout(again);
       try {
         const response = await fetch('/cases.json');
         if (!response.ok) throw new Error(String(response.status));
         const shelf = (await response.json()) as Shelf;
+        if (game.shelf) return;
+        await Promise.race([asked, new Promise((go) => setTimeout(go, 700))]);
         if (game.shelf) return;
         openShelf(shelf);
         failed = false;

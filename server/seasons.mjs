@@ -3,6 +3,7 @@
 // the code: `inject` writes Dashboard's values into the page the way Folio's config-server does, without it.
 //
 //   POST /api/season {"code": "…"}  →  200 {"season": "island"} when it's right, 403 when it isn't,
+//                                      (with what the door is: `code`, or `closed` without one),
 //                                      429 after ten wrong ones in ten minutes from one address
 //
 // What's behind the door is a game, not a secret (the repo is public): the code keeps a season out of the way
@@ -63,7 +64,7 @@ export function createSeasons({ config, code: fallback = '', now = Date.now }) {
       const entry = wrong.get(from) ?? { count: 0, since: at };
       entry.count++;
       wrong.set(from, entry);
-      return answer(403);
+      return answer(403, { door: state() });
     },
   };
 }

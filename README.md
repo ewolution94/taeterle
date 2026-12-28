@@ -92,8 +92,9 @@ case share an initial.
 The ferry in the bay sails to the island (`sail` in `Home.svelte`, `Quay.svelte`, `Ferry.svelte`). Dashboard
 says whether it does: `island` opens it for everybody, `islandCode` for whoever types that code into the
 settings, and with neither the ferry isn't drawn at all. The server checks the code (`server/seasons.mjs`)
-and tells the page only which of the three it is; the code is never in the page or in this repo. What a
-device has unlocked it keeps (`taeterle:seasons`).
+and tells the page only which of the three it is; the code is never in the page or in this repo. A
+device keeps the code it got in with (`taeterle:code`) and asks again at every start: a new code in Dashboard
+shuts it out until the new one is typed, and its solved cases stay in the save (`outdated` in `seasons.svelte.ts`).
 
 ### The app
 

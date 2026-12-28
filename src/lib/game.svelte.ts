@@ -183,6 +183,12 @@ export async function openIsland(): Promise<boolean> {
   }
 }
 
+/** The island is shut again: its cases leave the shelf, what's solved and begun there stays on the device. */
+export function closeIsland() {
+  if (game.shelf) game.shelf = { ...game.shelf, cases: game.shelf.cases.filter((k) => seasonOf(sceneById(k.scene)) === 'town') };
+  goTo('town');
+}
+
 /** The cases have arrived. A plan on a case that has been replaced since can't be finished any more. */
 export function openShelf(shelf: Shelf) {
   for (const kase of shelf.cases) {

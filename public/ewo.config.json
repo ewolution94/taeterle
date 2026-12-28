@@ -34,8 +34,8 @@
         "de": "Code"
       },
       "help": {
-        "en": "Opens the island in Täterle's settings until it's open for everyone. While this is empty, the ferry isn't shown at all.",
-        "de": "Öffnet die Insel in Täterles Einstellungen, solange sie nicht für alle offen ist. Ist das Feld leer, ist die Fähre gar nicht zu sehen."
+        "en": "Opens the island in Täterle's settings until it's open for everyone. A new code shuts out everybody who came in with the old one; what they solved is kept. While this is empty, the ferry isn't shown at all.",
+        "de": "Öffnet die Insel in Täterles Einstellungen, solange sie nicht für alle offen ist. Ein neuer Code sperrt alle aus, die mit dem alten hineingekommen sind; ihre gelösten Fälle bleiben. Ist das Feld leer, ist die Fähre gar nicht zu sehen."
       }
     }
   },

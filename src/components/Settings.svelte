@@ -9,7 +9,7 @@
   import { i18n } from '../lib/i18n.svelte';
   import type { Help } from '../lib/defaults';
   import { checkPlan, game, openIsland, setHelp, setPlaceVictim } from '../lib/game.svelte';
-  import { seasons, unlock } from '../lib/seasons.svelte';
+  import { unlock } from '../lib/seasons.svelte';
   import { t } from '../lib/i18n';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
 
@@ -90,39 +90,38 @@
     <LanguageRow />
   </section>
 
-  {#if seasons.asks}
-    <div class="rule"></div>
-    <section>
-      <form class="code" onsubmit={redeem}>
-        <ewo-field
-          label={t(lang, 'code')}
-          hint={t(lang, 'codeWhat')}
-          error={codeError}
-          value={code}
-          maxlength="40"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          oninput={(event) => {
-            code = event.detail?.value ?? code;
-            codeError = '';
-          }}
-        ></ewo-field>
-        <button class="ruled" type="submit" disabled={asking || !code.trim()}>{t(lang, 'codeGo')}</button>
-      </form>
-    </section>
-  {/if}
-
   <div class="rule"></div>
 
   <section>
     <h3 class="label">{t(lang, 'privacy')}</h3>
-    <p class="body">{t(lang, 'privacyText')}{seasons.asks ? ` ${t(lang, 'privacyCode')}` : ''}</p>
+    <p class="body">{t(lang, 'privacyText')} {t(lang, 'privacyCode')}</p>
   </section>
 
   <!-- Bugs and ideas, to Dashboard; shows nothing until /_f.js has defined it. -->
   <section class="feedback">
     <ewo-feedback></ewo-feedback>
+  </section>
+
+  <!-- Always here, at the very end (the user, 2026-12-29): a new code may be needed while the old one still sails. -->
+  <div class="rule"></div>
+  <section>
+    <form class="code" onsubmit={redeem}>
+      <ewo-field
+        label={t(lang, 'code')}
+        hint={t(lang, 'codeWhat')}
+        error={codeError}
+        value={code}
+        maxlength="40"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        oninput={(event) => {
+          code = event.detail?.value ?? code;
+          codeError = '';
+        }}
+      ></ewo-field>
+      <button class="ruled" type="submit" disabled={asking || !code.trim()}>{t(lang, 'codeGo')}</button>
+    </form>
   </section>
 </ewo-sheet>
 

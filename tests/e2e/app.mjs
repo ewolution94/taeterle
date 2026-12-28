@@ -40,7 +40,7 @@ const solve = async (page, kase) => {
 };
 
 /** Everything a season's door needs: a device that has been let onto the island. */
-const LET_IN = { 'taeterle:seasons': 'island' };
+const LET_IN = { 'taeterle:code': 'e2e island' };
 const ferry = (page) => page.locator('[data-ferry]');
 
 export default {
@@ -96,6 +96,45 @@ export default {
       await page.locator('.voyage').waitFor({ state: 'detached' });
       assert.ok(Date.now() - at < 1500, 'a tap should skip the crossing');
       assert.match(await page.locator('.dock').innerText(), /Mirabeau/i);
+    },
+    'a new code shuts the island for whoever came in with the old one, and the save stays': async (t) => {
+      t.quiet(/api\/season/); // the old code's 403
+      const solved = ['strand-e1', 'strand-e2'];
+      const inside = { 'taeterle:place': 'island', [KEY]: JSON.stringify({ solved, progress: {}, saves: {} }) };
+      // Let in by a code that isn't the code any more, and by the app from before codes were kept.
+      for (const before of [{ 'taeterle:code': 'old one' }, { 'taeterle:seasons': 'island' }]) {
+        const page = await t.page({ ...t.PHONE, storage: { ...before, ...inside } });
+        await page.goto(t.base);
+        await page.getByText('The island has a new code').waitFor();
+        assert.equal(await page.locator('.isle').count(), 0);
+        assert.equal(await page.locator('.ferry .sign').textContent(), 'Soon');
+        assert.deepEqual((await kept(page)).solved, solved);
+        await page.getByRole('button', { name: 'Settings' }).click();
+        await page.locator('form.code input').fill('e2e island');
+        await page.getByRole('button', { name: 'Use it' }).click();
+        await page.locator('.ferry .sign').waitFor({ state: 'detached' });
+        await page.waitForTimeout(600);
+        await ferry(page).click();
+        await page.locator('.isle').waitFor();
+        await page.getByText('2 of 300').waitFor();
+        // Inside, the field is still there, last of all, and a wrong code takes nothing away.
+        await page.locator('.voyage').waitFor({ state: 'detached' });
+        await page.getByRole('button', { name: 'Settings' }).click();
+        assert.ok(await page.locator('form.code').evaluate((el) => !el.closest('section').nextElementSibling));
+        await page.locator('form.code input').fill('nothing');
+        await page.getByRole('button', { name: 'Use it' }).click();
+        await page.getByText('no such code').waitFor();
+        assert.equal(await page.locator('.isle').count(), 1);
+      }
+    },
+    'without a connection the island stays open': async (t) => {
+      t.quiet(/api\/season/);
+      const page = await t.page({ ...t.PHONE, storage: { ...LET_IN, 'taeterle:place': 'island' } });
+      await page.route('**/api/season', (route) => route.abort());
+      await page.goto(t.base);
+      await page.locator('.isle').waitFor();
+      await page.waitForTimeout(500);
+      assert.equal(await page.locator('.isle').count(), 1);
     },
     'after the swipe back the sheet a case was opened from is there to tap; the arrow goes to the map': async (t) => {
       const page = await t.page({ ...t.PHONE });
