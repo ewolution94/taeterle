@@ -101,9 +101,9 @@
               <div class="set">
                 <b class="lettered">{t(lang, 'guideSomebody')}</b>
                 <div class="tiles">
-                  {#each ['chair', 'armchair', 'bench', 'lounger', 'rug'] as const as seat (seat)}{@render tile(SEATS[seat].icon, '#e6cda2', false, 0)}{/each}
-                  <span class="tile bed"><Glyph name="cot" lies="across" size={24} /></span>
-                  <span class="tile sits"><Glyph name="armchair" size={24} /><span class="ph step" style:--wait="800ms"><Face face={face(COSTA)} /></span></span>
+                  {#each ['chair', 'armchair', 'bench', 'lounger', 'rug', 'towel'] as const as seat (seat)}{@render tile(SEATS[seat].icon, '#e6cda2', false, 0)}{/each}
+                  <!-- Somebody on one of them, at the foot of the bed: a tile of their own looked like one more thing. -->
+                  <span class="tile bed"><Glyph name="cot" lies="across" size={24} /><span class="ph step" style:--wait="800ms"><Face face={face(COSTA)} /></span></span>
                 </div>
               </div>
             </div>
@@ -526,7 +526,8 @@
 
   .tile .ph {
     position: absolute;
-    width: 62%;
+    right: 9.5%;
+    width: 31%;
     aspect-ratio: 1;
     border-radius: 50%;
   }
