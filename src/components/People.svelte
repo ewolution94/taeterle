@@ -26,7 +26,7 @@
     if (!scene || !kase) return [];
     const cast = scene.cast;
     const said = statements();
-    return inOrder(cast.length, kase.victim).map((who: number) => {
+    return inOrder(cast, kase.victim).map((who: number) => {
       const person: { name: string; face: number[]; roleDe: string; roleEn: string } = cast[who];
       const cell = game.at[who];
       const lines = said

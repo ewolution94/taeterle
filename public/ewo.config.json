@@ -41,6 +41,17 @@
   },
   "notices": [
     {
+      "note": "No statement leans on the victim any more, and the cards are sorted by name.",
+      "title": {
+        "en": "Clearer statements",
+        "de": "Klarere Aussagen"
+      },
+      "body": {
+        "de": "Keine Aussage bezieht sich mehr auf das Opfer, das ja schon im Plan liegt. Die Karten sind jetzt nach Namen sortiert, und in keinem Fall beginnen zwei Namen mit demselben Buchstaben."
+      },
+      "href": "/"
+    },
+    {
       "note": "Swiping back from a case lands on its building's list, ready to tap.",
       "title": {
         "en": "Swipe back to the list",

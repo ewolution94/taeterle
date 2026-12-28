@@ -45,13 +45,14 @@ async function makeAll(wanted) {
   return made;
 }
 
-/** Who is there: whoever belongs to the place and as many of the crowd as it takes, in no order. */
+/** Who is there: whoever belongs to the place and as many of the crowd as it takes, no two with the same initial, in no order. */
 function castFor(scene, id) {
   if (!scene.season) return null;
   const rnd = mulberry32(numberOf(id));
   const mixed = (list) => list.map((key) => [rnd(), key]).sort((a, b) => a[0] - b[0]).map(([, key]) => key);
-  const guests = mixed(Object.keys(CROWD).filter((key) => !scene.regulars.includes(key)));
-  return mixed([...scene.regulars, ...guests.slice(0, scene.n - scene.regulars.length)]);
+  const cast = [...scene.regulars];
+  for (const key of mixed(Object.keys(CROWD))) if (cast.length < scene.n && !cast.some((one) => one[0] === key[0])) cast.push(key);
+  return mixed(cast);
 }
 
 await fill('cases.json', scenes, () => Array(Number(process.env.PER_LEVEL ?? 10)).fill(null));
@@ -75,7 +76,8 @@ async function fill(name, scenes, rulesFor) {
       const scene = withCast(place, k.cast);
       const sound = (kase) => kase && checkCase(scene, kase).length === 0;
       const { more, ...plain } = k;
-      const kase = mend(scene, plain) ?? (sound(plain) ? plain : null);
+      // An island case keeps statements it could do without (`soften`): mending would take them for needless.
+      const kase = place.season && sound(plain) ? plain : (mend(scene, plain) ?? (sound(plain) ? plain : null));
       if (sound(kase)) good.set(k.id, kase === plain && sound(k) ? k : kase);
     }
     // The same arrangement twice in one building would be the same case with other words.

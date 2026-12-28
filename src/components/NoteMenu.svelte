@@ -40,7 +40,7 @@
   >
     <p><b>{t(lang, 'noteAsk')}</b><span class="mono">{where}</span></p>
     <div class="who">
-      {#each inOrder(scene.cast.length, kase.victim) as who (who)}
+      {#each inOrder(scene.cast, kase.victim) as who (who)}
         {@const person = scene.cast[who]}
         {#if (game.hidden || who !== kase.victim) && game.at[who] < 0}
           <button class="plain" aria-pressed={noted.includes(who)} onclick={() => toggleNote(cell, who)}>

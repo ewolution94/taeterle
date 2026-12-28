@@ -79,6 +79,10 @@ replaced under its id with a new `rev`, and the app drops plans left open on the
 answer or more than one — a case a person cannot solve is the one bug this app can't live with.
 The island's are in `public/island.json`, made the same way, several at a time (`tools/new-case.mjs`).
 
+Two things `checkCase` also holds every case to, both from a player: no statement comes from the victim or leans on
+them (they're on the plan already; only `more`, for placing the victim yourself, may), and no two people in a
+case share an initial.
+
 ### The seasons
 
 The ferry in the bay sails to the island (`sail` in `Home.svelte`, `Quay.svelte`, `Ferry.svelte`). Dashboard

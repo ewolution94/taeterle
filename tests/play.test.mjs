@@ -148,7 +148,8 @@ test('an empty plan is untouched whether the victim is on it or not', () => {
   assert.ok(!untouched({ at: [-1, 9], marks: {} }, -1), 'the victim has been placed');
 });
 
-test('the victim is shown first, everybody else in their usual order', () => {
-  assert.deepEqual(inOrder(4, 0), [0, 1, 2, 3]);
-  assert.deepEqual(inOrder(4, 2), [2, 0, 1, 3]);
+test('the victim is shown first, everybody else by name', () => {
+  const cast = ['Mads', 'Ines', 'Samu', 'Bea'].map((name) => ({ name }));
+  assert.deepEqual(inOrder(cast, 0), [0, 3, 1, 2]);
+  assert.deepEqual(inOrder(cast, 3), [3, 1, 0, 2]);
 });

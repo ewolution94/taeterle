@@ -60,8 +60,12 @@ export function givens(scene, victim, solution) {
 /** The statements of a case as the player has them: the givens plus what is written down. */
 export const asPlayed = (scene, kase) => givens(scene, kase.victim, kase.solution).concat(kase.rules ?? [], kase.clues);
 
-/** Statements that only say where somebody stands; about the victim they'd say the obvious. */
-const PLACE = new Set(['room', 'notroom', 'col', 'row', 'beside', 'on', 'only']);
+/**
+ * Does a statement come from the victim or lean on where they are? They're on the plan from the start, so it
+ * would be a row or a column in other words, and a dead witness (a player, 2026-12-28). Only the statements for
+ * placing the victim yourself (`more`) may lean on them.
+ */
+const aboutVictim = (c, victim) => c.who === victim || c.other === victim;
 
 /**
  * The statements a case needs on top when the victim's square isn't given: as few as will do, at the
@@ -72,7 +76,7 @@ export function moreFor(scene, kase, difficulty = kase.difficulty) {
   const castSize = scene.cast.length;
   const base = asHidden({ ...kase, more: [] });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const all = everyClue(scene, castSize, kase.solution, kase.victim)
+  const all = everyClue(scene, castSize, kase.solution)
     .filter((c) => c.who !== kase.victim && c.kind !== 'notroom' && !(c.kind === 'same' && c.other === kase.victim))
     .filter((c) => !base.some((b) => same(b, c)))
     .sort((x, y) => KEEP[y.kind] - KEEP[x.kind]);
@@ -165,8 +169,8 @@ export function useSeats(scene, kase) {
 }
 
 /**
- * A building changed under a case (a bed grew by a square) and nobody stands in the way: the same answer,
- * with as many of its statements as still hold together. The case itself when there's nothing to do, null
+ * A building changed under a case (a bed grew by a square) and nobody stands in the way, or a statement isn't
+ * one we'd make any more (about the victim): the same answer, with as many of its statements as still hold together. The case itself when there's nothing to do, null
  * when no wording will do.
  */
 export function mend(scene, kase) {
@@ -174,7 +178,7 @@ export function mend(scene, kase) {
   const { single, fits, trim } = rulesFor(scene, kase);
   if (!kase.solution.every((c) => openCells(scene).includes(c))) return null;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const base = kase.clues.filter((c) => holds(c, scene, kase.solution));
+  const base = kase.clues.filter((c) => holds(c, scene, kase.solution) && !aboutVictim(c, kase.victim));
   // How many shared a room is something only the cases with the victim to place talk about.
   const pool = everyClue(scene, castSize, kase.solution, kase.victim).filter((c) => c.kind !== 'count' && !base.some((b) => same(b, c)));
   let best = null;
@@ -207,11 +211,11 @@ export function randomPlacement(scene, castSize, rnd, tries = 20000) {
   return null;
 }
 
-/** Every true statement about this placement. The case is cut from these. */
+/** Every true statement about this placement, but for those about the victim if there is one. The case is cut from these. */
 export function everyClue(scene, castSize, pos, victim = -1) {
   const out = [];
   const add = (clue) => {
-    if (clue.who === victim && PLACE.has(clue.kind)) return;
+    if (aboutVictim(clue, victim)) return;
     out.push(clue);
   };
   for (let p = 0; p < castSize; p++) {
@@ -451,7 +455,8 @@ export function checkCase(scene, kase) {
   if (new Set(kase.solution.map((c) => colOf(scene, c))).size !== castSize) problems.push('two people share a column');
   if (!kase.solution.every((c) => open.has(c))) problems.push('somebody stands on an object');
   if (killerOf(scene, kase.solution, kase.victim) !== kase.killer) problems.push('the killer is not the one alone with the victim');
-  if (kase.clues.some((c) => c.who === kase.victim && PLACE.has(c.kind))) problems.push('a statement says where the victim is, which the plan already shows');
+  if (kase.clues.some((c) => aboutVictim(c, kase.victim))) problems.push('a statement is about the victim, who is on the plan already');
+  if (new Set(scene.cast.map((p) => p.name[0])).size !== castSize) problems.push('two people share an initial');
   if (givesAway(scene, kase)) problems.push('the killer can be named before anybody is placed');
   for (const one of kase.rules ?? []) {
     if (!ruleCanHold(one, scene, kase.solution)) problems.push('a rule about everybody is not true');

@@ -292,7 +292,7 @@ export const SCENES = [
       { name: 'Ratko Lis', face: [5, 0, 12, 3, 1], roleDe: 'der Maschinist', roleEn: 'the engineer' },
       { name: 'Bea Törnquist', face: [0, 3, 9, 3, 0], roleDe: 'die Funkerin', roleEn: 'the radio operator' },
       { name: 'Nils Hauge', face: [8, 0, 4, 0, 1], roleDe: 'der Bootsmann', roleEn: 'the bosun' },
-      { name: 'Ilka Pelz', face: [1, 4, 3, 1, 0], roleDe: 'die Reederei-Inspektorin', roleEn: 'the line’s inspector' },
+      { name: 'Wiebke Pelz', face: [1, 4, 3, 1, 0], roleDe: 'die Reederei-Inspektorin', roleEn: 'the line’s inspector' },
     ],
   },
   {
@@ -370,7 +370,7 @@ export const SCENES = [
       { name: 'Erik Lindqvist', face: [0, 1, 2, 1, 0], roleDe: 'der Observatoriumsleiter', roleEn: 'the head of the observatory' },
       { name: 'Hanne Schütt', face: [0, 6, 3, 3, 0], roleDe: 'die Astronomin', roleEn: 'the astronomer' },
       { name: 'Vikram Rao', face: [0, 2, 0, 5, 3], roleDe: 'der Doktorand', roleEn: 'the doctoral student' },
-      { name: 'Edda Mohr', face: [0, 3, 12, 9, 1], roleDe: 'die Rechnerin', roleEn: 'the computer' },
+      { name: 'Selma Mohr', face: [0, 3, 12, 9, 1], roleDe: 'die Rechnerin', roleEn: 'the computer' },
       { name: 'Bodo Kranz', face: [5, 0, 6, 6, 1], roleDe: 'der Feinmechaniker', roleEn: 'the instrument maker' },
       { name: 'Luise Perl', face: [7, 4, 13, 5, 0], roleDe: 'die Nachtassistentin', roleEn: 'the night assistant' },
     ],
