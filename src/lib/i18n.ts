@@ -169,6 +169,22 @@ const STRINGS = {
     en: 'Everything stays on this device: which cases are solved, the language, the floor plans you left open and your saved games. None of it is sent anywhere.',
   },
 
+  welcomeTo: { de: 'Willkommen auf', en: 'Welcome to' },
+  welcomePeople: { de: 'Jedes Mal andere Leute', en: 'Different people every time' },
+  welcomePeopleText: { de: '30 Urlauber sind auf der Insel. In jedem Fall sind andere von ihnen dabei.', en: '30 holidaymakers are on the island. Each case has a new mix of them.' },
+  welcomeRules: { de: 'Sätze, die für alle gelten', en: 'Rules for everybody' },
+  welcomeRulesText: { de: 'Manchmal steht einer über den Karten, zum Beispiel: „{rule}“', en: 'Some cases have one above the cards, such as “{rule}”' },
+  welcomeSea: { de: 'Wasser und Felsen', en: 'Water and rocks' },
+  welcomeSeaText: { de: 'Dort kann niemand sein. Sonst gelten die Regeln aus der Stadt.', en: 'Nobody can be there. Everything else works as it does in town.' },
+  welcomePlaces: { de: 'Fälle an zehn Orten', en: 'Cases in ten places' },
+  welcomePlacesText: { de: 'Fang an, wo du willst. Die Fähre bringt dich jederzeit zurück.', en: 'Start wherever you like. The ferry takes you back whenever you want.' },
+  welcomeGo: { de: 'Auf die Insel', en: 'Explore the island' },
+
+  privacyCode: {
+    de: 'Nur ein Code, den du eingibst, geht zur Prüfung an den Server und wird dort nicht gespeichert.',
+    en: 'Only a code you type goes to the server to be checked, and it isn’t kept there.',
+  },
+
   guideNext: { de: 'Weiter', en: 'Next' },
   guideBack: { de: 'Zurück', en: 'Back' },
   guideSkip: { de: 'Schließen', en: 'Close' },

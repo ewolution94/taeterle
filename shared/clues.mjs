@@ -38,6 +38,11 @@ export const SEATS = {
   bench: { icon: 'bench', everyDe: 'Auf jeder Bank', de: 'Bank', en: 'bench', onDe: 'auf einer Bank', onEn: 'on a bench' },
   sofa: { icon: 'sofa', everyDe: 'Auf jedem Sofa', de: 'Sofa', en: 'sofa', onDe: 'auf einem Sofa', onEn: 'on a sofa' },
   lounger: { icon: 'lounger', everyDe: 'Auf jeder Liege', de: 'Liege', en: 'lounger', onDe: 'auf einer Liege', onEn: 'on a lounger' },
+  suitcase: { icon: 'suitcase', everyDe: 'Auf jedem Koffer', de: 'Koffer', en: 'suitcase', onDe: 'auf einem Koffer', onEn: 'on a suitcase' },
+  barrel: { icon: 'barrel', everyDe: 'Auf jedem Weinfass', de: 'Weinfass', en: 'wine barrel', onDe: 'auf einem Weinfass', onEn: 'on a wine barrel' },
+  hammock: { icon: 'hammock', everyDe: 'In jeder Hängematte', de: 'Hängematte', en: 'hammock', onDe: 'in einer Hängematte', onEn: 'in a hammock' },
+  mat: { icon: 'mat', everyDe: 'Auf jeder Yogamatte', de: 'Yogamatte', en: 'yoga mat', onDe: 'auf einer Yogamatte', onEn: 'on a yoga mat' },
+  stool: { icon: 'stool', everyDe: 'Auf jedem Barhocker', de: 'Barhocker', en: 'bar stool', onDe: 'auf einem Barhocker', onEn: 'on a bar stool' },
   coil: { icon: 'coil', everyDe: 'Auf jeder Taurolle', de: 'Taurolle', en: 'coil of rope', onDe: 'auf einer Taurolle', onEn: 'on a coil of rope' },
 };
 

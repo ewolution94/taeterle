@@ -30,7 +30,11 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
   scenes too, with a crowd of thirty that every case is dealt from anew (`cast` in the case, read with
   `sceneOf`), squares nobody can stand on (`closed`: the sea, a rock; `scene.areas` has them, `scene.rooms`
   doesn't) and, on about half the cases, a rule about everybody (`rules`, `RULES` in `shared/clues.mjs`).
-  `isle.mjs` is its map, drawn by `Island.svelte`; a place without a scene is staked out.
+  Such a rule may not do the work by itself (`rulesTooMuch` in `shared/generate.mjs`): "every chair is
+  taken" says where people are, which the count of steps doesn't see. A place has ten cases of each
+  difficulty; a rule that can't be had there makes way for another (`tools/new-case.mjs`).
+  `isle.mjs` is its map, drawn by `Island.svelte`; the first landing brings a postcard with what's new
+  (`Welcome.svelte`, once per device: `taeterle:welcome`).
 - **`shared/clues.mjs`** — a statement is data (`{ kind, who, … }`), never a sentence. Both
   languages come out of the same object, so neither can fall behind the other. Ten kinds: the room,
   not the room, the column, the row, beside an object, how many share the room, same room as,

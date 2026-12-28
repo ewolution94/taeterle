@@ -137,8 +137,11 @@ function build(sheet) {
   }
   const waves = sheet.waves.flatMap(([x0, x1, y0, y1]) =>
     Array.from({ length: Math.round(((x1 - x0) * (y1 - y0)) / 4200) }, (_, i, all = Math.round(((x1 - x0) * (y1 - y0)) / 4200)) =>
-      `M${round(x0 + ((i * 83) % Math.max(1, x1 - x0 - 30)))} ${round(y0 + ((i + 0.5) / all) * (y1 - y0))}q7 -6 14 0t14 0`),
-  );
+      [round(x0 + ((i * 83) % Math.max(1, x1 - x0 - 30))), round(y0 + ((i + 0.5) / all) * (y1 - y0))]),
+  )
+    // None through the yacht or its name.
+    .filter(([x, y]) => !Object.values(boxes).some((b) => x + 28 > b.x && x < b.x + b.w && y + 6 > b.y && y - 6 < b.y + b.h))
+    .map(([x, y]) => `M${x} ${y}q7 -6 14 0t14 0`);
   return {
     ...sheet, paths, boxes, trees, land: loop(sheet.coast), waves: waves.join(''),
     contours: sheet.hills.flatMap((h) => [0, 1, 2, 3].map((i) => contour(h.x, h.y, h.rx * (1 - i * 0.2), h.ry * (1 - i * 0.2), h.seed))),

@@ -20,24 +20,34 @@ import { checkCase, makeCase, mend, moreFor, mulberry32, useSeats } from '../sha
 import { ORDER } from '../shared/shelf.mjs';
 
 /**
- * The rule about everybody each of the island's cases has, by its number (none on the first of each). Three of
- * a difficulty are the preview the user tries on their phone; the ten follow with the other nine places.
+ * The rule about everybody each of the island's cases has, by its number: half of them have one, never the first.
  */
-const ISLAND_RULES = { easy: [null, 'free:towel', 'taken:lounger'], medium: [null, 'most', 'each'], hard: [null, 'empty', 'paired'] };
+const ISLAND_RULES = {
+  easy: [null, 'free', 'taken', null, 'each', null, 'most', null, 'free', null],
+  medium: [null, 'most', 'each', null, 'taken', null, 'paired', null, 'free', null],
+  hard: [null, 'empty', 'paired', null, 'each', null, 'most', null, 'taken', null],
+};
 
 /** The same number for the same id, every time. */
 const numberOf = (id) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
-/** The island's new cases, side by side: an easy one for eight people can take a quarter of a minute. */
-async function makeAll(wanted) {
+/** The island's new cases, side by side, no arrangement twice (`seen`): an easy one for eight people can take a quarter of a minute. */
+async function makeAll(wanted, seen) {
   const queue = wanted.slice();
   const made = new Map();
   const work = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const kase = await new Promise((resolve, reject) => {
-        const worker = new Worker(new URL('./new-case.mjs', import.meta.url), { workerData: next });
+        const worker = new Worker(new URL('./new-case.mjs', import.meta.url), { workerData: { ...next, seen: [...seen] } });
         worker.once('message', resolve).once('error', reject);
       });
+      // Another one may have come up with it meanwhile.
+      const key = kase.solution.join();
+      if (seen.has(key)) {
+        queue.push({ ...next, from: kase.seed + 1 });
+        continue;
+      }
+      seen.add(key);
       made.set(next.id, kase);
     }
   };
@@ -90,7 +100,7 @@ async function fill(name, scenes, rulesFor) {
         return { id, place: place.id, cast: castFor(place, id), difficulty, rule, from: numberOf(id) % 1e6 };
       }),
     );
-    const fresh = place.season ? await makeAll(wanted.filter(({ id }) => !good.has(id))) : new Map();
+    const fresh = place.season ? await makeAll(wanted.filter(({ id }) => !good.has(id)), seen) : new Map();
     for (const difficulty of ORDER) {
       for (const [at, rule] of rulesFor(difficulty).entries()) {
         const id = `${place.id}-${difficulty[0]}${at + 1}`;
@@ -109,7 +119,6 @@ async function fill(name, scenes, rulesFor) {
           continue;
         }
         let kase = fresh.get(id) ?? null;
-        if (kase && seen.has(kase.solution.join())) throw new Error(`${id}: the same arrangement twice`);
         while (!kase) {
           if (seed > last) throw new Error(`${id}: ran out of seeds`);
           kase = makeCase(scene, { seed: seed++, difficulty, attempts: 60, rule });
@@ -138,6 +147,12 @@ async function fill(name, scenes, rulesFor) {
         });
         replaced++;
       }
+    }
+    // Making the island takes a while: what's done is kept, whatever happens to the rest.
+    if (place.season && replaced + reworded > 0) {
+      const rest = old.cases.filter((k) => !out.some((done) => done.id === k.id));
+      await writeFile(file, `${JSON.stringify({ version: old.version, cases: out.concat(rest) })}\n`);
+      console.log(`${place.id}: ${((Date.now() - started) / 1000).toFixed(0)} s`);
     }
   }
 

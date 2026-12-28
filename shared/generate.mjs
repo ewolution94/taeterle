@@ -174,6 +174,8 @@ export function useSeats(scene, kase) {
  * when no wording will do.
  */
 export function mend(scene, kase) {
+  // No other words help against a rule that does the work itself.
+  if (kase.rules?.length && rulesTooMuch(scene, kase.solution[kase.victim], kase.rules)) return null;
   const castSize = scene.cast.length;
   const { single, fits, trim } = rulesFor(scene, kase);
   if (!kase.solution.every((c) => openCells(scene).includes(c))) return null;
@@ -413,6 +415,7 @@ export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps
     const victim = Math.floor(rnd() * castSize);
     const killer = killerOf(scene, pos, victim);
     if (killer < 0) continue;
+    if (rules.length && rulesTooMuch(scene, pos[victim], rules)) continue;
     const given = givens(scene, victim, pos).concat(rules);
     const all = everyClue(scene, castSize, pos, victim);
     const whole = countSolutions(scene, castSize, given.concat(all), 2);
@@ -445,6 +448,43 @@ export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps
   return null;
 }
 
+/** So many ways to fill the squares are left, at least, once a rule about everybody has been read: by the size of the plan. */
+export const WAYS = { 6: 12, 7: 18, 8: 30, 9: 60 };
+
+/**
+ * Does a rule about everybody do too much of the work? "Every chair is taken", with three chairs and six
+ * people to place, says where half of them are, and the rows and columns say most of the rest: then it's
+ * only about who. `deduce` doesn't notice, it counts steps. So people aside, just the squares: with the victim
+ * and the rule there have to be enough of them left (WAYS), and full seats may hold a third of the others at most.
+ */
+export function rulesTooMuch(scene, victimAt, rules) {
+  for (const rule of rules) {
+    if (rule.kind !== 'taken') continue;
+    const held = scene.sits.filter((s) => s.kind === rule.seat && !s.cells.includes(victimAt)).length;
+    if (held * 3 > scene.n - 1) return true;
+  }
+  const open = openCells(scene);
+  const byRow = Array.from({ length: scene.n }, (_, row) =>
+    open.filter((c) => rowOf(scene, c) === row && (c === victimAt || (row !== rowOf(scene, victimAt) && colOf(scene, c) !== colOf(scene, victimAt)))),
+  );
+  const enough = WAYS[scene.n];
+  const pos = [];
+  let ways = 0;
+  const fill = (row, used) => {
+    if (row === scene.n) return void (rules.every((rule) => ruleCanHold(rule, scene, pos)) && ways++);
+    for (const cell of byRow[row]) {
+      const col = 1 << colOf(scene, cell);
+      if (used & col) continue;
+      pos.push(cell);
+      fill(row + 1, used | col);
+      pos.pop();
+      if (ways >= enough) return;
+    }
+  };
+  fill(0, 0);
+  return ways < enough;
+}
+
 /** Is this case still sound? What `tools/verify-cases.mjs` asks of everything we ship. */
 export function checkCase(scene, kase) {
   const castSize = scene.cast.length;
@@ -462,6 +502,7 @@ export function checkCase(scene, kase) {
     if (!ruleCanHold(one, scene, kase.solution)) problems.push('a rule about everybody is not true');
     if (countSolutions(scene, castSize, asPlayed(scene, { ...kase, rules: kase.rules.filter((r) => r !== one) }), 2).count < 2) problems.push('a rule about everybody is not needed');
   }
+  if (kase.rules?.length && rulesTooMuch(scene, kase.solution[kase.victim], kase.rules)) problems.push('a rule about everybody says too much');
   const played = asPlayed(scene, kase);
   const found = countSolutions(scene, castSize, played, 2);
   if (found.count !== 1) problems.push(found.count === 0 ? 'the statements contradict each other' : 'more than one answer fits');

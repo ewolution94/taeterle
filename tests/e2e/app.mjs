@@ -2,7 +2,7 @@
 //   node folio/e2e/run.mjs taeterle [--grep words]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sceneById, sceneOf } from '../../shared/scenes.mjs';
+import { islandScenes, sceneById, sceneOf } from '../../shared/scenes.mjs';
 
 const KEY = 'taeterle:v2';
 const shelf = JSON.parse(readFileSync(new URL('../../public/cases.json', import.meta.url), 'utf8'));
@@ -53,7 +53,7 @@ export default {
     { name: 'large case', align: 'the case fills the screen', path: `/#${shelf.cases.find((k) => sceneById(k.scene).n === 9 && k.difficulty === 'easy').id}`, ready: '.board' },
   ],
   themes: ['light'],
-  seed: { 'taeterle:guide': 'seen', 'taeterle:notes': 'seen' },
+  seed: { 'taeterle:guide': 'seen', 'taeterle:notes': 'seen', 'taeterle:welcome': 'seen' },
   storage: [{ key: KEY, value: live, precious: true, told: undefined }],
   sheets: [
     { name: 'settings', opener: (page) => page.getByRole('button', { name: /Settings|Einstellungen/ }) },
@@ -120,6 +120,49 @@ export default {
       await page.waitForTimeout(400);
       assert.equal(await page.locator('ewo-sheet[open]').count(), 0);
     },
+    'the first time on the island a postcard says what is new, once': async (t) => {
+      for (const [size, reducedMotion] of [[t.PHONE, 'no-preference'], [{ viewport: { width: 320, height: 568 } }, 'reduce'], [{ viewport: { width: 1440, height: 900 } }, 'reduce']]) {
+        const page = await t.page({ ...size, storage: { ...LET_IN, 'taeterle:welcome': '' }, reducedMotion });
+        await page.goto(t.base);
+        await page.locator('.dock').waitFor();
+        const card = page.getByRole('dialog', { name: /Welcome to Santa Limonia/ });
+        assert.equal(await card.count(), 0, 'in the town there is nothing to welcome to');
+        await ferry(page).click();
+        if (reducedMotion === 'no-preference') {
+          await page.locator('.voyage').waitFor();
+          assert.equal(await card.count(), 0, 'not before the ferry has landed');
+        }
+        await card.waitFor({ timeout: 9000 });
+        assert.match(await card.innerText(), /300[\s\S]*ten places/);
+        const go = card.getByRole('button', { name: 'Explore the island' });
+        assert.ok(await go.evaluate((el) => el === document.activeElement));
+        await go.click();
+        await card.waitFor({ state: 'detached' });
+        await ferry(page).click();
+        await page.locator('.voyage').click({ timeout: 1500 }).catch(() => {});
+        await page.locator('.town').waitFor();
+        await page.locator('.voyage').waitFor({ state: 'detached' });
+        await ferry(page).click();
+        await page.locator('.voyage').click({ timeout: 1500 }).catch(() => {});
+        await page.locator('.isle').waitFor();
+        await page.locator('.voyage').waitFor({ state: 'detached' });
+        await page.waitForTimeout(300);
+        assert.equal(await card.count(), 0, 'once is enough');
+      }
+    },
+    'a case in every place on the island can be played to its end': async (t) => {
+      const solved = island.cases.map((k) => k.id).filter((id) => !/-m10$/.test(id));
+      const page = await t.page({ ...t.PHONE, storage: { ...LET_IN, [KEY]: JSON.stringify({ solved, progress: {}, saves: {} }) } });
+      for (const scene of islandScenes) {
+        const kase = island.cases.find((k) => k.id === `${scene.id}-m10`);
+        await open(page, t, kase.id);
+        for (const who of suspects(kase)) await place(page, kase, who);
+        if (kase.rules?.length) assert.match(await page.locator('.people .rule').getAttribute('class'), /done/, kase.id);
+        await page.getByRole('button', { name: 'Name the killer' }).click();
+        await card(page, kase, kase.killer).click();
+        await page.locator('#extra-title').waitFor();
+      }
+    },
     'with less motion the ferry is simply there': async (t) => {
       const page = await t.page({ ...t.PHONE, storage: LET_IN, reducedMotion: 'reduce' });
       await page.goto(t.base);
@@ -155,11 +198,11 @@ export default {
       const solved = island.cases.map((k) => k.id).filter((id) => !/3$/.test(id));
       for (const [width, height] of [[320, 568], [375, 667], [390, 844], [820, 1180], [1024, 768], [1440, 900]]) {
         const page = await t.page({ viewport: { width, height }, storage: { ...LET_IN, [KEY]: JSON.stringify({ solved, progress: {}, saves: {} }) } });
-        for (const id of ['strand-e3', 'strand-h3']) {
+        for (const id of islandScenes.map((scene) => `${scene.id}-${scene.n % 2 ? 'h' : 'e'}3`)) {
           await open(page, t, id);
           const [wide, plan] = await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('.board').getBoundingClientRect().toJSON()]);
           assert.ok(wide <= width, `${id} at ${width}: ${wide} wide`);
-          assert.ok(plan.left >= 0 && plan.right <= width && plan.width >= 8 * 34, `${id} at ${width}: the plan is ${plan.width}`);
+          assert.ok(plan.left >= 0 && plan.right <= width && plan.width >= 230, `${id} at ${width}: the plan is ${plan.width}`);
         }
       }
     },

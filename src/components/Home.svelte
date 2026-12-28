@@ -12,6 +12,7 @@
   import Town from './Town.svelte';
   import Island from './Island.svelte';
   import Ferry from './Ferry.svelte';
+  import Welcome from './Welcome.svelte';
   import { casesHere, isSolved, nextCase, openCases, openIsland, solvedCount, solvedEver, victimIsGiven, type Case } from '../lib/game.svelte';
   import { enter, returned } from '../lib/leave.svelte';
   import { goTo, seasons } from '../lib/seasons.svelte';
@@ -143,6 +144,12 @@
     if (focused) pier()?.focus({ preventScroll: true });
   }
 
+  /** The first time over there, once the ferry has landed: what's different on the island. */
+  let welcome = $state(false);
+  $effect(() => {
+    if (seasons.place === 'island' && !crossing && firstVisit('taeterle:welcome')) welcome = true;
+  });
+
   const victimOf = (kase: Case) => sceneOf(kase).cast[kase.victim];
 </script>
 
@@ -159,7 +166,7 @@
 
   <main bind:this={main}>
     {#if seasons.place === 'island'}
-      <Island {lang} next={now} given={!!now && victimIsGiven(now)} {counts} {openIn} still={still || sheet} away={!!crossing} {onpick} onsail={sail} />
+      <Island {lang} next={now} given={!!now && victimIsGiven(now)} {counts} {openIn} still={still || sheet || welcome} away={!!crossing} {onpick} onsail={sail} />
     {:else}
       <Town
         {lang}
@@ -200,6 +207,7 @@
 </div>
 
 <SceneSheet bind:open={sheet} id={picked} {lang} />
+{#if welcome}<Welcome {lang} {total} onClose={() => (welcome = false)} />{/if}
 
 <style>
   .home {

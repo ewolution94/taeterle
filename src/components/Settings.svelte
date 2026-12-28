@@ -117,7 +117,7 @@
 
   <section>
     <h3 class="label">{t(lang, 'privacy')}</h3>
-    <p class="body">{t(lang, 'privacyText')}</p>
+    <p class="body">{t(lang, 'privacyText')}{seasons.asks ? ` ${t(lang, 'privacyCode')}` : ''}</p>
   </section>
 
   <!-- Bugs and ideas, to Dashboard; shows nothing until /_f.js has defined it. -->

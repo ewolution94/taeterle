@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS, RULES, SEATS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isBlocked, isSeat, isUnary, keepsOff, people, ruleCanHold, ruleText } from '../shared/clues.mjs';
 import { islandScenes, sceneById, scenes as town } from '../shared/scenes.mjs';
-import { everyClue } from '../shared/generate.mjs';
+import { everyClue, rulesTooMuch } from '../shared/generate.mjs';
 
 const scenes = town.concat(islandScenes);
 const scene = sceneById('mirabeau');
@@ -148,4 +148,14 @@ test('a rule about everybody: said in both languages, and never given up on too 
     // Lift people one after the other: what holds in the end could hold all along.
     if (true_) for (let i = 0; i < pos.length; i++) assert.ok(ruleCanHold(rule, scene, pos.map((c, p) => (p <= i ? -1 : c))), `${name}, ${i + 1} lifted`);
   }
+});
+
+test('a rule that says where most people are is too much, however many steps the case takes', () => {
+  const tooMuch = (id, victimAt, rule) => rulesTooMuch(sceneById(id), victimAt, [rule]);
+  // Three coils of rope and six people to place: two ways to fill the squares are left.
+  assert.ok(tooMuch('markt', 17, { kind: 'taken', seat: 'coil' }));
+  assert.ok(tooMuch('yacht', 20, { kind: 'taken', seat: 'lounger' }));
+  assert.ok(tooMuch('leuchtturm', 19, { kind: 'paired' }));
+  // One sofa of eight people: thousands.
+  assert.ok(!tooMuch('flughafen', 53, { kind: 'taken', seat: 'sofa' }));
 });

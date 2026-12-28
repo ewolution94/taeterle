@@ -63,6 +63,25 @@
     const u = size / scene.n;
     return scene.room.map((r: number, cell: number) => (r === area ? `M${(cell % scene.n) * u} ${Math.floor(cell / scene.n) * u}h${u + 0.2}v${u + 0.2}h${-u - 0.2}z` : '')).join('');
   };
+  /** Its own shape on the map, not the square its plan is drawn in: a ship, a tower. */
+  const SHAPED = new Set(['yacht', 'leuchtturm']);
+  const outline = (scene: Scene, size: number) => {
+    const u = size / scene.n;
+    const inside = (r: number, c: number) => r >= 0 && c >= 0 && r < scene.n && c < scene.n && !scene.areas[scene.room[r * scene.n + c]].closed;
+    let d = '';
+    for (let r = 0; r < scene.n; r++)
+      for (let c = 0; c < scene.n; c++) {
+        if (!inside(r, c)) continue;
+        if (!inside(r - 1, c)) d += `M${c * u} ${r * u}h${u}`;
+        if (!inside(r + 1, c)) d += `M${c * u} ${(r + 1) * u}h${u}`;
+        if (!inside(r, c - 1)) d += `M${c * u} ${r * u}v${u}`;
+        if (!inside(r, c + 1)) d += `M${(c + 1) * u} ${r * u}v${u}`;
+      }
+    return d;
+  };
+  /** The yacht's hull round its plan, the bow at the top. */
+  const hull = (s: number) =>
+    `M${-s * 0.1} ${s * 0.25}Q0 ${-s * 0.25} ${s * 0.5} ${-s * 0.42}Q${s} ${-s * 0.25} ${s * 1.1} ${s * 0.25}V${s * 0.96}Q${s * 1.1} ${s * 1.12} ${s * 0.92} ${s * 1.12}H${s * 0.08}Q${-s * 0.1} ${s * 1.12} ${-s * 0.1} ${s * 0.96}Z`;
   const things = (scene: Scene) => [
     ...scene.seats.map((s: { kind: string; cell: number; lies: 'down' | 'across' | null }) => ({ cell: s.cell, lies: s.lies, icon: SEATS[s.kind as keyof typeof SEATS].icon })),
     ...scene.objects,
@@ -107,12 +126,14 @@
       <g transform={`translate(${at[0]} ${at[1]}) rotate(${at[3]} ${size / 2} ${size / 2})`}>
         {#if scene}
           {@const u = size / scene.n}
-          {#each scene.areas as area, i (area.key)}<path d={squares(scene, size, i)} fill={(FLOORS[area.floor] ?? FLOORS.wood).base} />{/each}
+          {@const shaped = SHAPED.has(id)}
+          {#if id === 'yacht'}<path class="body" d={hull(size)} />{:else if id === 'leuchtturm'}<circle class="body" cx={size / 2} cy={size / 2} r={size * 0.66} />{/if}
+          {#each scene.areas as area, i (area.key)}{#if !(shaped && area.closed)}<path d={squares(scene, size, i)} fill={(FLOORS[area.floor] ?? FLOORS.wood).base} />{/if}{/each}
           {#if pin?.scene === id && pin.room !== null}<path d={squares(scene, size, pin.room)} class="found" />{/if}
           {#each things(scene) as thing (thing.cell)}
             <g transform={`translate(${(thing.cell % scene.n) * u + u * 0.08} ${Math.floor(thing.cell / scene.n) * u + u * 0.08})`}><Glyph name={thing.icon} lies={thing.lies} size={u * 0.84} line={1.5} /></g>
           {/each}
-          <path d={walls(scene, size)} class="walls" /><rect width={size} height={size} class="frame" />
+          <path d={walls(scene, size)} class="walls" />{#if shaped}<path d={outline(scene, size)} class="frame" />{:else}<rect width={size} height={size} class="frame" />{/if}
         {:else}
           {#if id === 'yacht'}<path class="string" d={`M${-size * 0.12} ${-size * 0.2}Q${size / 2} ${-size * 1.05} ${size * 1.12} ${-size * 0.2}V${size * 1.14}H${-size * 0.12}Z`} />{/if}
           <rect width={size} height={size} class="string plot" />
@@ -275,7 +296,13 @@
     stroke-linecap: square;
   }
 
+  .body {
+    fill: var(--paper, #fdfbf5);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
   .frame {
+    stroke-linecap: square;
     fill: none;
     stroke: var(--ink);
     stroke-width: 1.9;

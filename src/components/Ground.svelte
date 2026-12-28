@@ -19,6 +19,8 @@
     sea: { base: '#c3dbe2', joint: '#93bac7', size: [1, 1], d: '', things: ['buoy', 'none', 'none', 'none'], pitch: 210 },
     snow: { base: '#e9eef1', joint: '#c6d2d9', size: [1, 1], d: '', things: ['fir', 'fir', 'none', 'fir'], pitch: 116, hills: true },
     garden: { base: '#d3dfbd', joint: '#c3d2a9', size: [120, 120], d: 'M15 0V120M45 0V120M75 0V120M105 0V120', things: ['roses', 'cypress', 'roses', 'hedge'], pitch: 142 },
+    tarmac: { base: '#d6d8d6', joint: '#f3f1e6', size: [120, 120], d: 'M60 8V52M60 74V112', things: ['none', 'lantern', 'none', 'none'], pitch: 170 },
+    pines: { base: '#dcd9b6', joint: '#b5aa79', size: [60, 60], d: 'M8 12l5 3M34 6l-4 4M50 28l5 2M20 36l-5 3M42 50l4 -4M10 54l5 1', things: ['tree', 'tree', 'bush', 'none'], pitch: 124 },
     rails: { base: '#d9d6cd', joint: '#b3afa3', size: [56, 210], d: 'M8 44v32M22 44v32M36 44v32M50 44v32M0 51H56M0 69H56M8 104v32M22 104v32M36 104v32M50 104v32M0 111H56M0 129H56', things: ['none', 'lantern', 'none', 'bush'], pitch: 178 },
     hill: { base: '#d9dcea', joint: '#aab0cd', size: [90, 90], d: 'M16 30l-3 -8M16 30v-10M16 30l3 -8M62 70l-3 -8M62 70v-10M62 70l3 -8', things: ['bush', 'none', 'nighttree', 'none'], pitch: 126, hills: true },
   };
