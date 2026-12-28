@@ -54,7 +54,7 @@
 
 {#if kase && scene}
   <Ground ground={scene.ground} still={still || guide || solved || resetting || game.accused !== null} />
-  <div class={['case', { large: isLarge(scene) }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
+  <div class={['case', { large: isLarge(scene), eight: scene.n === 8, ruled: !!kase.rules }]} style:--count={scene.cast.length + 1} style:--pairs={Math.ceil((scene.cast.length + 1) / 2)}>
     <header class="head">
       <button class="plain tool" onclick={goHome} aria-label={t(lang, 'back')}><Icon name="back" /></button>
       <div class="ttl">
@@ -110,6 +110,16 @@
   /* Nine squares of 38 px and the plan's rim. */
   .case.large {
     --least: 374px;
+  }
+
+  /* Eight of 42 px. */
+  .case.eight {
+    --least: 350px;
+  }
+
+  /* The line above the cards (People.svelte), out of the same height. */
+  .case.ruled {
+    --air: calc(59px + env(safe-area-inset-bottom));
   }
 
   .head {

@@ -4,7 +4,7 @@
 // never has to run the generator — opening a case is reading a few numbers. `tools/verify-cases.mjs`
 // re-solves every one of them in CI, so nothing unsolvable can reach the shelf.
 
-import { isLarge, sceneById } from './scenes.mjs';
+import { isLarge, sceneById, seasonOf } from './scenes.mjs';
 
 /**
  * The case to play after this one: the next unsolved one in the same
@@ -17,7 +17,9 @@ import { isLarge, sceneById } from './scenes.mjs';
  */
 export function nextAfter(shelf, kase, solved) {
   const open = (k) => k.id !== kase.id && !solved.includes(k.id);
-  const all = [...new Set(shelf.cases.map((k) => k.scene))];
+  // A season is finished where it began: no case leads across the water.
+  const season = seasonOf(sceneById(kase.scene));
+  const all = [...new Set(shelf.cases.map((k) => k.scene))].filter((scene) => seasonOf(sceneById(scene)) === season);
   const from = all.indexOf(kase.scene);
   // Large cases lead to large ones and the others to the others, for as long as there are any.
   const large = (scene) => isLarge(sceneById(scene));

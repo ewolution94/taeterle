@@ -8,7 +8,8 @@
   import LanguageRow from './LanguageRow.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import type { Help } from '../lib/defaults';
-  import { checkPlan, game, setHelp, setPlaceVictim } from '../lib/game.svelte';
+  import { checkPlan, game, openIsland, setHelp, setPlaceVictim } from '../lib/game.svelte';
+  import { seasons, unlock } from '../lib/seasons.svelte';
   import { t } from '../lib/i18n';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
 
@@ -22,6 +23,29 @@
     const wrong = [clash && t(lang, 'clash'), broken && (broken === 1 ? t(lang, 'brokenOne') : t(lang, 'brokenMany', { n: broken }))].filter(Boolean);
     if (wrong.length) toast(wrong.join(' '), { tone: 'bad', duration: 3600 + 1200 * (wrong.length - 1) });
     else toast(t(lang, complete ? 'planRight' : 'soFar'), { tone: 'ok', duration: 3600 });
+  }
+
+  let code = $state('');
+  let asking = $state(false);
+  let codeError = $state('');
+
+  async function redeem(event: SubmitEvent) {
+    event.preventDefault();
+    if (asking || !code.trim()) return;
+    asking = true;
+    codeError = '';
+    const answer = await unlock(code);
+    if (answer === 'open') await openIsland();
+    asking = false;
+    if (answer !== 'open') {
+      codeError = t(lang, answer === 'wrong' ? 'codeWrong' : answer === 'slow' ? 'codeSlow' : 'codeOffline');
+      return;
+    }
+    code = '';
+    open = false;
+    toast(t(lang, 'codeRight'), { tone: 'ok', duration: 4200 });
+    // The pier is at the far end of the map: show it, unless a case is being played.
+    if (!game.caseId) document.querySelector('[data-ferry]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   function help() {
@@ -66,6 +90,29 @@
     <LanguageRow />
   </section>
 
+  {#if seasons.asks}
+    <div class="rule"></div>
+    <section>
+      <form class="code" onsubmit={redeem}>
+        <ewo-field
+          label={t(lang, 'code')}
+          hint={t(lang, 'codeWhat')}
+          error={codeError}
+          value={code}
+          maxlength="40"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          oninput={(event) => {
+            code = event.detail?.value ?? code;
+            codeError = '';
+          }}
+        ></ewo-field>
+        <button class="ruled" type="submit" disabled={asking || !code.trim()}>{t(lang, 'codeGo')}</button>
+      </form>
+    </section>
+  {/if}
+
   <div class="rule"></div>
 
   <section>
@@ -92,6 +139,11 @@
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     gap: 8px;
+  }
+
+  .code {
+    display: grid;
+    gap: 10px;
   }
 
   .aid {

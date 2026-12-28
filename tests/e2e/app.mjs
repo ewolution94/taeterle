@@ -2,10 +2,11 @@
 //   node folio/e2e/run.mjs taeterle [--grep words]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sceneById } from '../../shared/scenes.mjs';
+import { sceneById, sceneOf } from '../../shared/scenes.mjs';
 
 const KEY = 'taeterle:v2';
 const shelf = JSON.parse(readFileSync(new URL('../../public/cases.json', import.meta.url), 'utf8'));
+const island = JSON.parse(readFileSync(new URL('../../public/island.json', import.meta.url), 'utf8'));
 const caseOf = (id) => shelf.cases.find((k) => k.id === id);
 const [first, second, third] = shelf.cases.filter((k) => k.scene === 'mirabeau' && k.difficulty === 'easy');
 const other = shelf.cases.find((k) => k.scene !== 'mirabeau' && k.difficulty === 'easy');
@@ -14,7 +15,7 @@ const live = JSON.parse(readFileSync(new URL('live-save.json', import.meta.url),
 
 const board = (page) => page.locator('.board');
 const cell = (page, i) => page.locator('.board button.cell').nth(i);
-const card = (page, kase, who) => page.locator('.people li button', { has: page.locator('b', { hasText: new RegExp(`^${sceneById(kase.scene).cast[who].name.split(' ')[0]}$`) }) });
+const card = (page, kase, who) => page.locator('.people li button', { has: page.locator('b', { hasText: new RegExp(`^${sceneOf(kase).cast[who].name.split(' ')[0]}$`) }) });
 const kept = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY);
 const open = async (page, t, id) => {
   await page.goto(`${t.base}/#${id}`);
@@ -38,7 +39,13 @@ const solve = async (page, kase) => {
   await page.locator('#extra-title').waitFor();
 };
 
+/** Everything a season's door needs: a device that has been let onto the island. */
+const LET_IN = { 'taeterle:seasons': 'island' };
+const ferry = (page) => page.locator('[data-ferry]');
+
 export default {
+  // The code the ferry asks for here (server/seasons.mjs); in the live app it comes from Dashboard.
+  start: { env: () => ({ TAETERLE_ISLAND_CODE: 'e2e island' }) },
   align: ['header', 'main'],
   pages: [
     { name: 'map', path: '/', ready: '.dock' },
@@ -54,6 +61,108 @@ export default {
   ],
 
   tests: {
+    'the ferry waits for its code, then sails to the island and back': async (t) => {
+      t.quiet(/api\/season/); // the wrong code's 403
+      const page = await t.page({ ...t.PHONE, reducedMotion: 'no-preference' });
+      await page.goto(t.base);
+      await page.locator('.dock').waitFor();
+      assert.doesNotMatch(await page.content(), /e2e.?island/i, 'the code is in the page');
+      assert.equal(await page.locator('.ferry .sign').textContent(), 'Soon');
+      await ferry(page).click();
+      assert.equal(await page.locator('.isle').count(), 0, 'it sailed without a code');
+      await page.getByRole('button', { name: 'Settings' }).click();
+      const field = page.locator('form.code input');
+      await field.fill('nothing');
+      await page.getByRole('button', { name: 'Use it' }).click();
+      await page.getByText('no such code').waitFor();
+      await field.fill('E2E-Island');
+      await page.getByRole('button', { name: 'Use it' }).click();
+      await page.locator('.ferry .sign').waitFor({ state: 'detached' });
+      await page.waitForTimeout(600);
+      await ferry(page).click();
+      await page.locator('.voyage').waitFor();
+      await page.locator('.isle').waitFor();
+      await page.locator('.voyage').waitFor({ state: 'detached', timeout: 9000 });
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      assert.match(await page.locator('.dock').innerText(), /Cala Dorada Beach/i);
+      // Kept: the island is what opens next time. And a tap at sea is enough to be there.
+      await page.reload();
+      await page.locator('.isle').waitFor();
+      await page.locator('.dock').waitFor();
+      await ferry(page).click();
+      const at = Date.now();
+      await page.locator('.voyage').click();
+      await page.locator('.town').waitFor();
+      await page.locator('.voyage').waitFor({ state: 'detached' });
+      assert.ok(Date.now() - at < 1500, 'a tap should skip the crossing');
+      assert.match(await page.locator('.dock').innerText(), /Mirabeau/i);
+    },
+    'after the swipe back the sheet a case was opened from is there to tap; the arrow goes to the map': async (t) => {
+      const page = await t.page({ ...t.PHONE });
+      // What Safari says of its own swipe.
+      await page.addInitScript(() => addEventListener('popstate', (event) => window.swiped && Object.defineProperty(event, 'hasUAVisualTransition', { value: true })));
+      await page.goto(t.base);
+      await page.locator('.dock').waitFor();
+      const into = async (name) => {
+        await page.locator('ewo-sheet .case', { hasText: '1' }).nth(name).click();
+        await settled(page);
+      };
+      await page.getByRole('button', { name: /^Sunset Villa/ }).click();
+      await into(0);
+      await page.evaluate(() => (window.swiped = true));
+      await page.goBack();
+      await page.locator('.dock').waitFor();
+      await into(1);
+      assert.equal(new URL(page.url()).hash, '#abendrot-m1');
+      await page.evaluate(() => (window.swiped = false));
+      await page.locator('header button').first().click();
+      await page.locator('.dock').waitFor();
+      await page.waitForTimeout(400);
+      assert.equal(await page.locator('ewo-sheet[open]').count(), 0);
+    },
+    'with less motion the ferry is simply there': async (t) => {
+      const page = await t.page({ ...t.PHONE, storage: LET_IN, reducedMotion: 'reduce' });
+      await page.goto(t.base);
+      await page.locator('.dock').waitFor();
+      await ferry(page).click();
+      await page.locator('.isle').waitFor({ timeout: 1500 });
+      assert.equal(await page.locator('.voyage').count(), 0);
+    },
+    'an island case: its own people, the rule for all ticked in the end, and the next one after it': async (t) => {
+      const solvedBefore = island.cases.filter((k) => /-[emh][12]$/.test(k.id)).map((k) => k.id);
+      const page = await t.page({ ...t.PHONE, storage: { ...LET_IN, [KEY]: JSON.stringify({ solved: solvedBefore, progress: {}, saves: {} }) } });
+      const kase = island.cases.find((k) => k.id === 'strand-m3');
+      await open(page, t, kase.id);
+      const names = await page.locator('.people li button b').allTextContents();
+      assert.deepEqual(names.toSorted(), sceneOf(kase).cast.map((p) => p.name.split(' ')[0]).sort());
+      const rule = page.locator('.people .rule');
+      assert.match(await rule.innerText(), /someone in every room/i);
+      // The sea is no place to stand.
+      await card(page, kase, suspects(kase)[0]).click();
+      const sea = sceneOf(kase).room.findIndex((r) => sceneOf(kase).areas[r].closed);
+      await cell(page, sea).click({ force: true });
+      assert.equal(await page.locator('.board .tok').count(), 1);
+      await card(page, kase, suspects(kase)[0]).click();
+      for (const who of suspects(kase)) await place(page, kase, who);
+      assert.match(await rule.getAttribute('class'), /done/);
+      await page.getByRole('button', { name: 'Name the killer' }).click();
+      await card(page, kase, kase.killer).click();
+      await page.locator('#extra-title').waitFor();
+      await page.goBack();
+      await page.locator('.isle').waitFor();
+    },
+    'an island case fills the screen and nothing sticks out, at every size': async (t) => {
+      const solved = island.cases.map((k) => k.id).filter((id) => !/3$/.test(id));
+      for (const [width, height] of [[320, 568], [375, 667], [390, 844], [820, 1180], [1024, 768], [1440, 900]]) {
+        const page = await t.page({ viewport: { width, height }, storage: { ...LET_IN, [KEY]: JSON.stringify({ solved, progress: {}, saves: {} }) } });
+        for (const id of ['strand-e3', 'strand-h3']) {
+          await open(page, t, id);
+          const [wide, plan] = await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('.board').getBoundingClientRect().toJSON()]);
+          assert.ok(wide <= width, `${id} at ${width}: ${wide} wide`);
+          assert.ok(plan.left >= 0 && plan.right <= width && plan.width >= 8 * 34, `${id} at ${width}: the plan is ${plan.width}`);
+        }
+      }
+    },
     "the victim's card comes first, and somebody fits on the bunk": async (t) => {
       const kase = caseOf('wendelstein-m1');
       const page = await t.page({ ...t.PHONE });

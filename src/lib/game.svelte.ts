@@ -5,19 +5,21 @@
 // loses nothing), and the save point somebody set themselves, to come back to after a guess.
 // The shelf itself (public/cases.json) is the same for everybody.
 
-import { sceneById } from '../../shared/scenes.mjs';
+import { sceneById, sceneOf, seasonOf } from '../../shared/scenes.mjs';
 import { asHidden, holds, isBlocked } from '../../shared/clues.mjs';
 import { killerOf } from '../../shared/solve.mjs';
 import { canStandAt, clashes, clueState, drawOver, planFits, samePlan, squaresFor, strokeCells, untouched } from '../../shared/play.mjs';
 import { isUnlocked, nextAfter } from '../../shared/shelf.mjs';
+import { goTo, seasons } from './seasons.svelte';
 import { helpFor, placesVictim, type Help } from './defaults';
 import { fitted, readSaved, type Mark, type Progress, type Saved } from './saved';
 
 export type { Mark, Progress };
 
 export interface Clue {
-  kind: 'room' | 'notroom' | 'col' | 'row' | 'beside' | 'count' | 'same' | 'apart' | 'ns' | 'ew' | 'on' | 'only';
-  who: number;
+  /** The last six are about everybody (`rules`), so they have no `who`. */
+  kind: 'each' | 'empty' | 'paired' | 'most' | 'taken' | 'free' | 'room' | 'notroom' | 'col' | 'row' | 'beside' | 'count' | 'same' | 'apart' | 'ns' | 'ew' | 'on' | 'only';
+  who?: number;
   other?: number;
   room?: number;
   col?: number;
@@ -28,6 +30,8 @@ export interface Clue {
   seat?: string;
   killer?: boolean;
 }
+
+export type Rule = { kind: 'each' | 'empty' | 'paired' | 'most' | 'taken' | 'free'; seat?: string };
 
 export interface Case {
   id: string;
@@ -40,6 +44,10 @@ export interface Case {
   killer: number;
   solution: number[];
   clues: Clue[];
+  /** The island's: who is there, by their keys in the crowd (shared/island.mjs). */
+  cast?: string[];
+  /** What's said about everybody at once. */
+  rules?: Rule[];
   /** On top of the clues, for whoever places the victim themselves. */
   more?: Clue[];
 }
@@ -155,6 +163,26 @@ export const game = $state({
 /** The plans before this one, for Undo. */
 let past = $state.raw<Progress[]>([]);
 
+/** Is this case on the map that's showing: the town's, or the island's? */
+const isHere = (kase: Case) => seasonOf(sceneById(kase.scene)) === seasons.place;
+/** The cases of the town, or of the island. */
+export const casesHere = () => (game.shelf?.cases ?? []).filter(isHere);
+
+/** The island's cases, once it's open: they go on the same shelf. False when they couldn't be read. */
+export async function openIsland(): Promise<boolean> {
+  if (game.shelf?.cases.some((k) => seasonOf(sceneById(k.scene)) === 'island')) return true;
+  try {
+    const response = await fetch('/island.json');
+    if (!response.ok) return false;
+    const { cases } = (await response.json()) as Shelf;
+    if (!game.shelf) return false;
+    openShelf({ ...game.shelf, cases: game.shelf.cases.filter((k) => seasonOf(sceneById(k.scene)) === 'town').concat(cases) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The cases have arrived. A plan on a case that has been replaced since can't be finished any more. */
 export function openShelf(shelf: Shelf) {
   for (const kase of shelf.cases) {
@@ -170,13 +198,13 @@ export function openShelf(shelf: Shelf) {
 export const theCase = () => game.shelf?.cases.find((k) => k.id === game.caseId) ?? null;
 export const theScene = () => {
   const kase = theCase();
-  return kase ? sceneById(kase.scene) : null;
+  return kase ? sceneOf(kase) : null;
 };
 
 /** The statements on the cards: a few more, and the victim's own, when they have to be placed too. */
 export function statements(): Clue[] {
   const kase = theCase();
-  return kase ? (game.hidden ? (asHidden(kase) as Clue[]) : kase.clues) : [];
+  return kase ? (game.hidden ? (asHidden(kase) as Clue[]) : [...kase.clues, ...((kase.rules ?? []) as Clue[])]) : [];
 }
 
 /** Who is on the plan from the start: the victim, or nobody (-1). */
@@ -189,7 +217,9 @@ export const victimIsGiven = (kase: Case) => {
 };
 
 export const isSolved = (id: string) => saved.solved.includes(id);
-export const solvedCount = () => saved.solved.length;
+/** On this map, and on the device. */
+export const solvedCount = () => casesHere().filter((k) => isSolved(k.id)).length;
+export const solvedEver = () => saved.solved.length;
 export const solvedIds = () => saved.solved;
 /** A case somebody started and left: worth offering to carry on with. */
 export const inProgress = (id: string) => id in saved.progress;
@@ -203,7 +233,7 @@ export function openCases(): { kase: Case; placed: number; total: number }[] {
   return Object.entries(saved.progress)
     .sort((a, b) => (b[1].when ?? 0) - (a[1].when ?? 0))
     .flatMap(([id, plan]) => {
-      const kase = game.shelf?.cases.find((k) => k.id === id);
+      const kase = casesHere().find((k) => k.id === id);
       return kase ? [{ kase, placed: plan.at.filter((c) => c >= 0).length, total: plan.at.length }] : [];
     });
 }
@@ -211,12 +241,13 @@ export function openCases(): { kase: Case; placed: number; total: number }[] {
 /** What comes after the case solved last; for somebody new, the first there is. */
 export function nextCase(): Case | null {
   if (!game.shelf) return null;
-  const last = game.shelf.cases.find((k) => k.id === saved.solved.at(-1));
-  return last ? (nextAfter(game.shelf, last, saved.solved) as Case | null) : game.shelf.cases[0];
+  const here = casesHere();
+  const last = here.find((k) => k.id === saved.solved.findLast((id) => here.some((h) => h.id === id)));
+  return last ? (nextAfter(game.shelf, last, saved.solved) as Case | null) : (here[0] ?? null);
 }
 
 function emptyPlan(kase: Case): Progress {
-  const scene = sceneById(kase.scene);
+  const scene = sceneOf(kase);
   const at = new Array(scene.cast.length).fill(-1);
   // Where the body was found is a fact of the case, unless somebody wants to work that out too.
   if (!game.placeVictim) at[kase.victim] = kase.solution[kase.victim];
@@ -225,7 +256,7 @@ function emptyPlan(kase: Case): Progress {
 
 /** A plan from the device, for the screen: a damaged one still has everybody on a square there is. */
 const fit = (plan: Progress, kase: Case) => {
-  const scene = sceneById(kase.scene);
+  const scene = sceneOf(kase);
   return fitted(plan, scene.cast.length, scene.n * scene.n, kase.victim, kase.solution[kase.victim]);
 };
 
@@ -247,6 +278,8 @@ export function openCase(id: string) {
   const kase = game.shelf?.cases.find((k) => k.id === id);
   if (!kase) return;
   const left = saved.progress[id];
+  // A case from a link brings its map with it.
+  if (!isHere(kase)) goTo(seasonOf(sceneById(kase.scene)));
   game.caseId = id;
   game.closed = !left && isSolved(id);
   game.accused = game.closed ? kase.killer : null;

@@ -12,7 +12,7 @@
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
   import { everybodyPlaced, game, pick, placedCount, statements, stateOf, theCase, theScene } from '../lib/game.svelte';
-  import { COLS, SEATS, clueShort, clueText } from '../../shared/clues.mjs';
+  import { COLS, SEATS, clueShort, clueText, isRule, ruleText } from '../../shared/clues.mjs';
   import { inOrder } from '../../shared/play.mjs';
   import { t, type Lang } from '../lib/i18n';
 
@@ -60,6 +60,21 @@
     });
   });
 
+  /** What's said about everybody: it stands above the cards, and is ticked or turns red like a statement. */
+  const rules = $derived(
+    statements()
+      .filter((clue) => isRule(clue))
+      .map((rule) => {
+        const state = stateOf(rule);
+        return {
+          text: ruleText(rule, lang) as string,
+          icon: rule.seat ? SEATS[rule.seat as keyof typeof SEATS].icon : null,
+          done: state === 'holds' && game.help !== 'none',
+          broken: state === 'broken' && (game.help === 'full' || game.checked),
+        };
+      }),
+  );
+
   /** Where the victim was found, for their card. */
   const foundIn = $derived.by(() => {
     if (!scene || !kase) return '';
@@ -75,7 +90,15 @@
 </script>
 
 {#if scene && kase}
-  <ul class="people" aria-label={t(lang, 'suspects')}>
+  <ul class={['people', { ruled: rules.length }]} aria-label={t(lang, 'suspects')}>
+    {#each rules as rule (rule.text)}
+      <li class={['rule', { done: rule.done, broken: rule.broken }]}>
+        <b class="lettered">{t(lang, 'forAll')}</b>
+        <span>{rule.text}</span>
+        {#if rule.icon}<span class="glyph"><Glyph name={rule.icon} line={1.5} /></span>{/if}
+        {#if rule.done}<span class="ok"><Icon name="check" size={13} /></span>{/if}
+      </li>
+    {/each}
     {#each cards as card (card.who)}
       <li>
         <button
@@ -162,8 +185,67 @@
   }
 
   /* Six people leave the last field a row to itself. */
-  .last:nth-child(odd) {
+  .people:not(.ruled) .last:nth-child(odd),
+  .ruled .last:nth-child(even) {
     grid-column: 1 / -1;
+  }
+
+  /* What holds for everybody, over all the cards: one line, as tall as it needs. */
+  .people.ruled {
+    grid-template-rows: auto;
+  }
+
+  .rule {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--text) * 0.55);
+    min-height: 28px;
+    padding: 3px calc(var(--text) * 0.6) 3px 0;
+    border: 1.3px solid var(--ink);
+    border-radius: 5px;
+    background: var(--sheet);
+    overflow: hidden;
+    font-family: 'Archivo', var(--ewo-sans);
+    font-variation-settings: 'wdth' 82;
+    font-weight: 500;
+    font-size: var(--text);
+    line-height: 1.2;
+  }
+
+  .rule b {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    margin: -3px 0;
+    padding: 0 calc(var(--text) * 0.6);
+    background: var(--ink);
+    color: var(--sheet);
+    font-size: calc(var(--text) * 0.8);
+    letter-spacing: 0.04em;
+  }
+
+  .rule.done {
+    color: var(--ink-2);
+  }
+
+  .rule.broken {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .rule.broken b {
+    background: var(--red);
+  }
+
+  .rule .glyph {
+    flex: none;
+    margin: 0;
+  }
+
+  .rule .ok {
+    position: static;
+    margin-left: auto;
   }
 
   li {

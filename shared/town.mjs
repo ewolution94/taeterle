@@ -40,11 +40,15 @@ const TALL = {
   square: [195, 428, 17],
   coast: [[-20, 1088], [60, 1076], [140, 1084], [220, 1086], [300, 1070], [410, 1078]],
   /** The corners that close the coast into the sea, far off the sheet. */
-  shore: [[2400, 1900], [-2000, 1900]],
+  shore: [[2400, 6000], [-2000, 6000]],
   waves: { x: [0, 390], y: [1100, 1318] },
   bay: [18, 1314],
   north: [352, 1282],
-  sail: [[330, 1122], [250, 1106]],
+  sail: [[34, 1112], [84, 1104]],
+  /** The ferry to the island (season 2): its middle, and whether it lies across the sheet; the pier; the line beside it. */
+  ferry: { x: 322, y: 1164, across: false },
+  pier: [350, 1066, 12, 156],
+  quay: [328, 1238],
 };
 
 const WIDE = {
@@ -75,11 +79,14 @@ const WIDE = {
   rail: [[966, -420], [966, -200], [967, -20], [968, 100], [968, 220], [967, 340], [967, 460], [968, 580], [968, 800], [968, 1300]],
   square: [916, 276, 15],
   coast: [[1014, -20], [998, 80], [1012, 180], [1002, 300], [1018, 420], [1004, 590]],
-  shore: [[3000, 1700], [3000, -900]],
+  shore: [[7000, 1700], [7000, -900]],
   waves: { x: [1028, 1200], y: [24, 540] },
-  bay: [1040, 538],
+  bay: [1052, 552],
   north: [1168, 48],
-  sail: [[1048, 470], [1132, 440]],
+  sail: [[1050, 72], [1118, 96]],
+  ferry: { x: 1086, y: 492, across: true },
+  pier: [1004, 516, 144, 12],
+  quay: [1086, 460],
 };
 
 /** How far a building reaches past its plan: its terrace, its apron, the freighter's hull. */

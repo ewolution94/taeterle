@@ -4,13 +4,17 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenes as all } from '../shared/scenes.mjs';
+import { islandScenes, scenes as town, withCast } from '../shared/scenes.mjs';
+import { CROWD } from '../shared/island.mjs';
 import { asPlayed, checkCase, makeCase } from '../shared/generate.mjs';
-import { clueText } from '../shared/clues.mjs';
+import { RULES, clueText } from '../shared/clues.mjs';
 import { difficultyOf } from '../shared/solve.mjs';
 
 const SEEDS = Number(process.env.SEEDS ?? 120);
 // One building only, so ten of these can run side by side: SCENE=wendelstein npm run test:sim
+// The island's people are dealt per case: one deal will do here.
+const cast = (scene) => [...scene.regulars, ...Object.keys(CROWD).filter((key) => !scene.regulars.includes(key))].slice(0, scene.n);
+const all = town.concat(islandScenes.map((scene) => withCast(scene, cast(scene))));
 const scenes = all.filter((scene) => !process.env.SCENE || scene.id === process.env.SCENE);
 
 test('every case from every scene over many seeds has exactly one answer', { timeout: 600000 }, () => {
@@ -52,6 +56,24 @@ test('what we ship never needs a guess', { timeout: 600000 }, () => {
         assert.equal(difficultyOf(scene, scene.cast.length, asPlayed(scene, kase)), difficulty);
       }
       assert.ok(found > 0, `${scene.id}: no ${difficulty} case at all`);
+    }
+  }
+});
+
+test('a case can be built round every rule about everybody', { timeout: 600000 }, () => {
+  for (const scene of scenes.filter((s) => s.season)) {
+    for (const rule of Object.keys(RULES)) {
+      let found = 0;
+      // As hard as the shelf has them (tools/cases.mjs): asked for no difficulty, few come out that need no guess.
+      const difficulty = rule === 'empty' || rule === 'paired' ? 'hard' : 'medium';
+      for (let seed = 1; seed <= 2000 && found < 1; seed++) {
+        const kase = makeCase(scene, { seed: seed * 7, attempts: 30, rule, difficulty });
+        if (!kase) continue;
+        found++;
+        assert.equal(kase.rules[0].kind, rule);
+        assert.deepEqual(checkCase(scene, kase), [], `${scene.id}: ${rule}`);
+      }
+      assert.ok(found > 0, `${scene.id}: no case with "${rule}"`);
     }
   }
 });

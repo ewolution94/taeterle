@@ -2,7 +2,7 @@
 // answers, and whether anything changed since it was last kept. No Svelte and no DOM, so the page
 // and the tests read the same rules.
 
-import { colOf, holds, isBlocked, isSeat, people, roomOf, rowOf } from './clues.mjs';
+import { colOf, holds, isBlocked, isRule, isSeat, people, roomOf, rowOf, ruleCanHold } from './clues.mjs';
 
 /** Free of furniture, and nobody else in its row or its column. */
 export function canStandAt(scene, at, who, cell) {
@@ -28,6 +28,7 @@ export function clashes(scene, at) {
 
 /** Broken whatever comes: one person too many in a room, or somebody else on "the only" seat. */
 function brokenAlready(clue, scene, at) {
+  if (isRule(clue)) return !ruleCanHold(clue, scene, at);
   const cell = at[clue.who];
   if (clue.kind === 'only') return at.some((c, p) => c >= 0 && isSeat(scene, c, clue.seat) !== (p === clue.who));
   if (clue.kind !== 'count' || cell < 0) return false;

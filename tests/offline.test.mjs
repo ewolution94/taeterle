@@ -12,7 +12,7 @@ test('everything the app fetches while it runs is stored on the first visit', as
   const fetched = new Set();
   for (const file of await readdir(new URL('src/', root), { recursive: true })) {
     if (!/\.(ts|svelte)$/.test(file)) continue;
-    for (const m of (await readFile(new URL(`src/${file}`, root), 'utf8')).matchAll(/fetch\('(\/[^']+)'/g)) fetched.add(m[1]);
+    for (const m of (await readFile(new URL(`src/${file}`, root), 'utf8')).matchAll(/fetch\('(\/(?!api\/)[^']+)'/g)) fetched.add(m[1]);
   }
   assert.ok(fetched.has('/cases.json'));
   for (const path of fetched) assert.ok(listed.includes(path), `${path} isn't in the worker's DATA`);

@@ -30,7 +30,7 @@ const SHELL_URL = '/';
  * What the page fetches once it runs, so its HTML doesn't name it. Without the cases a device that had
  * been online once opened the app offline and found nothing to play (2026-12-22).
  */
-const DATA = ['/cases.json'];
+const DATA = ['/cases.json', '/island.json'];
 
 /**
  * The shell, plus the files it names, plus the fonts its stylesheet names. Reading them back

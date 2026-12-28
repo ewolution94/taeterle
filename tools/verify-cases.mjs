@@ -6,21 +6,21 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sceneById } from '../shared/scenes.mjs';
+import { sceneOf, sceneById } from '../shared/scenes.mjs';
 import { checkCase } from '../shared/generate.mjs';
 
-const file = path.resolve(fileURLToPath(new URL('../public/cases.json', import.meta.url)));
-const shelf = JSON.parse(await readFile(file, 'utf8'));
+const read = async (name) => JSON.parse(await readFile(path.resolve(fileURLToPath(new URL(`../public/${name}`, import.meta.url))), 'utf8')).cases;
+const shelf = { cases: [...(await read('cases.json')), ...(await read('island.json'))] };
 const started = Date.now();
 let bad = 0;
 
 for (const kase of shelf.cases) {
-  const scene = sceneById(kase.scene);
-  if (!scene) {
+  if (!sceneById(kase.scene)) {
     console.error(`${kase.id}: no scene "${kase.scene}"`);
     bad++;
     continue;
   }
+  const scene = sceneOf(kase);
   if (!kase.more) {
     console.error(`${kase.id}: no statements for placing the victim`);
     bad++;

@@ -6,6 +6,7 @@ import './app.css';
 import { EwoSheet } from '../vendor/ewo/elements/sheet.js';
 import '../vendor/ewo/elements/segmented.js';
 import '../vendor/ewo/elements/switch.js';
+import '../vendor/ewo/elements/field.js';
 import '../vendor/ewo/elements/emblem.js';
 import '../vendor/ewo/elements/toaster.js';
 import '../vendor/ewo/elements/guide.js';

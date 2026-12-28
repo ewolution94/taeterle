@@ -6,8 +6,8 @@
 
 /**
  * @typedef {Object} Clue
- * @property {'room'|'notroom'|'col'|'row'|'beside'|'count'|'same'|'apart'|'ns'|'ew'|'on'|'only'} kind
- * @property {number} who     index into the case's cast
+ * @property {'each'|'empty'|'paired'|'most'|'taken'|'free'|'room'|'notroom'|'col'|'row'|'beside'|'count'|'same'|'apart'|'ns'|'ew'|'on'|'only'} kind
+ * @property {number} [who]   index into the case's cast; a rule about everybody (RULES) has none
  * @property {number} [other] the second person, for a relation
  * @property {number} [room]  index into scene.rooms
  * @property {number} [col]   0-based column
@@ -29,23 +29,24 @@ export const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
  * bench) is both: somebody can be on it, and somebody can be beside it. `scene.sits` has all of them.
  */
 export const SEATS = {
-  chair: { icon: 'chair', de: 'Stuhl', en: 'chair', onDe: 'auf einem Stuhl', onEn: 'on a chair' },
-  armchair: { icon: 'armchair', de: 'Sessel', en: 'armchair', onDe: 'in einem Sessel', onEn: 'in an armchair' },
-  cot: { icon: 'cot', de: 'Feldbett', en: 'camp bed', onDe: 'auf einem Feldbett', onEn: 'on a camp bed' },
-  rug: { icon: 'rug', de: 'Teppich', en: 'rug', onDe: 'auf einem Teppich', onEn: 'on a rug' },
-  towel: { icon: 'towel', de: 'Handtuch', en: 'towel', onDe: 'auf einem Handtuch', onEn: 'on a towel' },
-  bunk: { icon: 'bed', de: 'Etagenbett', en: 'bunk', onDe: 'in einem Etagenbett', onEn: 'in a bunk' },
-  bench: { icon: 'bench', de: 'Bank', en: 'bench', onDe: 'auf einer Bank', onEn: 'on a bench' },
-  sofa: { icon: 'sofa', de: 'Sofa', en: 'sofa', onDe: 'auf einem Sofa', onEn: 'on a sofa' },
-  lounger: { icon: 'lounger', de: 'Liege', en: 'lounger', onDe: 'auf einer Liege', onEn: 'on a lounger' },
-  coil: { icon: 'coil', de: 'Taurolle', en: 'coil of rope', onDe: 'auf einer Taurolle', onEn: 'on a coil of rope' },
+  chair: { icon: 'chair', everyDe: 'Auf jedem Stuhl', de: 'Stuhl', en: 'chair', onDe: 'auf einem Stuhl', onEn: 'on a chair' },
+  armchair: { icon: 'armchair', everyDe: 'In jedem Sessel', de: 'Sessel', en: 'armchair', onDe: 'in einem Sessel', onEn: 'in an armchair' },
+  cot: { icon: 'cot', everyDe: 'Auf jedem Feldbett', de: 'Feldbett', en: 'camp bed', onDe: 'auf einem Feldbett', onEn: 'on a camp bed' },
+  rug: { icon: 'rug', everyDe: 'Auf jedem Teppich', de: 'Teppich', en: 'rug', onDe: 'auf einem Teppich', onEn: 'on a rug' },
+  towel: { icon: 'towel', everyDe: 'Auf jedem Handtuch', de: 'Handtuch', en: 'towel', onDe: 'auf einem Handtuch', onEn: 'on a towel' },
+  bunk: { icon: 'bed', everyDe: 'In jedem Etagenbett', de: 'Etagenbett', en: 'bunk', onDe: 'in einem Etagenbett', onEn: 'in a bunk' },
+  bench: { icon: 'bench', everyDe: 'Auf jeder Bank', de: 'Bank', en: 'bench', onDe: 'auf einer Bank', onEn: 'on a bench' },
+  sofa: { icon: 'sofa', everyDe: 'Auf jedem Sofa', de: 'Sofa', en: 'sofa', onDe: 'auf einem Sofa', onEn: 'on a sofa' },
+  lounger: { icon: 'lounger', everyDe: 'Auf jeder Liege', de: 'Liege', en: 'lounger', onDe: 'auf einer Liege', onEn: 'on a lounger' },
+  coil: { icon: 'coil', everyDe: 'Auf jeder Taurolle', de: 'Taurolle', en: 'coil of rope', onDe: 'auf einer Taurolle', onEn: 'on a coil of rope' },
 };
 
 /** Is there a seat of this kind on the square? */
 export const isSeat = (scene, cell, kind) => scene.sits.some((s) => s.cells.includes(cell) && s.kind === kind);
 
-/** Furniture on the square that nobody sits or lies on, so nobody can be there. */
-export const isBlocked = (scene, cell) => scene.objects.some((o) => !o.seat && o.cells.includes(cell));
+/** Furniture on the square that nobody sits or lies on, or no ground at all (the sea, a rock), so nobody can be there. */
+export const isBlocked = (scene, cell) =>
+  !!scene.areas[scene.room[cell]].closed || scene.objects.some((o) => !o.seat && o.cells.includes(cell));
 
 export const rowOf = (scene, cell) => Math.floor(cell / scene.n);
 export const colOf = (scene, cell) => cell % scene.n;
@@ -62,9 +63,54 @@ export function beside(scene, cell, objIndex) {
   });
 }
 
+/**
+ * What a case may say about everybody at once (`kase.rules`, the island's): it's nobody's statement, so it
+ * has no `who`, and it stands above the cards. `seat` is what it's about, for the two about furniture.
+ */
+export const RULES = {
+  each: { de: 'In jedem Raum ist jemand.', en: 'There is someone in every room.' },
+  empty: { de: 'Genau ein Raum ist leer.', en: 'Exactly one room is empty.' },
+  paired: { de: 'Niemand ist allein in einem Raum.', en: 'No one is alone in a room.' },
+  most: { de: 'In keinem Raum sind mehr als zwei.', en: 'No room has more than two people.' },
+  taken: { de: '{everyDe} ist jemand.', en: 'There is someone {everyEn}.' },
+  free: { de: 'Niemand ist {onDe}.', en: 'No one is {onEn}.' },
+};
+export const isRule = (clue) => clue.kind in RULES;
+
+export function ruleText(rule, lang) {
+  const seat = SEATS[rule.seat];
+  return RULES[rule.kind][lang].replace(/\{(\w+)\}/, (_, key) => (key === 'everyEn' ? seat.onEn.replace(/ an? /, ' every ') : seat[key]));
+}
+
+/** How many people are in each room, and how many aren't anywhere yet. */
+function headcount(scene, pos) {
+  const rooms = scene.rooms.map(() => 0);
+  let waiting = 0;
+  for (const cell of pos) {
+    if (cell < 0) waiting++;
+    else rooms[roomOf(scene, cell)]++;
+  }
+  return { rooms, waiting };
+}
+
+/** Can the rule still come true with the people who aren't placed yet? With everybody placed: does it hold? */
+export function ruleCanHold(rule, scene, pos) {
+  if (rule.kind === 'free') return !pos.some((c) => c >= 0 && isSeat(scene, c, rule.seat));
+  const { rooms, waiting } = headcount(scene, pos);
+  const empty = rooms.filter((n) => n === 0).length;
+  switch (rule.kind) {
+    case 'each': return empty <= waiting;
+    case 'empty': return empty >= 1 && empty - 1 <= waiting;
+    case 'paired': return rooms.filter((n) => n === 1).length <= waiting;
+    case 'most': return rooms.every((n) => n <= 2);
+    case 'taken': return scene.sits.filter((s) => s.kind === rule.seat && !s.cells.some((c) => pos.includes(c))).length <= waiting;
+    default: throw new Error(`unknown rule: ${rule.kind}`);
+  }
+}
+
 /** The people a clue talks about. `count` and `only` depend on where everyone is, so they name them all. */
 export function people(clue, castSize) {
-  if (clue.kind === 'count' || clue.kind === 'only') return Array.from({ length: castSize }, (_, i) => i);
+  if (clue.kind === 'count' || clue.kind === 'only' || isRule(clue)) return Array.from({ length: castSize }, (_, i) => i);
   return clue.other === undefined ? [clue.who] : [clue.who, clue.other];
 }
 
@@ -72,7 +118,7 @@ export function people(clue, castSize) {
  * True when the clue needs only its own person's cell, so a domain can be filtered by it alone. `only`
  * is one of them: what it says about everybody else is a filter on their domains too (`keepsOff`).
  */
-export const isUnary = (clue) => clue.other === undefined && clue.kind !== 'count';
+export const isUnary = (clue) => clue.other === undefined && clue.kind !== 'count' && !isRule(clue);
 
 /**
  * Does `pos` satisfy the clue? Every person the clue names must be placed.
@@ -81,6 +127,7 @@ export const isUnary = (clue) => clue.other === undefined && clue.kind !== 'coun
  * @param {number[]} pos cell per person
  */
 export function holds(clue, scene, pos) {
+  if (isRule(clue)) return ruleCanHold(clue, scene, pos);
   const cell = pos[clue.who];
   switch (clue.kind) {
     case 'room': return roomOf(scene, cell) === clue.room;
@@ -104,8 +151,9 @@ export function holds(clue, scene, pos) {
   }
 }
 
-/** "The only person on a chair" also means: whoever isn't meant is on none of them. */
-export const keepsOff = (clue, scene, who, cell) => clue.kind === 'only' && clue.who !== who && isSeat(scene, cell, clue.seat);
+/** "The only person on a chair" also means: whoever isn't meant is on none of them. "No one is on a towel" means everybody. */
+export const keepsOff = (clue, scene, who, cell) =>
+  (clue.kind === 'free' || (clue.kind === 'only' && clue.who !== who)) && isSeat(scene, cell, clue.seat);
 
 /** Could this person stand here, as far as this clue alone can say? Used to narrow a domain. */
 export function allowsUnary(clue, scene, cell) {
@@ -237,6 +285,7 @@ export const asHidden = (kase) => [
   withKiller(kase.victim),
   ...kase.clues.filter((c) => c.who !== kase.victim || c.other !== undefined).map((c) => (c.who === kase.victim ? saidByOther(c) : c)),
   ...(kase.more ?? []),
+  ...(kase.rules ?? []),
 ];
 
 /** Every kind there is, so a test can prove both languages cover all of them. */

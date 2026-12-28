@@ -25,6 +25,8 @@
 // A person's `face` is Folio's agent emblem (CDNMS's avatars): hat, hair, face, collar, skin.
 // tests/scenes.test.mjs holds them to the emblem's ranges and tells everybody in a scene apart.
 
+import { CROWD, ISLAND } from './island.mjs';
+
 /** @typedef {{key:string, floor:string, outside?:boolean, de:string, en:string, inDe:string, inEn:string}} Room */
 /** @typedef {{at:number[], icon:string, seat?:string, de:string, en:string, nebenDe:string, besideEn:string}} RawObject */
 
@@ -487,10 +489,13 @@ export const SCENES = [
 export function prepare(raw) {
   const n = raw.n;
   const room = [];
+  // The rooms first, then what isn't ground (the island's sea and rocks): `rooms` stays what a statement can name.
+  const rooms = raw.rooms.filter((x) => !x.closed);
+  const areas = rooms.concat(raw.rooms.filter((x) => x.closed));
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const key = raw.map[r][c];
-      const index = raw.rooms.findIndex((x) => x.key === key);
+      const index = areas.findIndex((x) => x.key === key);
       if (index < 0) throw new Error(`${raw.id}: no room for "${key}"`);
       room.push(index);
     }
@@ -503,13 +508,26 @@ export function prepare(raw) {
   const seats = Object.entries(raw.seats).flatMap(([kind, all]) => all.map((at) => ({ kind, ...placed(at) })));
   // Everything somebody can be on: the seats, and the furniture that is one (a bunk, a bench).
   const sits = seats.concat(objects.filter((o) => o.seat).map((o) => ({ kind: o.seat, cell: o.cell, cells: o.cells, lies: o.lies })));
-  return { ...raw, room, objects, seats, sits };
+  return { ...raw, rooms, areas, room, objects, seats, sits };
 }
 
-/** Every scene, ready to use. */
+/** The town's scenes, ready to use. */
 export const scenes = SCENES.map(prepare);
+/** The island's (season 2, shared/island.mjs). */
+export const islandScenes = ISLAND.map(prepare);
+const every = scenes.concat(islandScenes);
+/** Where a scene is: 'town' or 'island'. */
+export const seasonOf = (scene) => scene.season ?? 'town';
 /** The large ones: more than a phone shows comfortably every day, so they're asked for, not dealt. */
-export const isLarge = (scene) => scene.n > 7;
-export const sceneById = (id) => scenes.find((s) => s.id === id);
+export const isLarge = (scene) => scene.n > 8;
+export const sceneById = (id) => every.find((s) => s.id === id);
+/** A scene with these people in it: the island's crowd is dealt anew for every case. */
+export const withCast = (scene, keys) => (keys ? { ...scene, cast: keys.map((key) => CROWD[key]) } : scene);
+const cache = new WeakMap();
+/** The scene of a case, with the people of that case. */
+export function sceneOf(kase) {
+  if (!cache.has(kase)) cache.set(kase, withCast(sceneById(kase.scene), kase.cast));
+  return cache.get(kase);
+}
 /** What the building is called: on the map, over its cases, in the title. */
 export const sceneName = (scene, lang) => (lang === 'de' ? scene.nameDe : scene.nameEn);

@@ -26,6 +26,11 @@ A case is a scene plus a solution plus the fewest statements that still pin the 
 - **`shared/town.mjs`** — the site plan the home page is: where each scene's building stands, on a
   tall sheet for a phone and a wide one for a laptop, with roads, trees and the bay. Numbers and
   paths only; `src/components/Town.svelte` draws them, and what moves is its own layer of transforms.
+- **`shared/island.mjs`**, **`shared/isle.mjs`** — season 2, the holiday island Santa Limonia: its places are
+  scenes too, with a crowd of thirty that every case is dealt from anew (`cast` in the case, read with
+  `sceneOf`), squares nobody can stand on (`closed`: the sea, a rock; `scene.areas` has them, `scene.rooms`
+  doesn't) and, on about half the cases, a rule about everybody (`rules`, `RULES` in `shared/clues.mjs`).
+  `isle.mjs` is its map, drawn by `Island.svelte`; a place without a scene is staked out.
 - **`shared/clues.mjs`** — a statement is data (`{ kind, who, … }`), never a sentence. Both
   languages come out of the same object, so neither can fall behind the other. Ten kinds: the room,
   not the room, the column, the row, beside an object, how many share the room, same room as,
@@ -72,6 +77,15 @@ The cases are generated once (`npm run cases`) and shipped as `public/cases.json
 runs the generator. Running it again only mends: a sound case stays, one that fails `checkCase` is
 replaced under its id with a new `rev`, and the app drops plans left open on the case before it. `tools/verify-cases.mjs` re-solves every one of them, and CI fails if any has no
 answer or more than one — a case a person cannot solve is the one bug this app can't live with.
+The island's are in `public/island.json`, made the same way, several at a time (`tools/new-case.mjs`).
+
+### The seasons
+
+The ferry in the bay sails to the island (`sail` in `Home.svelte`, `Quay.svelte`, `Ferry.svelte`). Dashboard
+says whether it does: `island` opens it for everybody, `islandCode` for whoever types that code into the
+settings, and with neither the ferry isn't drawn at all. The server checks the code (`server/seasons.mjs`)
+and tells the page only which of the three it is; the code is never in the page or in this repo. What a
+device has unlocked it keeps (`taeterle:seasons`).
 
 ### The app
 
@@ -103,7 +117,7 @@ A solved case is announced by a newspaper extra (`Extra.svelte`), which also lea
 Over plain http `public/boot.js` moves the page to https, its plans with it.
 
 The server (`server/server.mjs`) has no dependencies. It serves the built page, forwards Census and
-the feedback button, and puts Dashboard's defaults into the page.
+the feedback button, puts Dashboard's defaults into the page and checks a season's code.
 
 ## Run it
 
@@ -135,6 +149,7 @@ from source.
 | `PORT` | the port to listen on (8200 on the NAS) |
 | `TAETERLE_CENSUS` | where to forward visit counts; unset means nothing is counted |
 | `DASHBOARD_URL` | Dashboard, for the family's defaults and the feedback button; unset means the built-in defaults and no button |
+| `TAETERLE_ISLAND_CODE` | the island's code while Dashboard has none, for local checks; the dev server's is `insel` |
 | `TZ` | `Europe/Berlin` |
 
 ## Where things are

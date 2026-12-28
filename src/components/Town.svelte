@@ -13,6 +13,7 @@
   import { FLOORS } from '../lib/floors';
   import Face from './Face.svelte';
   import Glyph from './Glyph.svelte';
+  import Quay from './Quay.svelte';
   import { isLarge, sceneName, scenes } from '../../shared/scenes.mjs';
   import { squareOnSheet, town, walls } from '../../shared/town.mjs';
   import { t, type Lang } from '../lib/i18n';
@@ -22,7 +23,7 @@
   type Spot = { at: [number, number, number, number]; label: [number, number] };
   type Scene = (typeof scenes)[number];
 
-  let { lang, next, given, counts, openIn, still, onpick }: {
+  let { lang, next, given, counts, openIn, still, ferry, away, onpick, onsail }: {
     lang: Lang;
     /** The case the dock offers: the pin stands on it. */
     next: Case | null;
@@ -34,7 +35,12 @@
     openIn: Set<string>;
     /** Something lies over the map: hold everything still. */
     still: boolean;
+    /** The ferry to the island: not there, at the pier with its sign, or ready to sail. */
+    ferry: 'none' | 'soon' | 'ready';
+    /** It's at sea. */
+    away: boolean;
     onpick: (scene: string) => void;
+    onsail: () => void;
   } = $props();
 
   const laptop = new MediaQuery('min-width: 900px');
@@ -318,6 +324,10 @@
       </div>
     {/if}
   </div>
+
+  {#if ferry !== 'none'}
+    <Quay {sheet} text={t(lang, 'toIsland')} sign={ferry === 'soon' ? t(lang, 'soon') : ''} label={t(lang, ferry === 'soon' ? 'sailSoon' : 'sail')} {away} {still} {onsail} />
+  {/if}
 
   {#each plans as { scene } (scene.id)}
     {@const box = (sheet.boxes as Record<string, { x: number; y: number; w: number; h: number }>)[scene.id]}

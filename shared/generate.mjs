@@ -13,7 +13,7 @@
 // Random, but never surprising: the generator takes a seed, so the same seed always makes the
 // same case and `tools/cases.mjs` can be run again without the whole shelf changing.
 
-import { COLS, allowsUnary, asHidden, beside, colOf, holds, isSeat, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
+import { COLS, RULES, allowsUnary, asHidden, beside, colOf, holds, isSeat, isUnary, keepsOff, rowOf, roomOf, ruleCanHold } from './clues.mjs';
 import { countSolutions, deduce, difficultyOf, killerOf, openCells } from './solve.mjs';
 import { ORDER } from './shelf.mjs';
 
@@ -58,7 +58,7 @@ export function givens(scene, victim, solution) {
 }
 
 /** The statements of a case as the player has them: the givens plus what is written down. */
-export const asPlayed = (scene, kase) => givens(scene, kase.victim, kase.solution).concat(kase.clues);
+export const asPlayed = (scene, kase) => givens(scene, kase.victim, kase.solution).concat(kase.rules ?? [], kase.clues);
 
 /** Statements that only say where somebody stands; about the victim they'd say the obvious. */
 const PLACE = new Set(['room', 'notroom', 'col', 'row', 'beside', 'on', 'only']);
@@ -109,7 +109,7 @@ export function moreFor(scene, kase, difficulty = kase.difficulty) {
 /** What rewording a case has to keep to: one answer, its difficulty, no statement needless, no name given away. */
 function rulesFor(scene, kase) {
   const castSize = scene.cast.length;
-  const given = givens(scene, kase.victim, kase.solution);
+  const given = givens(scene, kase.victim, kase.solution).concat(kase.rules ?? []);
   const single = (clues) => {
     const found = countSolutions(scene, castSize, given.concat(clues), 2);
     return found.exhausted && found.count === 1;
@@ -293,6 +293,32 @@ export function harden(scene, castSize, kept, all, rnd, swaps = 2, given = []) {
   return set;
 }
 
+/**
+ * Bring a case down to a difficulty: say a little more, one statement at a time, each time the one that helps a
+ * person furthest. The island's larger casts come out of `thin` as cases for a guess more often than not; what's
+ * added here isn't needed for the one answer, only for getting there without guessing.
+ */
+export function soften(scene, castSize, kept, all, difficulty, given = []) {
+  const goal = ORDER.indexOf(difficulty);
+  const pool = all.filter((c) => KEEP[c.kind] >= 6 && !kept.includes(c));
+  let set = kept;
+  for (;;) {
+    const level = difficultyOf(scene, castSize, given.concat(set));
+    if (level !== 'expert' && ORDER.indexOf(level) <= goal) return level === difficulty ? set : null;
+    if (set.length >= castSize + 3) return null;
+    let best = null;
+    for (const c of pool) {
+      if (set.includes(c) || set.filter((x) => x.who === c.who).length > 1 || set.filter((x) => x.kind === c.kind).length > 2) continue;
+      const { solved, rounds, domains } = deduce(scene, castSize, given.concat(set, c));
+      const left = domains.reduce((n, d) => n + d.length, 0);
+      const cost = (solved ? 0 : 1000) + left * 4 + rounds;
+      if (!best || cost < best.cost) best = { cost, c };
+    }
+    if (!best) return null;
+    set = set.concat(best.c);
+  }
+}
+
 /** A case nobody would enjoy: all one kind of statement, or one with nothing about the place. */
 function readsWell(clues, castSize, victim) {
   const kinds = {};
@@ -323,11 +349,12 @@ export function givesAway(scene, kase) {
   const room = roomOf(scene, body);
   if (kase.clues.some((c) => c.kind === 'same' && (c.who === kase.victim || c.other === kase.victim))) return true;
   const free = openCells(scene).filter((c) => rowOf(scene, c) !== rowOf(scene, body) && colOf(scene, c) !== colOf(scene, body));
+  const said = kase.clues.concat(kase.rules ?? []);
   let possible = 0;
   for (let p = 0; p < castSize; p++) {
     if (p === kase.victim) continue;
     const mine = kase.clues.filter((c) => c.who === p && isUnary(c));
-    const cells = free.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)) && !kase.clues.some((c) => keepsOff(c, scene, p, cell)));
+    const cells = free.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)) && !said.some((c) => keepsOff(c, scene, p, cell)));
     if (cells.every((cell) => roomOf(scene, cell) === room)) return true;
     if (cells.some((cell) => roomOf(scene, cell) === room)) possible++;
   }
@@ -335,47 +362,70 @@ export function givesAway(scene, kase) {
 }
 
 /** Everyone in one room is no scene; so is a scene with most of its rooms empty. */
-function spreadOut(scene, castSize, pos) {
+function spreadOut(scene, castSize, pos, empty = 1) {
   const counts = scene.rooms.map((_, r) => {
     let n = 0;
     for (let p = 0; p < castSize; p++) if (roomOf(scene, pos[p]) === r) n++;
     return n;
   });
-  return Math.max(...counts) <= 3 && counts.filter((c) => c === 0).length <= 1;
+  return Math.max(...counts) <= 3 && counts.filter((c) => c === 0).length <= empty;
+}
+
+/**
+ * Everything that could be said about everybody at once in this arrangement. A rule about a kind of seat
+ * needs at least two of them, or it's a statement about one square.
+ */
+export function everyRule(scene, pos) {
+  const seats = [...new Set(scene.sits.map((s) => s.kind))].filter((kind) => scene.sits.filter((s) => s.kind === kind).length > 1);
+  return Object.keys(RULES)
+    .flatMap((kind) => (kind === 'taken' || kind === 'free' ? seats.map((seat) => ({ kind, seat })) : [{ kind }]))
+    .filter((rule) => ruleCanHold(rule, scene, pos));
 }
 
 /**
  * One case, or null if this seed didn't produce a good one in `attempts` tries.
  * @param {object} scene a prepared scene
- * @param {{seed:number, difficulty?:string, attempts?:number}} options
+ * @param {{seed:number, difficulty?:string, attempts?:number, rule?:string}} options `rule`: the kind of rule
+ *   about everybody (`taken`, or `taken:lounger`) the case has to have, and need: without it there'd be more than one answer
  */
-export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps = null }) {
+export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps = null, rule = null }) {
   const rnd = mulberry32(seed);
   // Easy cases are left as they're thinned; the harder ones have statements swapped for ones
   // that have to be chained (`harden`).
   const wantSwaps = swaps ?? { easy: 0, medium: 1, hard: 2, expert: 3 }[difficulty ?? 'easy'];
   const castSize = scene.cast.length;
+  let misses = 0;
   for (let t = 0; t < attempts; t++) {
     const pos = randomPlacement(scene, castSize, rnd);
     if (!pos) continue;
-    if (!spreadOut(scene, castSize, pos)) continue;
+    // Few arrangements happen to keep a rule, and asking is quick: those that don't aren't an attempt.
+    const rules = rule ? shuffled(everyRule(scene, pos).filter((r) => r.kind === rule || `${r.kind}:${r.seat}` === rule), rnd).slice(0, 1) : [];
+    if (rule && !rules.length) {
+      if (++misses < 4000) t--;
+      continue;
+    }
+    // Nobody alone anywhere means fewer rooms in use.
+    if (!spreadOut(scene, castSize, pos, rule === 'paired' ? scene.rooms.length - 3 : 1)) continue;
     const victim = Math.floor(rnd() * castSize);
     const killer = killerOf(scene, pos, victim);
     if (killer < 0) continue;
-    const given = givens(scene, victim, pos);
+    const given = givens(scene, victim, pos).concat(rules);
     const all = everyClue(scene, castSize, pos, victim);
     const whole = countSolutions(scene, castSize, given.concat(all), 2);
     if (!whole.exhausted || whole.count !== 1) continue;
     let clues = thin(scene, castSize, all, rnd, given);
     if (wantSwaps > 0) clues = harden(scene, castSize, clues, all, rnd, wantSwaps, given);
-    if (clues.length < Math.max(5, castSize - 1) || clues.length > castSize + 3) continue;
+    if (scene.season && difficulty) clues = soften(scene, castSize, clues, all, difficulty, given);
+    if (!clues) continue;
+    if (clues.length < Math.max(5, castSize - (rule || scene.season ? 2 : 1)) || clues.length > castSize + 3) continue;
     if (!readsWell(clues, castSize, victim)) continue;
     // A case we can't check quickly is a case we don't ship: CI verifies every one of them.
     const final = countSolutions(scene, castSize, given.concat(clues), 2);
     if (!final.exhausted || final.count !== 1) continue;
+    if (rule && countSolutions(scene, castSize, givens(scene, victim, pos).concat(clues), 2).count < 2) continue;
     const level = difficultyOf(scene, castSize, given.concat(clues));
     if (difficulty && level !== difficulty) continue;
-    if (givesAway(scene, { victim, solution: pos, clues })) continue;
+    if (givesAway(scene, { victim, solution: pos, clues, rules })) continue;
     return {
       scene: scene.id,
       seed,
@@ -383,6 +433,7 @@ export function makeCase(scene, { seed, difficulty = null, attempts = 400, swaps
       killer,
       solution: pos,
       clues,
+      ...(rules.length && { rules }),
       difficulty: level,
       rounds: deduce(scene, castSize, given.concat(clues)).rounds,
     };
@@ -402,6 +453,10 @@ export function checkCase(scene, kase) {
   if (killerOf(scene, kase.solution, kase.victim) !== kase.killer) problems.push('the killer is not the one alone with the victim');
   if (kase.clues.some((c) => c.who === kase.victim && PLACE.has(c.kind))) problems.push('a statement says where the victim is, which the plan already shows');
   if (givesAway(scene, kase)) problems.push('the killer can be named before anybody is placed');
+  for (const one of kase.rules ?? []) {
+    if (!ruleCanHold(one, scene, kase.solution)) problems.push('a rule about everybody is not true');
+    if (countSolutions(scene, castSize, asPlayed(scene, { ...kase, rules: kase.rules.filter((r) => r !== one) }), 2).count < 2) problems.push('a rule about everybody is not needed');
+  }
   const played = asPlayed(scene, kase);
   const found = countSolutions(scene, castSize, played, 2);
   if (found.count !== 1) problems.push(found.count === 0 ? 'the statements contradict each other' : 'more than one answer fits');

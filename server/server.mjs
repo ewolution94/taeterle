@@ -1,6 +1,6 @@
 // Production server: serves the built page from ../dist and the Census forwarder, and puts
 // Dashboard's defaults into the page (Folio's config-server; the manifest is public/ewo.config.json).
-// No dependencies, no API, no state: the cases ship with the app and the progress lives on the device.
+// No dependencies and no state; the one question it answers is whether a season's code is right (seasons.mjs): the cases ship with the app and the progress lives on the device.
 //
 //   PORT=8080 HOST=0.0.0.0 node server/server.mjs
 //
@@ -15,6 +15,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createCensus } from './census.mjs';
 import { createFeedback } from './feedback.mjs';
+import { createSeasons } from './seasons.mjs';
 import { createConfig } from '../vendor/ewo/elements/config-server.js';
 
 const portFlag = process.argv.indexOf('--port');
@@ -81,6 +82,8 @@ const config = createConfig({
   url: process.env.DASHBOARD_URL ?? '',
 });
 config.start();
+// Season 2: whether the island is open, and the code that opens it until then (server/seasons.mjs).
+const seasons = createSeasons({ config, code: process.env.TAETERLE_ISLAND_CODE ?? '' });
 
 // The page carries the values, so its bodies are kept for the current values only.
 let pages = { etag: '', bodies: new Map() };
@@ -89,7 +92,7 @@ async function page(entry, encoding) {
   const key = `${entry.mtime.getTime()}:${encoding ?? 'identity'}`;
   let body = pages.bodies.get(key);
   if (!body) {
-    const raw = Buffer.from(config.inject(await readFile(entry.file, 'utf8')));
+    const raw = Buffer.from(seasons.inject(await readFile(entry.file, 'utf8')));
     body = encoding === 'br' ? zlib.brotliCompressSync(raw) : encoding === 'gzip' ? zlib.gzipSync(raw) : raw;
     pages.bodies.set(key, body);
   }
@@ -168,6 +171,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (await census(req, res)) return;
     if (await feedback(req, res)) return;
+    if (await seasons.handle(req, res)) return;
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
       return;

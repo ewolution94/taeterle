@@ -3,10 +3,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, SEATS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isBlocked, isSeat, isUnary, keepsOff, people } from '../shared/clues.mjs';
-import { sceneById, scenes } from '../shared/scenes.mjs';
+import { KINDS, RULES, SEATS, allowsPair, allowsUnary, asHidden, beside, clueText, holds, isBlocked, isSeat, isUnary, keepsOff, people, ruleCanHold, ruleText } from '../shared/clues.mjs';
+import { islandScenes, sceneById, scenes as town } from '../shared/scenes.mjs';
 import { everyClue } from '../shared/generate.mjs';
 
+const scenes = town.concat(islandScenes);
 const scene = sceneById('mirabeau');
 const cast = scene.cast;
 // A legal placement with at least one of every kind of statement in it:
@@ -119,4 +120,32 @@ test('whatever is made to sit or lie on has room for somebody, in every building
   const hut = sceneById('wendelstein');
   const lying = [3, 2 * 6 + 5, 6, 1 * 6 + 4, 4 * 6 + 1, 5 * 6 + 2];
   assert.ok(everyClue(hut, 6, lying).some((c) => c.kind === 'only' && c.who === 0 && c.seat === 'bunk'), 'and a statement can say so');
+});
+
+test('a rule about everybody: said in both languages, and never given up on too early', () => {
+  for (const kind of Object.keys(RULES)) {
+    for (const seat of ['taken', 'free'].includes(kind) ? Object.keys(SEATS) : [undefined]) {
+      for (const lang of ['de', 'en']) assert.match(ruleText({ kind, seat }, lang), /^[A-Z][^{}]+\.$/);
+      assert.doesNotMatch(ruleText({ kind, seat }, 'en') + ruleText({ kind, seat }, 'de'), /undefined| an? every/);
+    }
+  }
+  assert.equal(ruleText({ kind: 'taken', seat: 'lounger' }, 'de'), 'Auf jeder Liege ist jemand.');
+  assert.equal(ruleText({ kind: 'taken', seat: 'armchair' }, 'en'), 'There is someone in every armchair.');
+  assert.equal(ruleText({ kind: 'free', seat: 'armchair' }, 'de'), 'Niemand ist in einem Sessel.');
+
+  // Lobby two, Kitchen, Library, Bar one each, Terrace two.
+  const rooms = scene.rooms.map((_, r) => pos.filter((cell) => scene.room[cell] === r).length);
+  const says = {
+    each: rooms.every((n) => n > 0), empty: rooms.filter((n) => !n).length === 1,
+    paired: !rooms.includes(1), most: rooms.every((n) => n <= 2),
+    'taken armchair': scene.sits.filter((s) => s.kind === 'armchair').every((s) => s.cells.some((c) => pos.includes(c))),
+    'free armchair': !pos.some((c) => isSeat(scene, c, 'armchair')),
+  };
+  for (const [name, true_] of Object.entries(says)) {
+    const [kind, seat] = name.split(' ');
+    const rule = { kind, seat };
+    assert.equal(ruleCanHold(rule, scene, pos), true_, name);
+    // Lift people one after the other: what holds in the end could hold all along.
+    if (true_) for (let i = 0; i < pos.length; i++) assert.ok(ruleCanHold(rule, scene, pos.map((c, p) => (p <= i ? -1 : c))), `${name}, ${i + 1} lifted`);
+  }
 });

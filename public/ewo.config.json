@@ -4,9 +4,53 @@
   "settings": {
     "lang": {
       "family": true
+    },
+    "island": {
+      "type": "bool",
+      "default": false,
+      "group": {
+        "en": "Season 2: the island",
+        "de": "Staffel 2: die Insel"
+      },
+      "label": {
+        "en": "Open for everyone",
+        "de": "Für alle offen"
+      },
+      "help": {
+        "en": "The ferry sails for everybody, no code needed.",
+        "de": "Die Fähre fährt für alle, ohne Code."
+      }
+    },
+    "islandCode": {
+      "type": "text",
+      "default": "",
+      "maxLength": 24,
+      "group": {
+        "en": "Season 2: the island",
+        "de": "Staffel 2: die Insel"
+      },
+      "label": {
+        "en": "Code",
+        "de": "Code"
+      },
+      "help": {
+        "en": "Opens the island in Täterle's settings until it's open for everyone. While this is empty, the ferry isn't shown at all.",
+        "de": "Öffnet die Insel in Täterles Einstellungen, solange sie nicht für alle offen ist. Ist das Feld leer, ist die Fähre gar nicht zu sehen."
+      }
     }
   },
   "notices": [
+    {
+      "note": "Swiping back from a case lands on its building's list, ready to tap.",
+      "title": {
+        "en": "Swipe back to the list",
+        "de": "Zurückwischen zur Liste"
+      },
+      "body": {
+        "de": "Wischst du auf dem iPhone aus einem Fall zurück, bist du sofort wieder in der Liste des Gebäudes und kannst weitertippen."
+      },
+      "href": "/"
+    },
     {
       "note": "People can now be on beds, benches, sofas and loungers, not only beside them.",
       "title": {

@@ -5,7 +5,7 @@
 // one-per-row-and-column rule, over and over, and never guess. What `deduce` needs is what the
 // case's difficulty is measured from, because "hard" means hard for a person, not for a CPU.
 
-import { allowsPair, allowsUnary, beside, colOf, holds, isBlocked, isUnary, keepsOff, rowOf, roomOf } from './clues.mjs';
+import { allowsPair, allowsUnary, beside, colOf, holds, isBlocked, isRule, isUnary, keepsOff, rowOf, roomOf, ruleCanHold } from './clues.mjs';
 
 /** Every cell a person could stand on at all: not one with furniture, unless it's made to sit or lie on. */
 export function openCells(scene) {
@@ -17,9 +17,11 @@ export function openCells(scene) {
 /** Each person's cells after their own clues, before anything about the others. */
 function startingDomains(scene, castSize, clues) {
   const open = openCells(scene);
+  // Asked for millions of times by the generator: only the few statements that say something about others are gone through per square.
+  const about = clues.filter((c) => c.kind === 'only' || c.kind === 'free');
   return Array.from({ length: castSize }, (_, p) => {
-    const mine = clues.filter((c) => isUnary(c) && c.who === p);
-    return open.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)) && !clues.some((c) => keepsOff(c, scene, p, cell)));
+    const mine = clues.filter((c) => c.who === p && isUnary(c));
+    return open.filter((cell) => mine.every((c) => allowsUnary(c, scene, cell)) && !about.some((c) => keepsOff(c, scene, p, cell)));
   });
 }
 
@@ -45,8 +47,10 @@ export function countSolutions(scene, castSize, clues, limit = 2, budget = 40000
   // A clue can only be checked once every person it names is placed, so it is tested at
   // whichever of them is placed last.
   const atLast = Array.from({ length: castSize }, () => []);
+  // What's said about everybody is asked at every step: a third person in a room settles it early.
+  const rules = clues.filter(isRule);
   for (const clue of clues) {
-    if (isUnary(clue)) continue;
+    if (isUnary(clue) || isRule(clue)) continue;
     const named = clue.kind === 'count' ? [...Array(castSize).keys()] : [clue.who, clue.other];
     const last = named.reduce((m, p) => (rank[p] > rank[m] ? p : m), named[0]);
     atLast[last].push(clue);
@@ -75,7 +79,7 @@ export function countSolutions(scene, castSize, clues, limit = 2, budget = 40000
       pos[p] = cell;
       usedRow.add(r);
       usedCol.add(c);
-      if (atLast[p].every((clue) => holds(clue, scene, pos))) step(i + 1);
+      if (atLast[p].every((clue) => holds(clue, scene, pos)) && rules.every((rule) => ruleCanHold(rule, scene, pos))) step(i + 1);
       usedRow.delete(r);
       usedCol.delete(c);
       pos[p] = -1;
@@ -87,6 +91,54 @@ export function countSolutions(scene, castSize, clues, limit = 2, budget = 40000
 }
 
 /**
+ * What a rule about everybody lets a person cross off, from who is surely in a room and who may be. "Every
+ * lounger is taken" says a lot: whoever is in a lounger's row or column is on that lounger.
+ */
+function applyRules(scene, rules, dom) {
+  let changed = false;
+  const drop = (p, gone) => {
+    for (const cell of [...dom[p]]) if (gone(cell)) { dom[p].delete(cell); changed = true; }
+  };
+  const all = [...dom.keys()];
+  const inside = (r) => (cell) => roomOf(scene, cell) === r;
+  const sure = (r) => all.filter((p) => dom[p].size && [...dom[p]].every(inside(r)));
+  const maybe = (r) => all.filter((p) => [...dom[p]].some(inside(r)));
+  /** Somebody has to be in there: when only one can, they are. */
+  const fill = (r) => {
+    const can = maybe(r);
+    if (can.length === 1) drop(can[0], (cell) => !inside(r)(cell));
+  };
+  for (const { kind, seat } of rules) {
+    if (kind === 'taken') {
+      for (const { cells } of scene.sits.filter((s) => s.kind === seat)) {
+        const can = all.filter((p) => cells.some((c) => dom[p].has(c)));
+        if (can.length === 1) drop(can[0], (cell) => !cells.includes(cell));
+        if (cells.length > 1) continue;
+        const [at] = cells;
+        for (const p of all) drop(p, (cell) => cell !== at && (rowOf(scene, cell) === rowOf(scene, at) || colOf(scene, cell) === colOf(scene, at)));
+      }
+    }
+    for (let r = 0; r < scene.rooms.length; r++) {
+      const [certain, possible] = [sure(r), maybe(r)];
+      if (kind === 'each') fill(r);
+      if (kind === 'most' && certain.length >= 2) for (const p of possible) if (!certain.includes(p)) drop(p, inside(r));
+      if (kind === 'paired') {
+        if (possible.length === 1) drop(possible[0], inside(r));
+        if (certain.length === 1 && possible.length === 2) for (const p of possible) drop(p, (cell) => !inside(r)(cell));
+      }
+    }
+    if (kind === 'empty') {
+      const rooms = scene.rooms.map((_, r) => r);
+      const open = rooms.filter((r) => sure(r).length === 0);
+      const empty = rooms.find((r) => maybe(r).length === 0);
+      if (empty !== undefined) for (const r of open) if (r !== empty) fill(r);
+      if (open.length === 1) for (const p of maybe(open[0])) drop(p, inside(open[0]));
+    }
+  }
+  return changed;
+}
+
+/**
  * The way a person actually solves it: cross cells off until nothing more can be crossed off.
  * Never guesses. Returns the domains it got to, how many passes it took, and whether that was
  * enough.
@@ -94,7 +146,8 @@ export function countSolutions(scene, castSize, clues, limit = 2, budget = 40000
  */
 export function deduce(scene, castSize, clues) {
   const dom = startingDomains(scene, castSize, clues).map((d) => new Set(d));
-  const pairs = clues.filter((c) => !isUnary(c) && c.kind !== 'count');
+  const pairs = clues.filter((c) => !isUnary(c) && c.kind !== 'count' && !isRule(c));
+  const rules = clues.filter(isRule);
   const counts = clues.filter((c) => c.kind === 'count');
   let rounds = 0;
 
@@ -133,6 +186,8 @@ export function deduce(scene, castSize, clues) {
       if (inside.length === n) for (const p of possible) if (!inside.includes(p)) drop(p, (r) => r === room);
       if (possible.length === n) for (const p of possible) drop(p, (r) => r !== room);
     }
+
+    if (rules.length && applyRules(scene, rules, dom)) changed = true;
 
     // One person per row and per column.
     for (let p = 0; p < castSize; p++) {

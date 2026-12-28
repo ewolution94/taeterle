@@ -6,7 +6,7 @@
 <script lang="ts">
   import Face from './Face.svelte';
   import Icon from './Icon.svelte';
-  import { game, isSolved, solvedCount, solvedIds, theCase, theScene, type Case } from '../lib/game.svelte';
+  import { casesHere, game, isSolved, solvedCount, solvedIds, theCase, theScene, type Case } from '../lib/game.svelte';
   import { goHome, swap } from '../lib/leave.svelte';
   import { nextAfter } from '../../shared/shelf.mjs';
   import { lockScroll } from '../../vendor/ewo/elements/scroll-lock.js';
@@ -113,7 +113,7 @@
             {#each here as k, i (k.id)}<i class={{ on: i < hereDone, new: i === hereDone - 1 }}></i>{/each}
           </div>
           <span>{t(lang, 'extraHere', { n: hereDone, total: here.length })}</span>
-          <span>{t(lang, 'solvedOf', { n: solvedCount(), total: game.shelf?.cases.length ?? 0 })}</span>
+          <span>{t(lang, 'solvedOf', { n: solvedCount(), total: casesHere().length })}</span>
         </footer>
       </article>
       <div class="acts">

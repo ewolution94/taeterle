@@ -3,16 +3,19 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENES, prepare, sceneName, scenes } from '../shared/scenes.mjs';
+import { CROWD, ISLAND } from '../shared/island.mjs';
+import { SCENES, islandScenes, prepare, sceneName, scenes as town, withCast } from '../shared/scenes.mjs';
 import { openCells } from '../shared/solve.mjs';
 import { randomPlacement, mulberry32 } from '../shared/generate.mjs';
+
+const scenes = town.concat(islandScenes);
 
 test('there are scenes, and each has a unique id', () => {
   assert.ok(scenes.length >= 6, 'at least six scenes');
   assert.equal(new Set(scenes.map((s) => s.id)).size, scenes.length);
 });
 
-for (const raw of SCENES) {
+for (const raw of SCENES.concat(ISLAND)) {
   test(`${raw.id}: the map is square`, () => {
     assert.equal(raw.map.length, raw.n);
     for (const row of raw.map) assert.equal(row.length, raw.n, `row "${row}"`);
@@ -68,7 +71,9 @@ for (const raw of SCENES) {
   });
 
   test(`${raw.id}: the cast fills the grid, and everybody can be placed`, () => {
-    const scene = prepare(raw);
+    // On the island the cast is dealt per case: here, whoever is always there and the first of the crowd.
+    const guests = Object.keys(CROWD).filter((key) => !raw.regulars?.includes(key));
+    const scene = withCast(prepare(raw), raw.season && [...raw.regulars, ...guests].slice(0, raw.n));
     assert.equal(scene.cast.length, scene.n, 'one person per row and per column');
     assert.equal(new Set(scene.cast.map((p) => p.name)).size, scene.n, 'two people share a name');
     // A token on the plan is two letters and a name in the cast strip is the first name, so
@@ -84,7 +89,7 @@ for (const raw of SCENES) {
   });
 
   test(`${raw.id}: every room, object and person is written in both languages`, () => {
-    for (const room of raw.rooms) for (const key of ['de', 'en', 'inDe', 'inEn']) assert.ok(room[key], `${room.key}.${key}`);
+    for (const room of raw.rooms) for (const key of room.closed ? ['de', 'en'] : ['de', 'en', 'inDe', 'inEn']) assert.ok(room[key], `${room.key}.${key}`);
     for (const o of raw.objects) for (const key of ['de', 'en', 'nebenDe', 'besideEn', 'icon']) assert.ok(o[key], `${o.en}.${key}`);
     for (const p of raw.cast) for (const key of ['name', 'roleDe', 'roleEn']) assert.ok(p[key], `${p.name}.${key}`);
   });
@@ -104,5 +109,24 @@ test('every building has a name of its own in both languages', () => {
     const names = scenes.map((scene) => sceneName(scene, lang));
     assert.ok(names.every((name) => name && name.length <= 22), `a name is missing or too long for the title: ${names}`);
     assert.equal(new Set(names).size, scenes.length);
+  }
+});
+
+test('the island’s crowd can be told apart, whichever of them come together', () => {
+  const crowd = Object.values(CROWD);
+  for (const p of crowd) for (const key of ['name', 'roleDe', 'roleEn']) assert.ok(p[key], `${p.name}.${key}`);
+  // Two letters are all a pencilled note has.
+  assert.equal(new Set(crowd.map((p) => p.name.slice(0, 2))).size, crowd.length);
+  assert.equal(new Set(crowd.map((p) => p.face.slice(0, 3).join())).size, crowd.length, 'two of them look alike');
+  for (const raw of ISLAND) for (const key of raw.regulars) assert.ok(CROWD[key], `${raw.id}: ${key}`);
+});
+
+test('nobody can be at sea, and no room is counted there', () => {
+  for (const scene of islandScenes) {
+    const open = new Set(openCells(scene));
+    scene.room.forEach((r, cell) => {
+      if (scene.areas[r].closed) assert.ok(!open.has(cell), `${scene.id}: square ${cell}`);
+    });
+    assert.ok(scene.rooms.every((r) => !r.closed));
   }
 });

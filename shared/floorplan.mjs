@@ -5,7 +5,7 @@ const U = 100;
 
 /** Each room as one path of its squares. */
 export function roomPaths(scene) {
-  return scene.rooms.map((_, r) => {
+  return scene.areas.map((_, r) => {
     let d = '';
     scene.room.forEach((room, cell) => {
       if (room === r) d += `M${(cell % scene.n) * U} ${Math.floor(cell / scene.n) * U}h${U}v${U}h${-U}z`;
@@ -14,16 +14,22 @@ export function roomPaths(scene) {
   });
 }
 
-/** The walls between rooms, joined into runs so a corner has no seam. */
-export function innerWalls(scene) {
-  const { n, room } = scene;
+/**
+ * The walls between rooms, joined into runs so a corner has no seam. Where the ground ends (the sea, a rock)
+ * there's a shoreline instead: `shore` asks for those.
+ */
+export function innerWalls(scene, shore = false) {
+  const { n } = scene;
+  const closed = (r) => !!scene.areas[r].closed;
+  // Two squares differ where a line of the kind asked for runs between them.
+  const parts = (a, b) => scene.room[a] !== scene.room[b] && (closed(scene.room[a]) || closed(scene.room[b])) === shore;
   let d = '';
   for (let k = 1; k < n; k++) {
     let across = -1;
     let down = -1;
     for (let i = 0; i <= n; i++) {
-      const h = i < n && room[(k - 1) * n + i] !== room[k * n + i];
-      const v = i < n && room[i * n + k - 1] !== room[i * n + k];
+      const h = i < n && parts((k - 1) * n + i, k * n + i);
+      const v = i < n && parts(i * n + k - 1, i * n + k);
       if (h && across < 0) across = i;
       if (!h && across >= 0) {
         d += `M${across * U} ${k * U}H${i * U}`;
@@ -41,7 +47,9 @@ export function innerWalls(scene) {
 
 /** The lines between squares of the same room: what a row and a column are read by. */
 export function squareLines(scene) {
-  const { n, room } = scene;
+  const { n, areas } = scene;
+  // Nobody can be out there, so nothing is counted there either.
+  const room = scene.room.map((r, cell) => (areas[r].closed ? -1 - cell : r));
   let d = '';
   for (let cell = 0; cell < n * n; cell++) {
     const x = (cell % n) * U;
@@ -71,7 +79,7 @@ export function windows(scene) {
     for (let i = 1; i <= n; i++) {
       if (i < n && room[side.at(i)] === room[side.at(start)]) continue;
       const run = i - start;
-      if (run >= 2 && !scene.rooms[room[side.at(start)]].outside) {
+      if (run >= 2 && !scene.areas[room[side.at(start)]].outside) {
         const length = Math.min(160, (run - 0.9) * U);
         const from = ((start + i) / 2) * U - length / 2;
         list.push({ x: side.upright ? side.line : from, y: side.upright ? from : side.line, length, upright: side.upright });

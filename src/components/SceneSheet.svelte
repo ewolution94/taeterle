@@ -1,5 +1,6 @@
 <!-- One building opened: its plan, who was there, and its thirty cases, with the next one on a button. -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import Face from './Face.svelte';
   import { GLYPHS } from '../lib/glyphs';
   import { FLOORS } from '../lib/floors';
@@ -7,16 +8,18 @@
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
   import { game, inProgress, isSolved, openCases, unlocked, type Case } from '../lib/game.svelte';
-  import { enter } from '../lib/leave.svelte';
+  import { enter, returned } from '../lib/leave.svelte';
   import { SEATS } from '../../shared/clues.mjs';
   import { ORDER } from '../../shared/shelf.mjs';
-  import { isLarge, sceneById, sceneName } from '../../shared/scenes.mjs';
+  import { isLarge, sceneById, sceneName, sceneOf, withCast } from '../../shared/scenes.mjs';
   import { difficultyName, t, type Lang } from '../lib/i18n';
 
   let { open = $bindable(false), id, lang }: { open?: boolean; id: string | null; lang: Lang } = $props();
 
   const SIZE = 126;
   const scene = $derived(id ? sceneById(id) : null);
+  /** Everybody, or on the island whoever is always there. */
+  const people = $derived(scene ? (scene.season ? withCast(scene, scene.regulars).cast : scene.cast) : []);
   const list = $derived((game.shelf?.cases ?? []).filter((k) => k.scene === id));
   const groups = $derived(ORDER.map((d: string) => ({ d, cases: list.filter((k) => k.difficulty === d) })));
   const done = $derived(list.filter((k) => isSolved(k.id)).length);
@@ -26,7 +29,7 @@
 
   /** Solved, and on show: who did it, on the floor of the room it happened in. */
   const caught = (kase: Case) => {
-    const here = sceneById(kase.scene);
+    const here = sceneOf(kase);
     const room = here.rooms[here.room[kase.solution[kase.victim]]];
     return { face: here.cast[kase.killer].face, floor: (FLOORS[room.floor] ?? FLOORS.wood).base };
   };
@@ -47,11 +50,23 @@
 
   function play(kase: Case) {
     open = false;
-    enter(kase.id);
+    enter(kase.id, kase.scene);
   }
+
+  // Back from a case with the iPhone's swipe: this sheet is what iOS shows meanwhile (src/lib/leave.svelte.ts),
+  // so it's simply there, without coming in a second time.
+  let sheet = $state<HTMLElement>();
+  $effect(() => {
+    if (!open || !returned.at) return;
+    returned.at = null;
+    void tick().then(() => {
+      const dialog = sheet?.shadowRoot?.querySelector('dialog');
+      for (const animation of dialog?.getAnimations({ subtree: true }) ?? []) animation.finish();
+    });
+  });
 </script>
 
-<ewo-sheet {open} label={scene ? sceneName(scene, lang) : ''} oncancel={() => (open = false)} onclose={() => (open = false)}>
+<ewo-sheet bind:this={sheet} {open} label={scene ? sceneName(scene, lang) : ''} oncancel={() => (open = false)} onclose={() => (open = false)}>
   <span slot="heading">{scene ? sceneName(scene, lang) : ''}</span>
   {#if scene}
     {@const u = SIZE / scene.n}
@@ -68,7 +83,8 @@
         <div class="about">
           <p>{lang === 'de' ? scene.whenDe : scene.whenEn}</p>
           {#if isLarge(scene)}<p class="large">{t(lang, 'largeWhat')}</p>{/if}
-          <div class={['cast', { nine: scene.cast.length > 8 }]}>{#each scene.cast as person (person.name)}<Face face={person.face} size={isLarge(scene) ? 31 : 38} />{/each}</div>
+          <div class={['cast', { nine: scene.cast.length > 8 }]}>{#each people as person (person.name)}<Face face={person.face} size={isLarge(scene) ? 31 : 38} />{/each}</div>
+          {#if scene.season}<p>{t(lang, 'guests')}</p>{/if}
           <p class="count">{done === list.length ? t(lang, 'allSolved') : t(lang, 'solvedOf', { n: done, total: list.length })}</p>
         </div>
       </div>

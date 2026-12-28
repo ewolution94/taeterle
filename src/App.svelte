@@ -4,8 +4,9 @@
   import CaseView from './components/CaseView.svelte';
   import Guide from './components/Guide.svelte';
   import Settings from './components/Settings.svelte';
-  import { game, openShelf, type Shelf } from './lib/game.svelte';
+  import { game, openIsland, openShelf, type Shelf } from './lib/game.svelte';
   import { arrive, onPopState } from './lib/leave.svelte';
+  import { seasons } from './lib/seasons.svelte';
   import { i18n } from './lib/i18n.svelte';
 
   let settings = $state(false);
@@ -29,6 +30,8 @@
         if (game.shelf) return;
         openShelf(shelf);
         failed = false;
+        // Without them the island opens in town; the ferry asks for them again.
+        if (seasons.open && !(await openIsland())) seasons.place = 'town';
       } catch {
         failed = ++tries > 1;
         again = setTimeout(load, Math.min(1000 * 2 ** (tries - 1), 30_000));

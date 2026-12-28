@@ -8,7 +8,7 @@
   import Floor from './Floor.svelte';
   import Glyph from './Glyph.svelte';
   import { askNotes, canNote, canStand, clashingNow, crossOut, endStroke, game, litCells, placeAt, liftFrom, startStroke, strokeTo, theCase, theScene, toggleNote } from '../lib/game.svelte';
-  import { COLS, SEATS } from '../../shared/clues.mjs';
+  import { COLS, SEATS, isBlocked } from '../../shared/clues.mjs';
   import { isLarge, sceneName } from '../../shared/scenes.mjs';
   import type { Lang } from '../lib/i18n.svelte';
 
@@ -31,6 +31,9 @@
     for (const o of scene?.objects ?? []) if (!o.seat) for (const cell of o.cells) map.set(cell, o);
     return map;
   });
+
+  /** Nobody can be there: furniture, the sea, a rock. */
+  const blocked = (cell: number) => !scene || isBlocked(scene, cell);
 
   /** What somebody can be on, by its square: the seats, and the furniture that is one (a bunk, a bench). */
   const seatAt = $derived.by(() => {
@@ -114,7 +117,7 @@
 
   /** Does a tap on this square do anything right now? The pointer says so. */
   function acts(cell: number): boolean {
-    if (game.closed || objectAt.has(cell)) return false;
+    if (game.closed || blocked(cell)) return false;
     const who = personAt.get(cell);
     if (who !== undefined) return !game.notes && (game.naming || !game.hidden ? who !== kase?.victim : true);
     if (game.naming) return false;
@@ -124,7 +127,7 @@
   /** What a screen reader hears for one square. */
   function label(cell: number): string {
     const where = `${COLS[cell % n]}${Math.floor(cell / n) + 1}`;
-    const room = scene ? (lang === 'de' ? scene.rooms[scene.room[cell]].de : scene.rooms[scene.room[cell]].en) : '';
+    const room = scene ? (lang === 'de' ? scene.areas[scene.room[cell]].de : scene.areas[scene.room[cell]].en) : '';
     const object = objectAt.get(cell) ?? seatAt.get(cell);
     const who = personAt.get(cell);
     const parts = [where, room];
@@ -163,7 +166,7 @@
             {@const who = personAt.get(cell)}
             {@const mark = game.marks[cell]}
             {@const noted = (game.who[cell] ?? []).filter((p) => game.at[p] < 0)}
-            {@const free = game.picked !== null && !object && canStand(cell, game.picked)}
+            {@const free = game.picked !== null && !blocked(cell) && canStand(cell, game.picked)}
             <button
               class={[
                 'cell',

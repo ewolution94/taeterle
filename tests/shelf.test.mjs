@@ -4,8 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ORDER, isUnlocked, nextAfter } from '../shared/shelf.mjs';
-import { isLarge, sceneById, scenes } from '../shared/scenes.mjs';
+import { checkCase } from '../shared/generate.mjs';
+import { CROWD } from '../shared/island.mjs';
+import { islandScenes, isLarge, sceneById, sceneOf, scenes } from '../shared/scenes.mjs';
 
+const island = JSON.parse(readFileSync(new URL('../public/island.json', import.meta.url), 'utf8'));
 const shelf = JSON.parse(readFileSync(new URL('../public/cases.json', import.meta.url), 'utf8'));
 
 test('the shelf is full, and every case points at a scene that exists', () => {
@@ -74,4 +77,29 @@ test('after the last case of an ordinary building comes an ordinary one, after a
   assert.equal(after(two), one);
   // With every ordinary case solved, the large ones are what's left.
   assert.equal(after(ordinary, shelf.cases.filter((k) => !isLarge(sceneById(k.scene)))), one);
+});
+
+test('the island’s cases: sound, each with its own people, about half with a rule about everybody', () => {
+  assert.equal(new Set(island.cases.map((k) => k.id)).size, island.cases.length);
+  assert.deepEqual([...new Set(island.cases.map((k) => k.scene))], islandScenes.map((s) => s.id));
+  for (const kase of island.cases) {
+    const scene = sceneOf(kase);
+    assert.equal(kase.cast.length, scene.n, kase.id);
+    assert.equal(new Set(kase.cast).size, scene.n, `${kase.id}: somebody is there twice`);
+    assert.ok(kase.cast.every((key) => CROWD[key]), kase.id);
+    for (const key of scene.regulars) assert.ok(kase.cast.includes(key), `${kase.id}: ${key} belongs there`);
+    assert.deepEqual(checkCase(scene, kase), [], kase.id);
+  }
+  const ruled = island.cases.filter((k) => k.rules).length / island.cases.length;
+  assert.ok(ruled >= 0.4 && ruled <= 0.7, `${ruled}`);
+  assert.equal(new Set(island.cases.map((k) => [...k.cast].sort().join())).size, island.cases.length, 'the same people twice');
+});
+
+test('no case leads across the water', () => {
+  const both = { cases: shelf.cases.concat(island.cases) };
+  const town = shelf.cases.map((k) => k.id);
+  const isle = island.cases.map((k) => k.id);
+  assert.equal(nextAfter(both, shelf.cases[0], town), null, 'the town is done');
+  assert.equal(nextAfter(both, island.cases[0], isle), null, 'the island is done');
+  assert.equal(nextAfter(both, island.cases[0], [isle[0]]).scene, island.cases[0].scene);
 });
